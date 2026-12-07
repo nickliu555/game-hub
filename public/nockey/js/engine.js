@@ -22,10 +22,13 @@
     // HaxBall's defaults are damping 0.96 / accel 0.1 (kicking 0.07). Much more
     // friction makes skaters far less icy on a phone — they get up to speed,
     // stop and turn in ~60% of the time — with accel raised so top speed is
-    // unchanged (2.4 u/tick, 1.68 while kicking).
+    // unchanged (2.4 u/tick).
     playerDamping: 0.92,
     playerAccel: 0.2087,
-    kickingAccel: 0.1461,
+    // Holding the hit button winds up a shot and slows the skater: 60% of top
+    // speed (1.44 u/tick) as the wind-up starts, easing to 40% (0.96) at full.
+    kickingAccel: 0.1252,
+    chargedAccel: 0.0835,
     kickingDamping: 0.92,
     // HaxBall's default is 5. Phone controls are less precise than a keyboard,
     // so shots get a deliberate ~30% bump to feel punchy on the host screen.
@@ -38,9 +41,21 @@
     ballBCoef: 0.5,
     ballDamping: 0.99,
     kickRange: 4, // extra reach on top of the two radii
+    // Power shots: hold the hit button to wind up, let go to shoot. A quick tap
+    // keeps the full kickStrength; a full wind-up doubles it. A release with
+    // the puck just out of reach still connects if it arrives within the
+    // release window, otherwise the shot is a whiff and the wind-up is lost.
+    chargeMinPower: 1,
+    chargeMaxPower: 2,
+    chargeTicks: 90,      // 1.5 s of holding to fully charge
+    releaseTicks: 6,      // 0.1 s window for a released shot to find the puck
   };
 
   var STEP = 1 / 60;
+
+  function kickPower(charge) {
+    return PHYS.chargeMinPower + (PHYS.chargeMaxPower - PHYS.chargeMinPower) * (charge || 0);
+  }
   // A puck nobody is playing gets dropped back at centre so the match can't die
   // in a corner. Speed is per tick, and only a dead puck counts — a shot still
   // rattling around the boards is live hockey.
@@ -330,9 +345,11 @@
         cGroup: CG.player | (team === 'red' ? CG.red : CG.blue),
         cMask: CG.all,
         inX: 0, inY: 0, inKick: false,
-        kickArmed: true,
         kickFlash: 0,
-        bot: r.isBot ? { until: 0, jx: 0, jy: 0, dx: 0, dy: 0, kick: false } : null,
+        charge: 0,
+        shotTicks: 0,
+        shotCharge: 0,
+        bot: r.isBot ? { until: 0, jx: 0, jy: 0, dx: 0, dy: 0, tap: false } : null,
       };
       this.players.push(p);
       this.byId.set(p.id, p);
@@ -352,22 +369,39 @@
     if (!p) return;
     p.inX = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
     p.inY = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
-    p.inKick = !!kick;
-    if (!p.inKick) p.kickArmed = true;
+    kick = !!kick;
+    if (kick === p.inKick) return;
+    // Releasing queues the shot. It's latched, so a press and release that land
+    // between the same two ticks still fire as a tap.
+    if (!kick) {
+      p.shotCharge = p.charge;
+      p.shotTicks = PHYS.releaseTicks;
+    }
+    p.charge = 0;
+    p.inKick = kick;
   };
+
+  function cancelShot(p) {
+    p.inKick = false;
+    p.charge = 0;
+    p.shotTicks = 0;
+    p.shotCharge = 0;
+  }
 
   World.prototype.clearInput = function (id) {
     var p = this.byId.get(id);
     if (!p) return;
-    p.inX = 0; p.inY = 0; p.inKick = false; p.kickArmed = true;
+    p.inX = 0; p.inY = 0;
+    cancelShot(p);
   };
 
   World.prototype.setConnected = function (id, on) {
     var p = this.byId.get(id);
     if (!p) return;
     p.connected = !!on;
-    // A dropped phone just stops steering — the disc stays on the pitch.
-    if (!on) { p.inX = 0; p.inY = 0; p.inKick = false; }
+    // A dropped phone just stops steering — the disc stays on the pitch, and a
+    // wind-up in progress is dropped rather than fired.
+    if (!on) { p.inX = 0; p.inY = 0; cancelShot(p); }
   };
 
   /**
@@ -399,7 +433,8 @@
       p.y = slot[1] * S.halfH;
       p.px = p.x; p.py = p.y;
       p.vx = 0; p.vy = 0;
-      p.inX = 0; p.inY = 0; p.inKick = false; p.kickArmed = true;
+      p.inX = 0; p.inY = 0;
+      cancelShot(p);
       // The flash only counts down while the world runs, so a kick thrown during
       // the goal freeze would otherwise still be ringing at the next kickoff.
       p.kickFlash = 0;
@@ -446,33 +481,39 @@
       p.damping = p.inKick ? PHYS.kickingDamping : PHYS.playerDamping;
       if (p.inX || p.inY) {
         var len = Math.sqrt(p.inX * p.inX + p.inY * p.inY);
-        var a = p.inKick ? PHYS.kickingAccel : PHYS.playerAccel;
+        var a = p.inKick ? PHYS.kickingAccel + (PHYS.chargedAccel - PHYS.kickingAccel) * p.charge : PHYS.playerAccel;
         p.vx += (p.inX / len) * a;
         p.vy += (p.inY / len) * a;
       }
       if (p.kickFlash > 0) p.kickFlash--;
+      if (p.inKick) p.charge = Math.min(1, p.charge + 1 / PHYS.chargeTicks);
     }
 
-    // 2. Kicks — a fresh press is required for each kick.
+    // 2. Kicks — fired on release, one per press.
     var reach = PHYS.playerRadius + PHYS.ballRadius + PHYS.kickRange;
     for (i = 0; i < this.players.length; i++) {
       p = this.players[i];
-      if (!p.inKick || !p.kickArmed) continue;
+      if (!p.shotTicks) continue;
       var dx = ball.x - p.x;
       var dy = ball.y - p.y;
       var d = Math.sqrt(dx * dx + dy * dy);
-      if (d > reach || d === 0) continue;
+      if (d > reach || d === 0) {
+        if (--p.shotTicks === 0) p.shotCharge = 0;
+        continue;
+      }
       var nx = dx / d;
       var ny = dy / d;
-      ball.vx += nx * PHYS.kickStrength * ball.invMass;
-      ball.vy += ny * PHYS.kickStrength * ball.invMass;
+      var power = PHYS.kickStrength * kickPower(p.shotCharge);
+      ball.vx += nx * power * ball.invMass;
+      ball.vy += ny * power * ball.invMass;
       p.vx -= nx * PHYS.kickback;
       p.vy -= ny * PHYS.kickback;
-      p.kickArmed = false;
       p.kickFlash = 8;
       ball.touched = true;
       this.koUntouched = false;
-      this.events.push({ t: 'kick', x: ball.x, y: ball.y, team: p.team });
+      this.events.push({ t: 'kick', x: ball.x, y: ball.y, team: p.team, charge: p.shotCharge });
+      p.shotTicks = 0;
+      p.shotCharge = 0;
     }
 
     // 3. Integrate.
@@ -614,6 +655,7 @@
     jitter: 12,        // aim wobble in world units
     kickAlign: 0.45,   // how well lined up a shot must be
     kickChance: 0.85,  // chance to take the shot on a given decision
+    chargeWant: 0.7,   // power to wind up to before shooting when unpressured
   };
 
   /**
@@ -666,6 +708,7 @@
 
       var tx, ty;
       var kick = false;
+      var windUp = false;
 
       if (this.koUntouched && this.koTeam && p.team !== this.koTeam) {
         // Face-off spotted on the other team's side: the race for that puck is
@@ -687,9 +730,19 @@
           ty = ball.y + gx * side * behind * 2.2 - gy * behind * 0.6;
         }
         var inRange = ml <= reach - 1;
+        // Wind up a power shot on the way in while nobody is closing, but don't
+        // sit on it near the net or with an opponent about to poke it away.
+        var pressured = chaseD[p.team === 'red' ? 'blue' : 'red'] < reach * 2.5;
+        var nearNet = Math.abs(oppGoalX - ball.x) < S.halfW * 0.5;
+        var lined = align > BOT.kickAlign;
+        windUp = lined && !pressured && !nearNet && ml < reach * 3 && ballSpeed < 3;
+        // A wound-up skater on the puck keeps holding until it's lined up, so
+        // the shot isn't let go in the wrong direction.
+        if (p.inKick && inRange && !lined) windUp = true;
+        var wound = !p.inKick || p.charge >= BOT.chargeWant || pressured || nearNet;
         // Take the shot when lined up, or just belt it if the ball has gone dead
         // in a scrum.
-        kick = b.shoot && inRange && (align > BOT.kickAlign || ballSpeed < 0.5);
+        kick = b.shoot && inRange && ((lined && wound) || ballSpeed < 0.5);
       } else if ((p.team === 'red') === (ball.x < 0)) {
         // Ball in our half: sit goal-side of it.
         tx = ownGoalX + (ball.x - ownGoalX) * 0.38;
@@ -715,7 +768,13 @@
         ix = Math.round(Math.cos(oct * Math.PI / 4));
         iy = Math.round(Math.sin(oct * Math.PI / 4));
       }
-      this.setInput(p.id, ix, iy, kick);
+      // Shots fire on release: a tap is press-then-release on the next tick,
+      // and a held wind-up is let go when it's time to shoot.
+      var hold;
+      if (b.tap) { hold = false; b.tap = false; }
+      else if (kick) { hold = !p.inKick; b.tap = hold; }
+      else hold = windUp;
+      this.setInput(p.id, ix, iy, hold);
     }
   };
 

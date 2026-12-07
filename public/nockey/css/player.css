@@ -221,6 +221,20 @@ body.team-blue .stick-knob { background: var(--blue); }
 }
 .kick-zone.held { background: rgba(79,209,240,0.16); border-color: rgba(79,209,240,0.45); }
 .kick-zone.held .kick-face { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+/* Wind-up ring: filled from the top by player.js while HIT is held. */
+.kick-face { position: relative; }
+.kick-ring {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+}
+.kick-zone.held .kick-ring { opacity: 1; }
+.kick-ring.full { animation: kick-ring-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes kick-ring-pulse { from { opacity: 1; } to { opacity: 0.6; } }
 
 .ctrl-overlay {
   position: absolute;

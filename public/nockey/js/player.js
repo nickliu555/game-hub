@@ -58,6 +58,7 @@
   const stickKnob = document.getElementById('stickKnob');
   const stickHint = document.getElementById('stickHint');
   const kickBtn = document.getElementById('kickBtn');
+  const kickRing = document.getElementById('kickRing');
   const ctrlOverlay = document.getElementById('ctrlOverlay');
   const coNote = document.getElementById('coNote');
   const coCount = document.getElementById('coCount');
@@ -181,8 +182,37 @@
     if (next === kicking) return;
     kicking = next;
     if (kickBtn) kickBtn.classList.toggle('held', kicking);
-    if (kicking) vibrate(12);
-    queueSend();
+    if (kicking) { vibrate(12); startCharge(); } else stopCharge();
+    // Shots fire on release, so press and release skip the send throttle — a
+    // quick tap reaches the host as fast as the network allows.
+    if (armed && !paused) flush();
+  }
+
+  // Mirrors the host's 1.5 s wind-up on the HIT button, with a buzz at full power.
+  const CHARGE_MS = 1500;
+  let chargeStart = 0, chargeRaf = null, chargeFull = false;
+  function drawCharge() {
+    chargeRaf = null;
+    if (!kickRing) return;
+    const f = Math.min(1, (Date.now() - chargeStart) / CHARGE_MS);
+    const g = Math.round(176 - 80 * f);
+    kickRing.style.background = 'conic-gradient(rgb(255,' + g + ',0) ' + (f * 360) + 'deg, rgba(255,255,255,0.14) 0deg)';
+    if (f >= 1) {
+      if (!chargeFull) { chargeFull = true; kickRing.classList.add('full'); vibrate(30); }
+      return;
+    }
+    chargeRaf = requestAnimationFrame(drawCharge);
+  }
+  function startCharge() {
+    chargeStart = Date.now();
+    chargeFull = false;
+    if (chargeRaf) cancelAnimationFrame(chargeRaf);
+    drawCharge();
+  }
+  function stopCharge() {
+    if (chargeRaf) { cancelAnimationFrame(chargeRaf); chargeRaf = null; }
+    chargeFull = false;
+    if (kickRing) { kickRing.classList.remove('full'); kickRing.style.background = ''; }
   }
 
   // ---- Floating thumbstick ----

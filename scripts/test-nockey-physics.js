@@ -52,38 +52,44 @@ console.log('Nockey physics');
   check('player terminal speed ≈ 2.4 u/tick', Math.abs(speed(p) - 2.4) < 0.01, 'v=' + speed(p).toFixed(4));
 })();
 
+// Shots fire on release: a tap is a press and release between two ticks.
+function tap(w, id) { w.setInput(id, 0, 0, true); w.setInput(id, 0, 0, false); }
+
 // 2. Kick imparts kickStrength along the player→ball normal.
 (function () {
   const w = soloWorld();
   const p = w.byId.get('r');
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
   w.ball.x = 20; w.ball.y = 0; w.ball.vx = 0; w.ball.vy = 0;
-  w.setInput('r', 0, 0, true);
+  tap(w, 'r');
   w.step();
   const expect = PHYS.kickStrength * PHYS.ballInvMass * PHYS.ballDamping;
-  check('kick sends the ball at ≈' + PHYS.kickStrength + ' u/tick',
+  check('a tap fires on the very next tick at ≈' + PHYS.kickStrength + ' u/tick',
     Math.abs(w.ball.vx - expect) < 0.05, 'vx=' + w.ball.vx.toFixed(3) + ' expect=' + expect.toFixed(3));
   check('kick is at least as strong as HaxBall', PHYS.kickStrength >= 5, 'k=' + PHYS.kickStrength);
 })();
 
-// 3. Kick needs a fresh press: holding it does not re-kick.
+// 3. Holding winds up without shooting; each release is one shot.
 (function () {
   const w = soloWorld();
   const p = w.byId.get('r');
   p.x = 0; p.y = 0;
   w.ball.x = 20; w.ball.y = 0;
   w.setInput('r', 0, 0, true);
-  w.step();
-  const after1 = w.ball.vx;
-  w.ball.x = p.x + 20; w.ball.y = p.y; w.ball.vx = 0; w.ball.vy = 0;
-  w.step(); // still held
-  check('held kick does not re-fire', Math.abs(w.ball.vx) < 0.01, 'vx=' + w.ball.vx.toFixed(3));
+  stepN(w, 20);
+  check('holding the button does not shoot', Math.abs(w.ball.vx) < 0.01, 'vx=' + w.ball.vx.toFixed(3));
   w.setInput('r', 0, 0, false);
-  w.setInput('r', 0, 0, true);
-  w.ball.x = p.x + 20; w.ball.y = p.y; w.ball.vx = 0; w.ball.vy = 0;
   w.step();
-  check('re-press kicks again', w.ball.vx > 4, 'vx=' + w.ball.vx.toFixed(3) + ' (first ' + after1.toFixed(2) + ')');
+  check('letting go shoots', w.ball.vx > 4, 'vx=' + w.ball.vx.toFixed(3));
+  p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
+  w.ball.x = 20; w.ball.y = 0; w.ball.vx = 0; w.ball.vy = 0;
+  stepN(w, PHYS.releaseTicks + 2);
+  check('one release is one shot', Math.abs(w.ball.vx) < 0.01, 'vx=' + w.ball.vx.toFixed(3));
+  tap(w, 'r');
+  w.step();
+  check('the next tap shoots again', w.ball.vx > 4, 'vx=' + w.ball.vx.toFixed(3));
 })();
+
 // 4. Kick range is exactly r_p + r_b + 4 — the reach beyond contact is what
 // matters, and it stays 4 whatever the puck radius is.
 (function () {
@@ -94,9 +100,108 @@ console.log('Nockey physics');
   const p = w.byId.get('r');
   p.x = 0; p.y = 0;
   w.ball.x = reach + 0.5; w.ball.y = 0; w.ball.vx = 0; w.ball.vy = 0;
-  w.setInput('r', 0, 0, true);
-  w.step();
+  tap(w, 'r');
+  stepN(w, PHYS.releaseTicks + 2);
   check('kick misses just outside reach', Math.abs(w.ball.vx) < 0.01, 'vx=' + w.ball.vx.toFixed(3));
+})();
+
+// 4b. Power shots: hold to wind up, release next to the puck to shoot.
+(function () {
+  const reach = PHYS.playerRadius + PHYS.ballRadius + PHYS.kickRange;
+  const near = PHYS.playerRadius + PHYS.ballRadius + 1.5; // in reach, not touching
+  function holdWorld() {
+    const w = soloWorld();
+    const p = w.byId.get('r');
+    p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
+    w.ball.x = near; w.ball.y = 0; w.ball.vx = 0; w.ball.vy = 0;
+    return w;
+  }
+  function windUp(w, ticks) {
+    w.setInput('r', 0, 0, true);
+    for (let i = 0; i < ticks; i++) {
+      w.step();
+      const p = w.byId.get('r');
+      p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
+      w.ball.x = near; w.ball.y = 0; w.ball.vx = 0; w.ball.vy = 0;
+    }
+  }
+  function release(w) {
+    w.setInput('r', 0, 0, false);
+    w.step();
+    return w.ball.vx / (PHYS.ballInvMass * PHYS.ballDamping);
+  }
+
+  const t = holdWorld();
+  tap(t, 'r');
+  t.step();
+  const tapK = t.ball.vx / (PHYS.ballInvMass * PHYS.ballDamping);
+  check('a tap keeps the normal kick strength', Math.abs(tapK - PHYS.kickStrength) < 1e-9, 'k=' + tapK.toFixed(3));
+
+  const half = holdWorld();
+  windUp(half, PHYS.chargeTicks / 2);
+  const halfK = release(half);
+  const full = holdWorld();
+  windUp(full, PHYS.chargeTicks);
+  const fullK = release(full);
+  check('power builds the longer the button is held', halfK > PHYS.kickStrength && halfK < fullK,
+    'half=' + halfK.toFixed(2) + ' full=' + fullK.toFixed(2));
+  check('a full wind-up hits ' + PHYS.chargeMaxPower + '× as hard',
+    Math.abs(fullK - PHYS.kickStrength * PHYS.chargeMaxPower) < 1e-6, 'k=' + fullK.toFixed(3));
+  check('the shot spends the wind-up', full.byId.get('r').charge === 0 && full.byId.get('r').shotTicks === 0);
+
+  const capped = holdWorld();
+  windUp(capped, PHYS.chargeTicks * 3);
+  check('the wind-up caps at full', capped.byId.get('r').charge === 1);
+
+  // A release with the puck just short still connects if it arrives in time…
+  const late = holdWorld();
+  windUp(late, PHYS.chargeTicks);
+  late.ball.x = reach + 3; late.ball.vx = -1.2;
+  late.setInput('r', 0, 0, false);
+  stepN(late, PHYS.releaseTicks);
+  check('a release just before the puck arrives still shoots', late.ball.vx > PHYS.kickStrength,
+    'vx=' + late.ball.vx.toFixed(2));
+
+  // …but a release nowhere near the puck is a whiff, and the wind-up is lost.
+  const whiff = holdWorld();
+  windUp(whiff, PHYS.chargeTicks);
+  whiff.ball.x = reach + 60;
+  whiff.setInput('r', 0, 0, false);
+  stepN(whiff, PHYS.releaseTicks + 1);
+  const wp = whiff.byId.get('r');
+  check('releasing away from the puck is a whiff', Math.abs(whiff.ball.vx) < 0.01 && wp.shotTicks === 0 && wp.charge === 0);
+
+  // Movement slows while winding up, and more the longer it's held.
+  function topSpeed(ticksHeld) {
+    const w = soloWorld();
+    const p = w.byId.get('r');
+    p.x = -w.stadium.halfW + 20; p.y = 0; p.vx = 0; p.vy = 0;
+    w.ball.x = 0; w.ball.y = -w.stadium.halfH + 20;
+    w.setInput('r', 1, 0, ticksHeld !== null);
+    if (ticksHeld) { p.charge = ticksHeld / PHYS.chargeTicks; }
+    let v = 0;
+    for (let i = 0; i < 40; i++) { w.step(); if (ticksHeld) p.charge = Math.min(1, ticksHeld / PHYS.chargeTicks); v = speed(p); }
+    return v;
+  }
+  const run = topSpeed(null);
+  const start = topSpeed(0);
+  const charged = topSpeed(PHYS.chargeTicks);
+  check('winding up is slower than kicking used to be (1.68)', start < 1.5 && start < run * 0.65,
+    'run=' + run.toFixed(2) + ' windup=' + start.toFixed(2));
+  check('a full wind-up is slower still', charged < start * 0.75, 'full=' + charged.toFixed(2));
+
+  // A dropped phone or a face-off cancels a wind-up without shooting.
+  const drop = holdWorld();
+  windUp(drop, PHYS.chargeTicks);
+  drop.setConnected('r', false);
+  drop.step();
+  check('disconnecting mid wind-up never fires the shot', Math.abs(drop.ball.vx) < 0.01 && drop.byId.get('r').charge === 0);
+
+  const ko = holdWorld();
+  windUp(ko, PHYS.chargeTicks);
+  ko.kickoff('red');
+  ko.setInput('r', 0, 0, false);
+  check('a face-off clears the wind-up', ko.byId.get('r').shotCharge === 0);
 })();
 
 // 5. Ball damping: v after n free ticks = v0 · 0.99^n.
@@ -306,6 +411,7 @@ console.log('Nockey physics');
   // Skate onto the puck and hit it.
   red.x = w.ball.x - (PHYS.playerRadius + PHYS.ballRadius) - 1; red.y = w.ball.y;
   w.setInput('r', 1, 0, true);
+  w.setInput('r', 1, 0, false);
   w.step();
   check('a hit marks the puck as touched', w.ball.touched === true);
   check('a hit resets the dead-puck clock', w.idleTicks === 0, 'ticks=' + w.idleTicks);
@@ -384,7 +490,7 @@ console.log('Nockey physics');
   const p = w.byId.get('r');
   p.x = 0; p.y = 0;
   w.ball.x = 20; w.ball.y = 0;
-  w.setInput('r', 0, 0, true);
+  tap(w, 'r');
   w.step();
   check('kicking sets the flash ring', p.kickFlash > 0, 'flash=' + p.kickFlash);
   w.frozen = true;
@@ -521,6 +627,7 @@ check('a sharp turn does not carry the ball with the player',
 const shooting = dribbleWorld(3, true);
 stepN(shooting, 90);
 shooting.setInput('r', 1, 0, true);
+shooting.setInput('r', 1, 0, false);
 shooting.step();
 check('a kick releases close control at full power', speed(shooting.ball) > PHYS.kickStrength);
 

@@ -146,6 +146,7 @@
     for (var i = 0; i < players.length; i++) {
       this._drawPlayer(ctx, players[i], alpha);
     }
+    this._drawAimLines(ctx, players, bx, by, ball.r, alpha);
     this._drawBall(ctx, bx, by);
 
     if (this.particles.length) {
@@ -428,6 +429,90 @@
     }
   };
 
+  // A kick sends the puck straight along skater-centre → puck-centre (see the
+  // engine's kick step), so for every skater with the puck in reach we draw
+  // that exact line ahead of the puck — fading in as they close on it, and
+  // stretching/brightening as their power shot charges.
+  var AIM_LENGTH = 80;
+  var AIM_LENGTH_CHARGED = 150;
+  Renderer.prototype._drawAimLines = function (ctx, players, bx, by, ballR, alpha) {
+    var PHYS = window.Nockey && window.Nockey.PHYS;
+    var kickRange = PHYS ? PHYS.kickRange : 4;
+    var clipped = false;
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (!p.connected) continue;
+      var dx = bx - lerp(p.px, p.x, alpha);
+      var dy = by - lerp(p.py, p.y, alpha);
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var reach = p.r + ballR + kickRange;
+      if (d === 0 || d > reach) continue;
+      if (!clipped) {
+        // Keep the guide on the ice rather than spilling over the boards.
+        ctx.save();
+        this._rinkPath(ctx, this.world.stadium, 0);
+        ctx.clip();
+        clipped = true;
+      }
+      var nx = dx / d;
+      var ny = dy / d;
+      var charge = Math.max(0, Math.min(1, p.charge || 0));
+      var full = charge >= 1;
+      var pulse = full ? 0.85 + 0.15 * Math.sin((this.world.tick || 0) * 0.35) : 1;
+      var closeness = Math.min(1, (reach - d) / kickRange + 0.6) * pulse;
+      // Amber stands apart from the rink's red/blue markings, and warms from
+      // gold to hot orange as the shot charges. The team shows on the chevron edge.
+      var hot = Math.round(lerp(245, 255, charge)) + ',' + Math.round(lerp(176, 96, charge)) + ',0';
+      var team = p.team === 'red' ? '228,59,59' : '47,125,224';
+      var len = lerp(AIM_LENGTH, AIM_LENGTH_CHARGED, charge);
+      var sx = bx + nx * (ballR + 3);
+      var sy = by + ny * (ballR + 3);
+      var ex = bx + nx * (ballR + len);
+      var ey = by + ny * (ballR + len);
+      var width = lerp(3.5, 6, charge);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([8, 6]);
+      var layers = [['60,36,0', width + 2.5, 0.55], [hot, width, 1]];
+      for (var l = 0; l < layers.length; l++) {
+        var rgb = layers[l][0];
+        var a = layers[l][2] * closeness;
+        var grad = ctx.createLinearGradient(sx, sy, ex, ey);
+        grad.addColorStop(0, 'rgba(' + rgb + ',' + (0.95 * a) + ')');
+        grad.addColorStop(0.55, 'rgba(' + rgb + ',' + (0.65 * a) + ')');
+        grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+        ctx.lineWidth = layers[l][1];
+        ctx.strokeStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+
+      // Chevron(s) near the puck so the direction reads at a glance — a second
+      // one appears once the shot is fully charged.
+      var w = lerp(7, 9, charge);
+      var marks = full ? [0.3, 0.44] : [0.38];
+      var body = lerp(3.5, 4.5, charge);
+      ctx.setLineDash([]);
+      for (var m = 0; m < marks.length; m++) {
+        var ax = bx + nx * (ballR + AIM_LENGTH * marks[m]);
+        var ay = by + ny * (ballR + AIM_LENGTH * marks[m]);
+        for (var s = 0; s < 2; s++) {
+          ctx.lineWidth = s === 0 ? body + 3.5 : body;
+          ctx.strokeStyle = 'rgba(' + (s === 0 ? team : hot) + ',' + closeness + ')';
+          ctx.beginPath();
+          ctx.moveTo(ax - nx * w - ny * w, ay - ny * w + nx * w);
+          ctx.lineTo(ax, ay);
+          ctx.lineTo(ax - nx * w + ny * w, ay - ny * w - nx * w);
+          ctx.stroke();
+        }
+      }
+    }
+    if (clipped) ctx.restore();
+  };
+
   Renderer.prototype._drawPlayer = function (ctx, p, alpha) {
     var x = lerp(p.px, p.x, alpha);
     var y = lerp(p.py, p.y, alpha);
@@ -455,6 +540,29 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = 'rgba(255,255,255,' + (p.kickFlash / 10) + ')';
       ctx.stroke();
+    }
+
+    // Wind-up ring: fills clockwise from the top while the hit button is held,
+    // in the same gold → orange as the aim line, pulsing once fully charged.
+    if (p.inKick) {
+      var charge = Math.max(0, Math.min(1, p.charge || 0));
+      var hot = Math.round(lerp(245, 255, charge)) + ',' + Math.round(lerp(176, 96, charge)) + ',0';
+      var ringR = p.r + 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x, y, ringR, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(60,36,0,0.25)';
+      ctx.stroke();
+      if (charge > 0) {
+        var glow = charge >= 1 ? 0.8 + 0.2 * Math.sin((this.world.tick || 0) * 0.35) : 1;
+        ctx.beginPath();
+        ctx.arc(x, y, ringR, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2);
+        ctx.lineWidth = charge >= 1 ? 5 : 4;
+        ctx.strokeStyle = 'rgba(' + hot + ',' + glow + ')';
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
     }
 
     // Name plate under the skater — kept short so a full roster stays readable.

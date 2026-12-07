@@ -225,10 +225,13 @@
     blip(1650, 0.18, 'square', 0.13);
     blip(2100, 0.18, 'square', 0.1, c.currentTime + 0.05);
   }
-  // A stick connecting with the puck: a short, dry wooden crack.
-  function playKickSfx() {
-    sweep(760, 190, 0.045, 0.07, 'triangle', 0.16);
-    noise(0.035, 1900, 0.06, 1.2);
+  // A stick connecting with the puck: a short, dry wooden crack. A charged
+  // power shot lands lower and louder, with a deeper thump under it.
+  function playKickSfx(charge) {
+    const k = Math.max(0, Math.min(1, charge || 0));
+    sweep(760 - k * 260, 190 - k * 80, 0.045, 0.07 + k * 0.05, 'triangle', 0.16 + k * 0.06);
+    noise(0.035 + k * 0.03, 1900 - k * 700, 0.06 + k * 0.05, 1.2);
+    if (k >= 0.6) sweep(180, 60, 0.12, 0.16, 'sine', 0.18 * k);
   }
   // Hollow knock of the puck banging off the boards.
   function playWallSfx(v) {
@@ -859,6 +862,9 @@
     if (paused || matchState === 'idle' || matchState === 'timeup' || matchState === 'over') return;
     clearResumeCount();
     paused = true;
+    // Phones drop their held buttons on pause, so cancel every wind-up here
+    // rather than let a stale one fire after the resume.
+    if (world) world.players.forEach(function (p) { world.clearInput(p.id); });
     if (pauseOverlay) pauseOverlay.hidden = false;
     updatePauseBtn();
     socket.emit('host:pause', {});
@@ -1000,7 +1006,7 @@
     let wall = 0;
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
-      if (e.t === 'kick') playKickSfx();
+      if (e.t === 'kick') playKickSfx(e.charge);
       else if (e.t === 'post') playPostSfx();
       else if (e.t === 'wall' && wall < 2) { playWallSfx(e.v); wall++; }
       else if (e.t === 'bump' && wall < 2) { playWallSfx(e.v * 0.6); wall++; }
