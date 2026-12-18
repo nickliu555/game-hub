@@ -154,7 +154,10 @@ body.host {
   overflow-y: auto;
   align-content: start;
   padding-right: 2px;
-  /* One height for filled rows and open placeholders, so joining never grows the list. */
+}
+/* One height for filled rows and open placeholders, so joining never grows the list.
+   Set on the row too: a dragged row is lifted out to <body> and must keep its size. */
+.seat-list, .seat-row {
   --seat-row-pad: clamp(9px, 1.5vh, 13px);
   --seat-row-h: calc(clamp(32px, 4.4vmin, 40px) + 2 * var(--seat-row-pad) + 2px);
 }
@@ -182,6 +185,8 @@ body.host {
 }
 .seat-row.disconnected { opacity: 0.5; }
 .chip-placeholder {
+  flex: 0 0 auto;   /* hold the dragged row's height even when the list overflows */
+  box-sizing: border-box;
   border: 2px dashed rgba(255, 255, 255, 0.28);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
@@ -196,14 +201,9 @@ body.host {
 }
 .seat-badge {
   flex: 0 0 auto;
-  width: clamp(32px, 4.4vmin, 40px);
-  height: clamp(32px, 4.4vmin, 40px);
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: clamp(15px, 2.4vmin, 20px);
-  color: #10261b;
+  width: clamp(16px, 2.2vmin, 20px);
+  height: clamp(16px, 2.2vmin, 20px);
+  border-radius: 50%;
   background: var(--seat-c, rgba(255, 255, 255, 0.4));
 }
 
@@ -677,14 +677,9 @@ body.host {
 }
 .seat-pip {
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 800;
-  color: #10261b;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: var(--seat-c, rgba(255, 255, 255, 0.4));
 }
 /* A player's name always reads as a person, in their own seat colour. Shrunk

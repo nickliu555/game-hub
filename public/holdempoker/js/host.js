@@ -575,7 +575,7 @@
       grip.className = 'seat-grip'; grip.textContent = '⠿'; grip.title = 'Drag to reseat';
 
       const badge = document.createElement('span');
-      badge.className = 'seat-badge'; badge.dataset.seat = p.seat; badge.textContent = p.seat;
+      badge.className = 'seat-badge'; badge.dataset.seat = p.seat;
 
       const name = document.createElement('span');
       name.className = 'seat-name pname'; name.textContent = p.name;
@@ -820,7 +820,7 @@
       const label = document.createElement('div');
       label.className = 'seat-label';
       const pip = document.createElement('span');
-      pip.className = 'seat-pip'; pip.dataset.seat = s.seat; pip.textContent = s.seat;
+      pip.className = 'seat-pip'; pip.dataset.seat = s.seat;
       const name = document.createElement('span');
       name.className = 'pname';
       label.appendChild(pip); label.appendChild(name);
@@ -1852,7 +1852,7 @@
       const inner = document.createElement('div');
       inner.className = 'st-player-inner';
       const pip = document.createElement('span');
-      pip.className = 'seat-pip'; pip.dataset.seat = r.seat; pip.textContent = r.seat;
+      pip.className = 'seat-pip'; pip.dataset.seat = r.seat;
       const name = document.createElement('span');
       name.className = 'pname';
       name.textContent = r.name + (r.isBot && !/^CPU\b/.test(r.name) ? ' (CPU)' : '');

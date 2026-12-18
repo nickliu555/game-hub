@@ -6,11 +6,6 @@
   if (!playerId) { window.location.replace('/nong/join'); return; }
 
   const SEND_MIN_MS = 16;          // one frame — fast enough to feel direct, light on the relay
-  const POS_LABELS = {
-    2: ['Left side', 'Right side'],
-    3: ['Bottom side', 'Right side', 'Left side'],
-    4: ['Bottom side', 'Right side', 'Top side', 'Left side'],
-  };
 
   // ---------------- Kill all zoom / scroll / selection behaviour ----------------
   // iOS Safari ignores maximum-scale/user-scalable — so lock it in JS too. The
@@ -370,8 +365,7 @@
       body.classList.toggle('axis-h', !tilted && mine.axis !== 'v');
       body.classList.toggle('axis-tilt', tilted);
       layoutRail();
-      const labels = POS_LABELS[Math.max(2, Math.min(4, roster.length))] || [];
-      if (hudSide) hudSide.textContent = mine.colorName + ' · ' + (labels[mine.seat] || '');
+      if (hudSide) hudSide.textContent = mine.colorName;
     }
     renderStatus();
   }

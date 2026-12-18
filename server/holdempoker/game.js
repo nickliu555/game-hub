@@ -49,7 +49,11 @@ const BLIND_LEVELS = [
 const DEAL_DURATION_MS = 1800;
 // A level-up hand holds the deal while the host shows "Blinds up!", so nobody can act under it.
 const LEVEL_UP_DEAL_MS = 3400;
-const STREET_PAUSE_MS = 1500;
+// The host sweeps the bets into the pot, then the table rests a beat before the next card/showdown.
+const STREET_PAUSE_MS = 1800;
+// A closing call/bet first flies its chips out in front of the seat, which pushes the sweep back.
+const CLOSING_CHIPS_MS = 1000;
+const CHIP_ACTIONS = { call: true, bet: true, raise: true, allin: true };
 const RUNOUT_STEP_MS = 1700;
 const PREACTION_DELAY_MS = 550;
 const FOLD_WIN_MS = 5000;
@@ -287,7 +291,7 @@ class Game {
       if (seq !== this._seq) return;
       fn();
     };
-    if (this.manualTimers) { this._timers[key] = { manual: true, run }; return; }
+    if (this.manualTimers) { this._timers[key] = { manual: true, run, ms }; return; }
     const t = setTimeout(run, ms);
     if (t.unref) t.unref();
     this._timers[key] = t;
@@ -620,8 +624,12 @@ class Game {
   _endStreet() {
     this._seq++;
     this.turnId = null;
+    const a = this.lastActed;
+    const closedWithChips = !!a && a.seq === this._eventSeq && !!CHIP_ACTIONS[a.type];
     this._returnUncalled();
+    const collectSeq = this._collectSeq;
     this._collectBets();
+    const pause = STREET_PAUSE_MS + (closedWithChips && this._collectSeq !== collectSeq ? CLOSING_CHIPS_MS : 0);
     const aggressor = this.streetAggressorId;
     this.streetAggressorId = null;
     for (const p of this.players.values()) {
@@ -636,7 +644,7 @@ class Game {
     // waits a beat first, so the closing action and the chip sweep can be seen.
     this._event('collect');
     if (this.street === 'river') {
-      this._arm('street', STREET_PAUSE_MS, () => {
+      this._arm('street', pause, () => {
         if (this.phase !== PHASES.BETTING) return;
         this._showdown(aggressor);
         this._emit();
@@ -646,7 +654,7 @@ class Game {
 
     const canAct = this._live().filter((q) => !q.allIn).length;
     if (canAct <= 1) {
-      this._arm('street', STREET_PAUSE_MS, () => {
+      this._arm('street', pause, () => {
         if (this.phase !== PHASES.BETTING) return;
         this._startRunout();
         this._emit();
@@ -654,7 +662,7 @@ class Game {
       return;
     }
 
-    this._arm('street', STREET_PAUSE_MS, () => {
+    this._arm('street', pause, () => {
       if (this.phase !== PHASES.BETTING) return;
       // Closing action stays on the seat through the pause so the table can read it.
       for (const p of this.players.values()) if (!p.folded) p.lastAction = null;
@@ -1200,6 +1208,7 @@ module.exports = {
   DEAL_DURATION_MS,
   LEVEL_UP_DEAL_MS,
   STREET_PAUSE_MS,
+  CLOSING_CHIPS_MS,
   RUNOUT_STEP_MS,
   FOLD_WIN_MS,
   SHOWDOWN_MS,

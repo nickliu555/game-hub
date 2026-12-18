@@ -405,6 +405,20 @@ test('three-way all-in: main pot, side pot, and the covering stack refunded', ()
   assert.strictEqual(stacksTotal(g), 1700);
 });
 
+test('a closed round rests after the chip sweep, longer when the closer just put chips in', () => {
+  const pause = (g) => g._timers.street.ms;
+  // Preflop closes on a call: its chips fly out before the sweep.
+  const g = table([1500, 1500, 1500], { button: 0 });
+  act(g, 0, 'call'); act(g, 1, 'call'); act(g, 2, 'check');
+  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'a check closing the round');
+  nextStreet(g);
+  act(g, 1, 'raise', 40); act(g, 2, 'call'); act(g, 0, 'call');
+  assert.strictEqual(pause(g), G.STREET_PAUSE_MS + G.CLOSING_CHIPS_MS, 'a call closing the round');
+  nextStreet(g);
+  act(g, 1, 'check'); act(g, 2, 'check'); act(g, 0, 'check');
+  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'nothing to sweep');
+});
+
 test('side pots are paid one at a time: the hand-end hold grows by a step per extra pot', () => {
   const g = table([200, 500, 1000], {
     button: 2,

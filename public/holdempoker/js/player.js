@@ -178,7 +178,7 @@
 
   // ---------------- Rendering ----------------
   function renderTop() {
-    if (mySeat) { pSeat.textContent = mySeat; pSeat.dataset.seat = mySeat; }
+    if (mySeat) pSeat.dataset.seat = mySeat;
     pName.textContent = myName;
     if (me && publicPhase !== 'LOBBY' && !me.busted) pScore.textContent = fmt(me.stack) + ' chips';
     else if (me && me.busted && me.place) pScore.textContent = ordinal(me.place);
