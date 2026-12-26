@@ -223,7 +223,7 @@
     selectedChip = null;
     undoBtn.disabled = true;
     var n = (p && p.total) || 0;
-    reviewStatus.textContent = n + (n === 1 ? ' answer in' : ' answers in') + ' · review the buckets, then score';
+    reviewStatus.textContent = n + (n === 1 ? ' answer in' : ' answers in');
     scoreBtn.disabled = false;
     renderReviewGrid();
   });
@@ -491,7 +491,9 @@
     if (hidden > 0) barsHtml += '<div class="herd-more">+ ' + hidden + ' more bucket' + (hidden === 1 ? '' : 's') + '</div>';
     document.getElementById('rvBars').innerHTML = barsHtml;
 
-    renderLeaderboardInto(document.getElementById('rvLeaderboard'), r.leaderboard, 8);
+    var leaderboard = document.getElementById('rvLeaderboard');
+    renderLeaderboardInto(leaderboard, r.leaderboard);
+    leaderboard.scrollTop = 0;
 
     // Next button + optional auto-advance countdown
     var nextBtn = document.getElementById('nextBtn');
@@ -507,9 +509,8 @@
     }
   }
 
-  function renderLeaderboardInto(el, lb, limit) {
-    lb = (lb || []).slice(0, limit || lb.length);
-    el.innerHTML = lb.map(function (e) {
+  function renderLeaderboardInto(el, lb) {
+    el.innerHTML = (lb || []).map(function (e) {
       var cow = e.hasCow ? '<span class="cow-mini" title="Holding the Pink Cow">🐄</span>' : '';
       return '<div class="lb-row">' +
                '<div class="rank">' + e.rank + '</div>' +
@@ -561,7 +562,7 @@
       podiumCell('place-2', '🥈', g[1]) +
       podiumCell('place-1', '🥇', g[0]) +
       podiumCell('place-3', '🥉', g[2]);
-    renderLeaderboardInto(document.getElementById('fullLb'), (f && f.fullLeaderboard) || [], 999);
+    renderLeaderboardInto(document.getElementById('fullLb'), f && f.fullLeaderboard);
     playApplause();
   }
 
