@@ -18,6 +18,8 @@
     "itest:hearts": "node scripts/itest-hearts.js",
     "test:spades": "node scripts/test-spades-engine.js",
     "itest:spades": "node scripts/itest-spades.js",
+    "test:bigtwo": "node scripts/test-bigtwo-bot.js",
+    "itest:bigtwo": "node scripts/itest-bigtwo.js",
     "test:holdempoker": "node scripts/test-holdempoker-engine.js",
     "test:holdempoker-bot": "node scripts/test-holdempoker-bot.js",
     "itest:holdempoker": "node scripts/itest-holdempoker.js",

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Big Two · Host</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="/shared/iris-preload.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/topbar.css" />
+  <link rel="stylesheet" href="/shared/modal.css" />
+  <link rel="stylesheet" href="/shared/iris.css" />
+  <link rel="stylesheet" href="/bigtwo/css/base.css" />
+  <link rel="stylesheet" href="/bigtwo/css/host.css" />
+  <script src="/shared/topbar.js" defer></script>
+  <script src="/shared/confetti.js" defer></script>
+  <script src="/shared/modal.js" defer></script>
+  <script src="/shared/iris.js" defer></script>
+</head>
+<body class="host">
+  <div class="host-shell">
+    <div class="game-topbar">
+      <span class="gtb-brand">🐉 Big Two</span>
+      <div class="gtb-controls">
+        <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
+        <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
+        <div class="gtb-settings-wrapper">
+          <button class="gtb-btn" type="button" data-gtb-settings-toggle aria-controls="settingsPanel" aria-expanded="false" title="Settings">⚙️ Settings</button>
+          <div class="gtb-settings-panel" id="settingsPanel" hidden>
+            <button class="gtb-btn" type="button" data-gtb-help-open="helpOverlay" title="How to play">? Help</button>
+            <button id="muteReactionsBtn" class="gtb-btn" type="button" data-gtb-settings-keep-open title="Mute player reactions">🔔 Reactions</button>
+            <div class="gtb-divider"></div>
+            <button id="resetBtn" class="gtb-btn gtb-btn-danger" type="button" title="Reset the whole game">Reset game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="host-main">
+
+      <!-- Peek at the running totals mid-hand; hidden in the lobby and on the
+           scoreboards, which already show them. -->
+      <div class="standings-dock" id="standingsDock" hidden>
+        <button class="standings-btn" id="standingsBtn" type="button" title="Show scores"
+                aria-label="Show scores" aria-haspopup="dialog" aria-expanded="false" aria-controls="standingsPop">
+          <svg class="sp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="12" width="4.6" height="8.5" rx="1.3" />
+            <rect x="9.7" y="6.5" width="4.6" height="14" rx="1.3" />
+            <rect x="15.9" y="9.5" width="4.6" height="11" rx="1.3" />
+          </svg>
+        </button>
+        <div class="standings-pop" id="standingsPop" role="dialog" aria-label="Scores" hidden>
+          <div class="sp-head">
+            <div class="sp-titles">
+              <span class="sp-title">Scores</span>
+              <span class="sp-note" id="standingsNote">Not counting this round</span>
+            </div>
+            <button class="sp-close" id="standingsClose" type="button" aria-label="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M7 7 L17 17 M17 7 L7 17" />
+              </svg>
+            </button>
+          </div>
+          <div class="sp-rows scroll-region" id="standingsRows"></div>
+          <div class="sp-foot" id="standingsFoot"></div>
+        </div>
+      </div>
+
+      <!-- ─────────────── Lobby ─────────────── -->
+      <section class="view active" id="view-lobby">
+        <div class="lobby-grid">
+          <div class="qr-panel">
+            <h2>Scan to join</h2>
+            <p>Or type the URL below on your phone</p>
+            <div class="qr-slot" id="qrSlot"></div>
+            <div class="join-url" id="joinUrl"></div>
+          </div>
+
+          <div class="seats-panel">
+            <div class="seats-head">
+              <h3>🐉 Big Two</h3>
+              <div class="count"><span id="playerCount">0</span> / <span id="playerCap">4</span></div>
+            </div>
+            <p class="seats-hint">3 or 4 players · drag to change where everyone sits</p>
+            <div class="seat-list" id="seatList"></div>
+
+            <div class="lobby-config">
+              <div class="config-row">
+                <label>Rounds</label>
+                <div class="seg" id="handsSeg">
+                  <button class="seg-btn" type="button" data-value="3">3</button>
+                  <button class="seg-btn on" type="button" data-value="5">5</button>
+                  <button class="seg-btn" type="button" data-value="7">7</button>
+                  <button class="seg-btn" type="button" data-value="10">10</button>
+                </div>
+              </div>
+              <div class="config-row">
+                <label>Auto-advance rounds</label>
+                <div class="seg" id="autoSeg">
+                  <button class="seg-btn on" type="button" data-value="on">On</button>
+                  <button class="seg-btn" type="button" data-value="off">Off</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lobby-actions">
+              <button id="addBotBtn" class="btn-ghost" type="button">🤖 Add CPU</button>
+              <button id="startBtn" class="btn-accent" type="button">Deal the cards</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────── Dealing ─────────────── -->
+      <section class="view" id="view-deal">
+        <div class="stage-view">
+          <div class="stage-meta">Round <span id="dealHand">1</span> of <span id="dealHands">5</span></div>
+          <h1 class="stage-title">Dealing…</h1>
+          <div class="deal-fan" id="dealFan" aria-hidden="true"></div>
+          <p class="stage-sub" id="dealSub">Check your phone for your hand</p>
+        </div>
+      </section>
+
+      <!-- ─────────────── The table ─────────────── -->
+      <section class="view" id="view-table">
+        <div class="table-view">
+
+          <div class="felt" id="felt">
+            <div class="seat seat-n" id="seat-N"></div>
+            <div class="seat seat-e" id="seat-E"></div>
+            <div class="seat seat-s" id="seat-S"></div>
+            <div class="seat seat-w" id="seat-W"></div>
+
+            <div class="play-area" id="playArea">
+              <div class="lead-note" id="leadNote" hidden></div>
+              <div class="pile" id="pile"></div>
+              <div class="pile-label" id="pileLabel"></div>
+              <div class="trick-badge" id="trickBadge" hidden></div>
+            </div>
+
+            <div class="waiting-note" id="waitingNote" hidden></div>
+            <div class="emote-layer" id="emoteLayer" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────── Hand scoreboard ─────────────── -->
+      <section class="view" id="view-handend">
+        <div class="handend-view">
+          <div class="handend-head">
+            <div class="stage-meta">Round <span id="heHand">1</span> of <span id="heHands">5</span> complete</div>
+            <h1 class="stage-title" id="heTitle">Scores</h1>
+          </div>
+          <div class="score-table">
+            <div class="score-head" aria-hidden="true">
+              <span class="sh-name">Player</span>
+              <span>Place</span>
+              <span>Cards left</span>
+              <span>Points</span>
+              <span class="sh-total">Total</span>
+            </div>
+            <div class="score-rows scroll-region" id="scoreRows"></div>
+          </div>
+          <div class="handend-foot">
+            <button id="nextHandBtn" class="btn-accent" type="button">Next round</button>
+            <div class="auto-note" id="autoNote" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────── Final ─────────────── -->
+      <section class="view" id="view-final">
+        <div class="final-view">
+          <div class="final-head">
+            <div class="final-trophy" id="finalTrophy">🏆</div>
+            <h1 class="final-heading" id="finalHeading">Winner</h1>
+            <div class="final-sub" id="finalSub"></div>
+          </div>
+          <div class="final-list scroll-region" id="finalList"></div>
+          <div class="final-foot">
+            <button id="playAgainBtn" class="btn-accent" type="button">▶ Play again</button>
+            <button id="backToLobbyBtn" class="btn-ghost" type="button">Back to lobby</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Floating emotes from players (off the felt) -->
+  <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
+
+  <!-- Host-absent / connection overlay -->
+  <div class="host-overlay" id="connOverlay" hidden>
+    <div class="host-overlay-card">
+      <div class="ho-spinner"></div>
+      <h2>Reconnecting…</h2>
+      <p>Hold tight — the table is still here.</p>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="gtb-help-overlay" id="helpOverlay">
+    <div class="gtb-help-modal">
+      <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
+      <h2>🐉 Big Two</h2>
+      <p>Played the Chinese way (争上游 rules). Be the first to get rid of every card in your hand.</p>
+      <ol>
+        <li><strong>3 or 4</strong> players, every one for themselves — add CPUs to fill empty seats. The whole 54-card deck (with both jokers) is dealt out.</li>
+        <li>Cards rank <strong>3 4 5 6 7 8 9 10 J Q K A 2</strong>, then the <strong>black joker</strong> and the <strong>red joker</strong>. Suits never matter.</li>
+        <li>You can play a <strong>single</strong>, a <strong>pair</strong>, a <strong>triple</strong> (on its own, with 1 extra card, or with an extra pair), a <strong>straight</strong> of 5+ cards, or <strong>3+ pairs in a row</strong>. Straights and pair runs stop at A.</li>
+        <li>To beat a play you must play the <strong>same kind and the same number of cards</strong>, but higher. With a triple, only the triple counts — the extra card or pair can be anything.</li>
+        <li>A <strong>bomb</strong> (four of a kind) beats anything except a higher bomb, and the <strong>joker bomb</strong> (both jokers) beats everything.</li>
+        <li>Can't or won't beat it? <strong>Pass</strong> — you can still play if it comes back round. When everyone else passes, the last player to play leads again with anything.</li>
+        <li>A random player leads the first round; after that, last place from the previous round leads. The lead can be any combination.</li>
+        <li>Finishing order scores: <strong>3 / 2 / 1 / 0</strong> with four players, <strong>2 / 1 / 0</strong> with three. Highest total after the last round wins.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Applause on the final scoreboard (same recording as Trivia) -->
+  <audio id="sfx-applause" src="/hearts/assets/sounds/applause.mp3" preload="auto"></audio>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/bigtwo/js/host.js"></script>
+</body>
+</html>

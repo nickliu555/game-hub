@@ -25,6 +25,8 @@ const RANKS = {
   J: 'jack', Q: 'queen', K: 'king', A: 'ace',
 };
 const COURTS = new Set(['J', 'Q', 'K']);
+// The two jokers (used by Big Two) are light enough to ship as SVG.
+const JOKERS = { BJ: 'black_joker', RJ: 'red_joker' };
 
 // Byron Knoll's art is 167.0869141 x 242.6669922, which is not the poker 2.5:3.5
 // ratio. Widening the viewBox to the left and redrawing the white card body with
@@ -66,10 +68,11 @@ const SVGO_CONFIG = {
 function cardCodes() {
   const out = [];
   for (const rank of Object.keys(RANKS)) for (const suit of Object.keys(SUITS)) out.push(rank + suit);
-  return out;
+  return out.concat(Object.keys(JOKERS));
 }
 
 function sourceName(code) {
+  if (JOKERS[code]) return `${JOKERS[code]}.svg`;
   const suit = SUITS[code.slice(-1)];
   const rank = RANKS[code.slice(0, -1)];
   return `${rank}_of_${suit}.svg`;
@@ -128,8 +131,8 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const codes = cardCodes();
-  const pips = codes.filter((c) => !COURTS.has(c.slice(0, -1)));
-  const courts = codes.filter((c) => COURTS.has(c.slice(0, -1)));
+  const pips = codes.filter((c) => JOKERS[c] || !COURTS.has(c.slice(0, -1)));
+  const courts = codes.filter((c) => !JOKERS[c] && COURTS.has(c.slice(0, -1)));
 
   console.log(`Building ${codes.length} cards into ${path.relative(process.cwd(), OUT_DIR)}`);
   console.log(LOCAL_SRC ? `  source: ${LOCAL_SRC}` : `  source: ${RAW_BASE}`);
@@ -142,7 +145,7 @@ async function main() {
     fs.writeFileSync(path.join(OUT_DIR, `${code}.svg`), data);
     svgBytes += Buffer.byteLength(data);
   }
-  console.log(`  ${pips.length} pip/ace SVGs  ${(svgBytes / 1024).toFixed(0)}KB total`);
+  console.log(`  ${pips.length} pip/ace/joker SVGs  ${(svgBytes / 1024).toFixed(0)}KB total`);
 
   // Court art only compresses acceptably as a raster; Chromium does the encode.
   const { chromium } = require('@playwright/test');
@@ -184,7 +187,7 @@ async function main() {
     path.join(OUT_DIR, 'CREDITS.txt'),
     'Card faces: "Vector Playing Cards" by Byron Knoll — public domain.\n' +
     'Retrieved from https://github.com/rnvannatta/playing-cards (CC0-1.0).\n' +
-    'Court cards rasterised to WebP; pips/aces optimised as SVG.\n' +
+    'Court cards rasterised to WebP; pips/aces/jokers optimised as SVG.\n' +
     'Card back drawn for Game Hub.\n'
   );
 

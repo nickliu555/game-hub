@@ -1,0 +1,1144 @@
+/* ─────────────────────────────────────────────────────────────
+   Big Two — Host screen (TV / laptop).
+   The shell is a fixed, centred, overflow-hidden stage; any list that grows
+   with the roster or the hand count gets a height cap + internal scroll so it
+   never clips or pushes content off-screen.
+   ───────────────────────────────────────────────────────────── */
+
+body.host {
+  background:
+    radial-gradient(1200px 700px at 50% 12%, rgba(214, 64, 44, 0.22), transparent 62%),
+    linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.host-shell {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.host-main {
+  flex: 1;
+  min-height: 0;          /* so tall content scrolls inside instead of growing */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 24px 24px;
+  position: relative;
+}
+
+/* ─────────────── View stack ─────────────── */
+.view {
+  display: none;
+  width: 100%;
+  max-width: 1500px;
+  animation: viewIn 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.view.active { display: block; }
+.view.fading-out { animation: viewOut 0.3s ease both; }
+@keyframes viewIn  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes viewOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .view, .view.fading-out { animation: none; }
+}
+
+/* ═══════════════════════ Lobby ═══════════════════════ */
+
+/* Fill the available height so both panels stretch to the SAME height and the
+   QR shrinks to fit — otherwise a block view sizes to its content and the
+   whole lobby floats tiny in the middle of a TV.
+   `display` MUST stay on the `.active` compound: a bare `#view-lobby` rule is
+   an ID selector and would outrank `.view { display: none }`, leaving the QR
+   and the draggable seat list on screen for the whole game. */
+#view-lobby {
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
+}
+#view-lobby.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lobby-grid {
+  flex: 1;
+  min-height: 0;
+  /* Cap the panel height (scaled to width) so they don't stretch super-tall
+     in fullscreen — keeps the QR-to-panel fill ratio consistent. */
+  max-height: calc(48vw + 120px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 34px;
+  align-items: stretch;      /* equal-height panels; the QR shrinks to fit */
+}
+
+.qr-panel, .seats-panel {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  padding: clamp(16px, 3vh, 28px) 28px;
+  color: #fff;
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.qr-panel { align-items: center; text-align: center; justify-content: center; overflow: hidden; }
+.qr-panel h2 { font-size: clamp(30px, 3.2vw, 46px); margin-bottom: 4px; flex: 0 0 auto; }
+.qr-panel p { margin: 0 0 14px; color: rgba(255, 255, 255, 0.65); font-size: clamp(15px, 1.4vw, 21px); flex: 0 0 auto; }
+.qr-slot {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+/* The injected <svg> carries an intrinsic size, so max-* alone only caps it
+   DOWN — it has to flex-grow (square via aspect-ratio) to fill the panel. */
+.qr-slot svg {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+.join-url {
+  margin-top: 16px;
+  font-size: clamp(16px, 1.5vw, 23px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 10px 18px;
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+
+.seats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+/* The roster column is sized from `vmin`, not `vw`: on a short-but-wide stage
+   (e.g. 1366x768) width-based clamps grow while the available height shrinks,
+   which is what pushes the fourth seat out of view. */
+.seats-head h3 { font-size: clamp(24px, 4.2vmin, 36px); }
+.seats-head .count {
+  font-size: clamp(14px, 2vmin, 18px);
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent);
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+.seats-hint {
+  margin: 5px 0 clamp(8px, 1.3vh, 12px);
+  font-size: clamp(13px, 1.9vmin, 16px);
+  color: rgba(255, 255, 255, 0.5);
+  flex: 0 0 auto;
+}
+
+/* The roster is hard-capped at 4 seats, so all four must be fully visible —
+   never shrink and half-clip the last row. The row rhythm compresses with the
+   viewport height instead; the scroll is only a last-resort safety net. */
+.seat-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 10px);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 2px;
+}
+/* One height for filled rows and open placeholders, so joining never grows the
+   list. A row being dragged floats on <body>, outside the list, so it needs the
+   same sizes or it collapses mid-drag. */
+.seat-list,
+.seat-row.dragging {
+  --seat-row-pad: clamp(9px, 1.5vh, 13px);
+  --seat-row-h: calc(clamp(32px, 4.4vmin, 40px) + 2 * var(--seat-row-pad) + 2px);
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  box-sizing: border-box;
+  min-height: var(--seat-row-h);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: var(--seat-row-pad) 16px;
+  min-width: 0;
+  flex: 0 0 auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.seat-row.dragging {
+  box-shadow: var(--shadow-strong);
+  border-color: rgba(255, 255, 255, 0.4);
+  /* Opaque while it floats over the list, or the row underneath reads through it. */
+  background: #1E5E55;
+}
+.seat-row.disconnected { opacity: 0.5; }
+.chip-placeholder {
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.seat-grip {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: clamp(17px, 2.6vmin, 22px);
+  cursor: grab;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+.seat-badge {
+  flex: 0 0 auto;
+  width: clamp(32px, 4.4vmin, 40px);
+  height: clamp(32px, 4.4vmin, 40px);
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: clamp(15px, 2.4vmin, 20px);
+  color: #10261b;
+}
+.seat-badge[data-seat="N"] { background: var(--seat-n); }
+.seat-badge[data-seat="E"] { background: var(--seat-e); }
+.seat-badge[data-seat="S"] { background: var(--seat-s); }
+.seat-badge[data-seat="W"] { background: var(--seat-w); }
+
+.seat-name {
+  flex: 1 1 auto;
+  min-width: 0;                /* flex items refuse to shrink below their
+                                  longest word without this */
+  font-size: clamp(17px, 2.7vmin, 24px);
+  font-weight: 700;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.seat-tag {
+  flex: 0 0 auto;
+  font-size: clamp(11px, 0.9vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.seat-kick {
+  flex: 0 0 auto;
+  background: rgba(0, 0, 0, 0.25);
+  color: rgba(255, 255, 255, 0.65);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: clamp(14px, 2.1vmin, 17px);
+  line-height: 1;
+}
+@media (hover: hover) {
+  .seat-kick:hover { background: var(--warn); color: #fff; transform: none; box-shadow: none; }
+}
+
+.seat-empty {
+  box-sizing: border-box;
+  min-height: var(--seat-row-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 0 16px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: clamp(14px, 1.3vw, 18px);
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.lobby-config {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: clamp(10px, 2vh, 17px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 12px);
+}
+.config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.config-row label {
+  font-size: clamp(14px, 2.2vmin, 18px);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.78);
+  min-width: 0;
+}
+
+.lobby-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 12px;
+  margin-top: clamp(8px, 1.7vh, 16px);
+}
+.lobby-actions .btn-accent { flex: 1 1 auto; font-size: clamp(18px, 2.9vmin, 24px); padding: clamp(11px, 1.9vh, 15px) 22px; }
+.lobby-actions .btn-ghost { flex: 0 0 auto; font-size: clamp(15px, 2.2vmin, 19px); }
+
+/* ═══════════════ Stage views (deal) ═══════════════ */
+
+.stage-view { text-align: center; color: #fff; }
+.stage-meta {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+.stage-title { font-size: clamp(38px, 6vw, 68px); margin: 8px 0 4px; }
+.stage-title .pass-dir { color: var(--gold); }
+.stage-sub { font-size: 19px; color: rgba(255, 255, 255, 0.72); margin: 14px 0 0; }
+
+/* Cards riffling out to the seats */
+.deal-fan {
+  --card-w: 84px;
+  height: 190px;
+  position: relative;
+  margin: 26px auto 0;
+  width: 420px;
+  max-width: 100%;
+}
+.deal-fan .card {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  margin-left: calc(var(--card-w) / -2);
+  animation: dealOut 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+@keyframes dealOut {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal-fan .card { animation: none; opacity: 1; }
+}
+
+.stage-sub .pname { font-weight: 800; }
+.pname[data-seat="N"] { color: var(--seat-n); }
+.pname[data-seat="E"] { color: var(--seat-e); }
+.pname[data-seat="S"] { color: var(--seat-s); }
+.pname[data-seat="W"] { color: var(--seat-w); }
+
+/* ═══════════════════════ The table ═══════════════════════ */
+
+.table-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+/* `.host-main` centres its views, which makes a block view size to its
+   content. The table must claim the whole stage, so opt it out. */
+#view-table {
+  align-self: stretch;
+  min-height: 0;
+}
+
+/* The felt is a 3×3 grid: seats on the edges, the play to beat in the middle. */
+.felt {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(168px, 1fr) minmax(320px, 2.4fr) minmax(168px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--felt-light) 0%, var(--felt) 58%, var(--bg) 100%);
+  border: 8px solid #4A2416;
+  border-radius: 28px;
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.42), var(--shadow-strong);
+  padding: 16px;
+}
+
+.seat-n { grid-area: 1 / 2; }
+.seat-w { grid-area: 2 / 1; }
+.seat-e { grid-area: 2 / 3; }
+.seat-s { grid-area: 3 / 2; }
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  /* Capped so a long name shrinks its own text (see fitSeatName) instead of
+     widening the seat or wrapping and eating the height the pile needs. */
+  width: 100%;
+  max-width: min(100%, 294px);
+  min-width: 0;
+  padding: 9px 14px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+.seat:empty { display: none; }
+/* Whose turn it is has to be obvious from across the room. */
+.seat.turn {
+  border-color: var(--gold);
+  background: rgba(232, 184, 58, 0.2);
+  transform: scale(1.06);
+  box-shadow: 0 0 0 5px rgba(232, 184, 58, 0.22), 0 0 34px rgba(232, 184, 58, 0.5);
+  animation: turnPulse 1.5s ease-in-out infinite;
+}
+.seat.turn .pname { text-shadow: 0 0 20px rgba(232, 184, 58, 0.55); }
+@keyframes turnPulse {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(232, 184, 58, 0.22), 0 0 30px rgba(232, 184, 58, 0.42); }
+  50%      { box-shadow: 0 0 0 11px rgba(232, 184, 58, 0.3), 0 0 58px rgba(232, 184, 58, 0.8); }
+}
+.seat.winner { border-color: #fff; background: rgba(255, 255, 255, 0.16); }
+.seat.offline { opacity: 0.55; }
+.seat.out { opacity: 0.7; }
+.seat[data-seat="N"]:not(.turn):not(.winner) { background: rgba(232, 184, 58, 0.08); }
+.seat[data-seat="E"]:not(.turn):not(.winner) { background: rgba(79, 169, 216, 0.08); }
+.seat[data-seat="S"]:not(.turn):not(.winner) { background: rgba(232, 115, 74, 0.08); }
+.seat[data-seat="W"]:not(.turn):not(.winner) { background: rgba(169, 123, 216, 0.08); }
+@media (prefers-reduced-motion: reduce) { .seat.turn { animation: none; } }
+
+/* PASS, on a solid plate that covers the seat for a moment (like Hold'em's fold). */
+.seat { position: relative; }
+.pass-flash {
+  position: absolute;
+  inset: -2px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #000;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: clamp(18px, 1.8vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: passFlash 1.25s ease both;
+}
+@keyframes passFlash {
+  0%   { opacity: 0; scale: 0.92; }
+  10%  { opacity: 1; scale: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pass-flash { animation: none; } }
+
+.seat-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+.seat-pip {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #10261b;
+}
+.seat-pip[data-seat="N"] { background: var(--seat-n); }
+.seat-pip[data-seat="E"] { background: var(--seat-e); }
+.seat-pip[data-seat="S"] { background: var(--seat-s); }
+.seat-pip[data-seat="W"] { background: var(--seat-w); }
+
+.seat .pname {
+  font-size: clamp(20px, 2.2vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Cards left, or the place a finished player took. */
+.seat-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(15px, 1.25vw, 20px);
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+}
+.seat-info .mini-back {
+  width: 18px;
+  height: 25px;
+  border-radius: 3px;
+  background-image: url('/bigtwo/assets/back.svg');
+  background-size: cover;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.seat-info.low { color: #FFB35C; }
+.seat-place {
+  font-size: clamp(15px, 1.25vw, 20px);
+  font-weight: 800;
+  color: #241A05;
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 3px 12px;
+  white-space: nowrap;
+}
+
+/* The play to beat, fanned in the middle of the felt. */
+.play-area {
+  grid-area: 2 / 2;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  container-type: size;
+}
+.pile {
+  --card-w: clamp(52px, min(8vw, 15vh), 150px);
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  min-height: calc(var(--card-w) * 1.4);
+}
+@supports (container-type: size) {
+  .pile { --card-w: clamp(48px, min(17cqw, 38cqh), 150px); }
+}
+.pile .card {
+  flex: 0 0 auto;
+  margin-left: var(--pile-overlap, 0px);
+  animation: cardDrop 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.pile .card:first-child { margin-left: 0; }
+@keyframes cardDrop {
+  from { opacity: 0; transform: scale(1.25) translateY(-18px); }
+  to   { opacity: 1; transform: none; }
+}
+/* A fresh play flies out of the seat that played it… */
+.pile .card.fly { animation: cardFly 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes cardFly {
+  0%   { opacity: 0; transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.4) rotate(var(--fr, 0deg)); }
+  15%  { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+/* …and that seat flashes as the cards leave it. */
+.seat.just-played { animation: seatPlayed 0.7s ease-out; }
+.seat.turn.just-played { animation: turnPulse 1.5s ease-in-out infinite; }
+@keyframes seatPlayed {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.85); }
+  100% { box-shadow: 0 0 0 22px rgba(255, 255, 255, 0); }
+}
+.play-area.resolved .pile .card { box-shadow: 0 0 0 3px #fff, 0 0 22px rgba(255, 255, 255, 0.45); }
+.pile .card.collect { animation: cardCollect 0.6s cubic-bezier(0.45, 0.05, 0.75, 1) both; }
+@keyframes cardCollect {
+  0%   { opacity: 1; transform: none; }
+  18%  { opacity: 1; transform: scale(1.07); }
+  100% { opacity: 0; transform: translate(var(--cx, 0), var(--cy, 0)) scale(0.26) rotate(var(--crot, 0deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile .card, .pile .card.collect, .pile .card.fly, .seat.just-played { animation: none; }
+}
+
+.pile-label {
+  max-width: 92%;
+  text-align: center;
+  font-size: clamp(18px, 2vw, 30px);
+  font-weight: 800;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.pile-label .pl-by { display: block; font-size: 0.66em; color: rgba(255, 255, 255, 0.62); margin-top: 2px; }
+.pile-label.bomb { color: #FF8A6B; }
+.pile-label:empty { display: none; }
+/* No cards yet (a fresh lead): take no room, so the lead note sits dead centre. */
+.pile:empty { display: none; }
+
+/* Nothing to beat yet: say who leads. */
+.lead-note {
+  max-width: 92%;
+  text-align: center;
+  font-size: clamp(22px, 2.4vw, 38px);
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+  overflow-wrap: anywhere;
+}
+.lead-note .ln-sub { display: block; font-size: 0.55em; color: rgba(255, 255, 255, 0.55); margin-top: 6px; }
+.lead-note[hidden] { display: none; }
+
+.trick-badge {
+  background: rgba(0, 0, 0, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  padding: 10px 18px;
+  text-align: center;
+  max-width: 88%;
+  font-size: clamp(20px, 2vw, 30px);
+  font-weight: 800;
+  color: #fff;
+  overflow-wrap: anywhere;
+  animation: badgePop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.trick-badge[hidden] { display: none; }
+/* Short table (see fitPile): one-line label, badge floated over the cards. */
+.play-area.tight .pile-label { font-size: clamp(14px, 1.5vw, 20px); }
+.play-area.tight .pile-label .pl-by { display: inline; margin: 0 0 0 6px; }
+.play-area.tight .trick-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 3;
+  font-size: clamp(15px, 1.6vw, 22px);
+  padding: 6px 14px;
+}
+@keyframes badgePop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+
+.waiting-note {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 90%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.waiting-note[hidden] { display: none; }
+
+/* ─────────────── Set-pieces ─────────────── */
+
+/* A bomb: the whole felt lurches and flashes fire. */
+.felt.bomb-hit { animation: bombShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes bombShake {
+  10%, 90% { transform: translate3d(-3px, 0, 0); }
+  20%, 80% { transform: translate3d(6px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-10px, 0, 0); }
+  40%, 60% { transform: translate3d(10px, 0, 0); }
+}
+.felt.bomb-hit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 196, 77, 0.35) 0%, transparent 40%, rgba(200, 40, 20, 0.7) 100%);
+  animation: vignette 0.9s ease-out both;
+}
+@keyframes vignette { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .felt.bomb-hit, .felt.bomb-hit::after { animation: none; }
+}
+
+/* A player going out: gold sparkles burst off their seat (fixed, so nothing clips them). */
+.seat-sparkles {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--ss);
+  height: var(--ss);
+  margin: calc(var(--ss) / -2) 0 0 calc(var(--ss) / -2);
+  background: linear-gradient(160deg, #FFF6D0, #FFC53D 55%, #E2930A);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  filter: drop-shadow(0 0 7px rgba(255, 199, 77, 0.95));
+  animation: sparkRise 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes sparkRise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.25) rotate(0deg); }
+  14%  { opacity: 1; }
+  72%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1) rotate(var(--srot)); }
+}
+@media (prefers-reduced-motion: reduce) { .seat-sparkles { display: none; } }
+
+/* ═══════════════════════ Hand scoreboard ═══════════════════════ */
+
+#view-handend, #view-final { align-self: stretch; min-height: 0; }
+
+.handend-view, .final-view {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  color: #fff;
+  text-align: center;
+}
+/* Header and footer stay put; only the list absorbs the overflow. */
+.handend-view > *:not(.scroll-region),
+.final-view > *:not(.scroll-region) { flex: 0 0 auto; }
+.scroll-region { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+
+.handend-head { padding-bottom: 12px; }
+
+/* Every row shares one column template so the columns line up down the board. */
+.score-table {
+  --sc-cols: minmax(0, 1fr) 96px 110px 78px 92px;
+  --sc-gap: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  align-self: stretch;
+}
+.score-head {
+  display: grid;
+  grid-template-columns: var(--sc-cols);
+  gap: var(--sc-gap);
+  padding: 0 21px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+}
+.score-head .sh-name { text-align: left; }
+.score-head .sh-total { color: var(--gold); }
+.score-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+  max-height: min(48vh, 420px);
+}
+.score-row {
+  display: grid;
+  grid-template-columns: var(--sc-cols);
+  align-items: center;
+  gap: var(--sc-gap);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 16px;
+  padding: 13px 18px;
+  text-align: left;
+  min-width: 0;
+}
+.score-row.leader {
+  border-color: rgba(232, 184, 58, 0.6);
+  background: rgba(232, 184, 58, 0.12);
+}
+.sr-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sr-name {
+  font-size: clamp(17px, 1.7vw, 24px);
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.score-row[data-seat="N"] .sr-name { color: var(--seat-n); }
+.score-row[data-seat="E"] .sr-name { color: var(--seat-e); }
+.score-row[data-seat="S"] .sr-name { color: var(--seat-s); }
+.score-row[data-seat="W"] .sr-name { color: var(--seat-w); }
+
+.sr-cell {
+  font-size: clamp(14px, 1.3vw, 18px);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.85);
+}
+.sr-cell.place.first { color: var(--gold); }
+.sr-cell.muted { color: rgba(255, 255, 255, 0.3); }
+
+.sr-delta {
+  font-size: clamp(16px, 1.55vw, 22px);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.sr-delta.plus { color: #86E6A4; }
+.sr-delta.zero { color: rgba(255, 255, 255, 0.55); }
+/* The running total decides the game, so it gets its own chip. */
+.sr-total {
+  font-size: clamp(19px, 1.9vw, 28px);
+  font-weight: 800;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(232, 184, 58, 0.16);
+  border: 1px solid rgba(232, 184, 58, 0.5);
+  border-radius: 11px;
+  padding: 5px 4px;
+  min-width: 0;
+}
+
+.handend-foot { padding-top: 16px; }
+.handend-foot .btn-accent { font-size: 19px; padding: 15px 38px; }
+.auto-note { margin-top: 9px; font-size: 14px; color: rgba(255, 255, 255, 0.55); }
+.auto-note[hidden] { display: none; }
+
+
+/* ═══════════════════════ Final ═══════════════════════ */
+
+.final-head { padding-bottom: 14px; }
+.final-trophy { font-size: clamp(50px, 7vw, 88px); line-height: 1; }
+.final-heading {
+  font-size: clamp(30px, 4.4vw, 58px);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  padding: 0 12px;
+}
+.final-sub { font-size: 17px; color: rgba(255, 255, 255, 0.62); margin-top: 6px; }
+
+.final-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(46vh, 400px);
+  padding: 4px 2px;
+}
+.final-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 16px;
+  padding: 14px 20px;
+  text-align: left;
+  min-width: 0;
+}
+.final-row.is-winner {
+  background: linear-gradient(135deg, rgba(232, 184, 58, 0.24), rgba(232, 184, 58, 0.08));
+  border-color: rgba(232, 184, 58, 0.65);
+}
+.fr-rank {
+  font-size: 20px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.5);
+  min-width: 34px;
+}
+.final-row.is-winner .fr-rank { color: var(--gold); }
+.fr-name {
+  font-size: clamp(18px, 1.9vw, 27px);
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.final-row[data-seat="N"] .fr-name { color: var(--seat-n); }
+.final-row[data-seat="E"] .fr-name { color: var(--seat-e); }
+.final-row[data-seat="S"] .fr-name { color: var(--seat-s); }
+.final-row[data-seat="W"] .fr-name { color: var(--seat-w); }
+.fr-total { font-size: clamp(20px, 2.1vw, 30px); font-weight: 800; white-space: nowrap; }
+
+.final-foot {
+  padding-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+.final-foot .btn-accent { font-size: 19px; padding: 15px 38px; }
+.final-foot .btn-ghost { font-size: 17px; }
+
+/* ═══════════════════════ Standings peek ═══════════════════════ */
+/* Sits on the stage, not the topbar, so it reads as part of the game screen. */
+.standings-dock {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  z-index: 30;
+}
+.standings-dock[hidden] { display: none; }
+
+/* Flex-centred with zero padding and a block-level SVG: an emoji or a text
+   glyph carries its own baseline and side-bearings, which is what knocks a
+   centre-aligned icon off in a small square button. */
+.standings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 16px rgba(6, 26, 16, 0.35);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.standings-btn .sp-icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+.standings-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.standings-btn:active { transform: translateY(0) scale(0.95); }
+.standings-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.standings-btn[aria-expanded="true"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #241A05;
+}
+
+.standings-pop {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  width: min(520px, 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 40, 36, 0.96);
+  box-shadow: var(--shadow-strong);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: viewIn 0.18s ease both;
+}
+.standings-pop[hidden] { display: none; }
+
+.sp-head { display: flex; align-items: flex-start; gap: 10px; }
+.sp-titles { display: flex; flex-direction: column; min-width: 0; }
+.sp-title { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 0.2px; }
+.sp-note { font-size: 16px; color: rgba(255, 255, 255, 0.55); }
+.sp-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sp-close svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.sp-close:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+.sp-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.sp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(60vh, 520px);
+}
+.sp-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.07);
+  min-width: 0;
+}
+.sp-rank { font-size: 18px; font-weight: 800; color: rgba(255, 255, 255, 0.45); min-width: 30px; }
+.sp-name {
+  font-size: 22px;
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-row[data-seat="N"] .sp-name { color: var(--seat-n); }
+.sp-row[data-seat="E"] .sp-name { color: var(--seat-e); }
+.sp-row[data-seat="S"] .sp-name { color: var(--seat-s); }
+.sp-row[data-seat="W"] .sp-name { color: var(--seat-w); }
+.sp-total { font-size: 27px; font-weight: 800; color: #fff; white-space: nowrap; }
+.sp-foot { font-size: 15px; color: rgba(255, 255, 255, 0.5); }
+
+
+/* ═══════════════════════ Overlays ═══════════════════════ */
+
+.host-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 24, 22, 0.88);
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  z-index: 200;
+  padding: 24px;
+}
+.host-overlay[hidden] { display: none; }
+.host-overlay-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  padding: 34px 44px;
+  text-align: center;
+  color: #fff;
+  max-width: 460px;
+}
+.host-overlay-card h2 { font-size: 26px; margin-bottom: 8px; }
+.host-overlay-card p { color: rgba(255, 255, 255, 0.65); margin: 0; }
+.ho-spinner {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 18px;
+  border: 4px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent-bright);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+
+/* ─────────────── Narrower / shorter host windows ─────────────── */
+@media (max-width: 1060px), (max-height: 680px) {
+  /* Side-by-side panels can't both fit, so stack them and let the page scroll
+     instead of capping (and clipping) the roster panel. */
+  .host-main { padding: 16px; overflow-y: auto; align-items: start; }
+  #view-lobby { align-self: flex-start; height: auto; }
+  #view-lobby.active { justify-content: flex-start; }
+  .lobby-grid { flex: none; grid-template-columns: 1fr; max-height: none; gap: 20px; }
+  .qr-panel { order: 2; overflow: visible; }
+  .seats-panel { order: 1; }
+  .qr-slot { max-height: none; }
+  .qr-slot svg { flex: 0 0 auto; width: min(100%, 70vh); max-height: none; }
+  .seat-list { flex: 0 0 auto; overflow-y: visible; }
+}
+@media (max-height: 760px) {
+  .score-rows { max-height: min(40vh, 280px); }
+  .final-list { max-height: min(38vh, 260px); }
+  .score-table { --sc-cols: minmax(0, 1fr) 80px 92px 66px 78px; --sc-gap: 10px; }
+  .score-row { padding: 10px 14px; }
+  .score-head { padding: 0 17px 6px; }
+  .stage-title { font-size: clamp(30px, 4.6vw, 48px); }
+  .deal-fan { height: 150px; }
+}
+
+/* ---- Emotes ---- */
+.reaction-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.reaction-emoji {
+  position: absolute; bottom: -60px; font-size: 56px; line-height: 1;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35)); will-change: transform, opacity;
+  animation: reactionFloat 3.5s ease-out forwards; user-select: none;
+}
+@keyframes reactionFloat {
+  0%   { transform: translateY(0)     rotate(0deg)  scale(0.4); opacity: 0; }
+  15%  { transform: translateY(-15vh) rotate(-6deg) scale(1);   opacity: 1; }
+  85%  { transform: translateY(-90vh) rotate(6deg)  scale(1);   opacity: 1; }
+  100% { transform: translateY(-105vh) rotate(0deg) scale(0.85); opacity: 0; }
+}
+
+/* Speech bubbles coming off a seat's name while a trick is on the felt. */
+.emote-layer { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+.emote-bubble {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 4vw, 66px);
+  height: clamp(48px, 4vw, 66px);
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  font-size: clamp(28px, 2.4vw, 40px);
+  line-height: 1;
+  user-select: none;
+  transform: translate(0, -50%);
+  transform-origin: left center;
+  animation: bubbleLife 3.5s ease both;
+}
+/* Short tail pointing back at the name (left by default). */
+.emote-bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  margin-top: -8px;
+  border-style: solid;
+  border-width: 8px 12px 8px 0;
+  border-color: transparent #fff transparent transparent;
+}
+.emote-bubble.eb-up { transform: translate(-50%, -100%); transform-origin: bottom center; }
+.emote-bubble.eb-up::before {
+  top: auto;
+  bottom: -11px;
+  left: 50%;
+  margin: 0 0 0 -8px;
+  border-width: 12px 8px 0 8px;
+  border-color: #fff transparent transparent transparent;
+}
+@keyframes bubbleLife {
+  0%   { opacity: 0; scale: 0.6; }
+  4%   { opacity: 1; scale: 1; }
+  91%  { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes bubbleLife { 0%, 91% { opacity: 1; } 100% { opacity: 0; } }
+}

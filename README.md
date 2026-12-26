@@ -67,6 +67,19 @@ The classic partnership trick-taking card game — bid it, make it, don't get ba
 7. **Nil is ±100**, **Blind Nil is ±200**, and every **10 bags costs 100** points
 8. Who bids and leads first moves one seat clockwise each hand. **First team to the target score wins** — a team that falls to **−200 loses**. Hit **▶ Play again** for an instant rematch with the same players and settings
 
+### 🐉 Big Two
+The climbing card game, played the Chinese way (争上游 rules) — be the first to empty your hand.
+
+1. Seats **3 or 4 players** — fill any empty seats with **CPUs**
+2. **Drag the players in the lobby** to set the seating order, then choose how many rounds to play (**3, 5, 7 or 10**, default 5)
+3. The whole **54-card deck** (with both jokers) is dealt out. Cards rank **3 up to A, then 2, the black joker and the red joker** — suits never matter
+4. Play a **single**, a **pair**, a **triple** (alone, **+1 card** or **+ a pair**), a **straight of 5+**, or **3+ pairs in a row** — straights and pair runs stop at A
+5. To beat a play, match its **kind and number of cards** with something higher — with a triple, only the triple counts
+6. A **bomb** (four of a kind) beats anything but a higher bomb, and the **joker bomb** beats everything
+7. **Pass** if you can't or won't beat it — you can still play if it comes back round. When everyone else passes, the last player to play **leads anything**
+8. A **random player leads** the first round; after that **last place** from the previous round leads — with anything. Your hand stays **private on your phone**, which tells you what your selected cards make before you play
+9. Finishing order scores **3 / 2 / 1 / 0** (**2 / 1 / 0** with three players) and the **highest total** after the last round wins
+
 ### ♣️ Hold'em Poker
 No-Limit Texas Hold'em, tournament style — the last stack standing takes it all.
 

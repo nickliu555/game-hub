@@ -10,6 +10,7 @@ const mountTwentyFour = require('./server/twentyfour');
 const mountHerdMind = require('./server/herdmind');
 const mountHearts = require('./server/hearts');
 const mountSpades = require('./server/spades');
+const mountBigTwo = require('./server/bigtwo');
 const mountHoldemPoker = require('./server/holdempoker');
 const mountLiarsDice = require('./server/liarsdice');
 const mountRatscrew = require('./server/ratscrew');
@@ -103,6 +104,9 @@ mountHearts(app, httpServer, { getPublicBaseUrl });
 
 // Mount the Spades partnership card game (Socket.IO namespace + REST + page routes).
 mountSpades(app, httpServer, { getPublicBaseUrl });
+
+// Mount the Big Two shedding card game (Socket.IO namespace + REST + page routes).
+mountBigTwo(app, httpServer, { getPublicBaseUrl });
 
 // Mount the Hold'em Poker tournament game (Socket.IO namespace + REST + page routes).
 mountHoldemPoker(app, httpServer, { getPublicBaseUrl });

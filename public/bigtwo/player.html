@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Big Two</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0C3A35" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/bigtwo/css/base.css" />
+  <link rel="stylesheet" href="/bigtwo/css/player.css" />
+</head>
+<body class="player play-page">
+  <div class="p-shell">
+
+    <!-- Identity / status bar -->
+    <header class="p-top">
+      <span class="p-seat" id="pSeat">–</span>
+      <span class="p-name pname" id="pName">…</span>
+      <span class="p-score" id="pScore"></span>
+      <button type="button" class="emote-toggle" id="emoteToggle" aria-label="React" aria-expanded="false" hidden>😀</button>
+    </header>
+
+    <div class="emote-panel" id="emotePanel" hidden>
+      <div class="emote-grid" id="emoteGrid"></div>
+    </div>
+
+    <!-- Waiting / lobby -->
+    <section class="p-view active" id="pv-wait">
+      <div class="wait-card">
+        <div class="wait-suits" aria-hidden="true"><span>🐉</span></div>
+        <h2 id="waitTitle">You're in!</h2>
+        <p id="waitSub">Waiting for the host to deal…</p>
+        <div class="mini-fan" id="waitFan"></div>
+      </div>
+    </section>
+
+    <!-- Playing -->
+    <section class="p-view" id="pv-play">
+      <div class="p-meta">
+        <span class="meta-chip" id="mCards">0 cards</span>
+      </div>
+      <div class="p-banner" id="playBanner">Waiting…</div>
+      <div class="p-hint" id="playHint"></div>
+      <div class="hand-area">
+        <div class="hand-fan" id="playFan"></div>
+      </div>
+      <div class="p-actions">
+        <button type="button" class="btn-ghost action-btn pass-btn" id="passBtn" disabled>Pass</button>
+        <button type="button" class="btn-accent action-btn" id="playBtn" disabled>Play</button>
+      </div>
+    </section>
+
+    <!-- Round over / game over -->
+    <section class="p-view" id="pv-result">
+      <div class="wait-card scrollable-region">
+        <div class="result-emoji" id="resultEmoji">🐉</div>
+        <h2 id="resultTitle">Round over</h2>
+        <p id="resultSub"></p>
+        <div class="result-rows" id="resultRows"></div>
+      </div>
+    </section>
+
+    <div class="player-attribution" id="playerAttribution" hidden>Developed by Nick Liu (with help from Claude)</div>
+
+  </div>
+
+  <div class="p-toast" id="pToast" hidden></div>
+
+  <div class="host-absent-overlay" id="pConnOverlay" hidden>
+    <div class="host-absent-card">
+      <div class="icon">🐉</div>
+      <div class="title">Reconnecting…</div>
+      <div class="sub"><span class="pulse-dot"></span>Your seat and your hand are safe.</div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/bigtwo/js/rules.js"></script>
+  <script src="/bigtwo/js/player.js"></script>
+</body>
+</html>
