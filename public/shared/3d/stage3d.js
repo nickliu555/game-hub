@@ -275,8 +275,10 @@
       const logo = this.logo = document.createElement('div'); logo.className = 's3-logo'; logo.innerHTML = '<h1></h1><span></span>'; logo.firstChild.textContent = def.title; grid.insertBefore(logo, this.side);
       S.labels.addEventListener('click', (e) => { const t = e.target.closest('.s3-tag'); if (t && this.on) this.remove(t.dataset.for); });
       this.heroObj = null;
-      new ResizeObserver(() => { if (this.on) this.place(true); }).observe(this.side);
-      global.addEventListener('resize', () => { if (this.on) requestAnimationFrame(() => this.place(true)); });
+      // `busy`: the game has taken the stage while the lobby is still fading out, so leave the players be.
+      this.busy = false;
+      new ResizeObserver(() => { if (this.on && !this.busy) this.place(true); }).observe(this.side);
+      global.addEventListener('resize', () => { if (this.on) requestAnimationFrame(() => { if (!this.busy) this.place(true); }); });
     }
     /** Tapping a character is the same as tapping their name in the list. */
     remove(pid) {
@@ -285,7 +287,7 @@
     }
     show(on) {
       if (on === this.on) return;
-      this.on = on;
+      this.on = on; this.busy = false;
       const S = this.S;
       if (on) {
         if (!this.heroObj && this.def.hero) this.heroObj = this.def.hero(S);
@@ -295,7 +297,7 @@
     }
     update(list, now) {
       const S = this.S, n = list.length;
-      this.n = n;
+      this.n = n; this.busy = false;
       const many = n > 24; document.body.classList.toggle('s3-roster', this.drags || many); document.body.classList.toggle('s3-many', many); this.many = many;
       this.logo.lastChild.textContent = n ? n + (n === 1 ? ' player' : ' players') + ' in' : 'Waiting for players…';
       const fresh = S.sync(list, (p, i) => this.def.cast(S.line, p, i));
@@ -371,10 +373,10 @@
       wake();
     }
     new MutationObserver(look).observe(home.parentNode || document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.settle(); if (lobby.on) lobby.place(true); wake(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.settle(); if (lobby.on && !lobby.busy) lobby.place(true); wake(); } });
     S.canvas.addEventListener('webglcontextlost', () => setTimeout(wake)); S.canvas.addEventListener('webglcontextrestored', () => setTimeout(wake));
     host = {
-      S, game,
+      S, game, lobby,
       /** The roster changed. now: don't animate (first look, or nobody's watching). */
       update(s) {
         const list = players(s).map((p, i) => ({ id: String(p.id), name: p.name, away: !p.isBot && p.connected === false, raw: p, color: def.color ? def.color(p, i) : p.color, look: def.look ? def.look(p, i) : undefined })), first = !snap;
@@ -393,7 +395,7 @@
   global.Stage3D = {
     SCENES, COLORS, SHAPE, start, Stage,
     /** Tell a game's scene what the page is showing. kind and data are the game's own. */
-    tell(id, kind, data) { try { const h = host || start(id); if (h && h.game && h.game.on) { h.game.on(kind, data, document.hidden || !h.told); h.told = true; } } catch (e) { console.error('3D scene:', e); } },
+    tell(id, kind, data) { try { const h = host || start(id); if (h && h.game && h.game.on) { h.lobby.busy = true; h.game.on(kind, data, document.hidden || !h.told); h.told = true; } } catch (e) { console.error('3D scene:', e); } },
     /** Called by every game's renderLobby(), and with the roster when a page joins mid-game. */
     lobby(id, s) { try { const h = host || start(id); if (h && s) h.update(s); } catch (e) { console.error('3D lobby:', e); } },
     get host() { return host; },

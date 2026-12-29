@@ -18,3 +18,8 @@ body.s3-game #view-reveal .reveal-actions { left: auto; right: 2.4%; bottom: 3.2
 body.s3-game .question-view { transition: transform 0.85s cubic-bezier(.2, .9, .25, 1), opacity 0.6s ease; }
 body.host.host-prompt-only.s3-game #view-question .question-prompt { transform: none; }
 body.host.host-prompt-only.s3-game #view-question .question-view { transform: translateY(9vh) scale(1.1); }
+/* The end of a question, and the last one */
+body.s3-game #view-question.ended .timer-ring { background: #d62f4b; } body.s3-game #view-question.ended .timer-ring span { color: #d62f4b; }
+body.s3-game #view-question.all-in .timer-ring { background: #1f9d4d; } body.s3-game #view-question.all-in .timer-ring span { color: #1f9d4d; }
+body.s3-game #view-question.ended .answers-received.end-note { background: #d62f4b; color: #fff; } body.s3-game #view-question.all-in .answers-received.end-note { background: #1f9d4d; }
+body.s3-game #view-question.final-q .question-view { border: 5px solid #ffc531; }

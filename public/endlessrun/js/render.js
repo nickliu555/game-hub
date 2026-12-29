@@ -367,10 +367,12 @@
       };
       this.mat = {
         red: new THREE.MeshLambertMaterial({ color: C.red }), redDark: new THREE.MeshLambertMaterial({ color: C.redDark }),
+        stove: new THREE.MeshLambertMaterial({ color: 0x565A66 }),
         steel: new THREE.MeshLambertMaterial({ color: 0xC9CED8 }),
         shadow: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
         bubble: new THREE.MeshLambertMaterial({ color: 0xD8F6FF, transparent: true, opacity: 0.4, depthWrite: false }),
-        warn: new THREE.MeshBasicMaterial({ color: C.red, transparent: true, opacity: 0.35, depthWrite: false }),
+        zone: new THREE.MeshBasicMaterial({ color: 0xFF2A1A, transparent: true, opacity: 0.42, depthWrite: false }),
+        zoneFill: new THREE.MeshBasicMaterial({ color: 0xFF2A1A, transparent: true, opacity: 0.8, depthWrite: false }),
         hot: new THREE.MeshBasicMaterial({ color: 0xFF2A1A }), flash: new THREE.MeshBasicMaterial({ color: 0xFFFFFF }),
         yellow: new THREE.MeshLambertMaterial({ color: C.yellow }), amber: new THREE.MeshLambertMaterial({ color: 0xC98A12 }),
         white: new THREE.MeshLambertMaterial({ color: 0xFFFFFF }), dark: new THREE.MeshLambertMaterial({ color: C.dark }),
@@ -485,6 +487,21 @@
       return g;
     }
 
+    /**
+     * "Don't be here": the floor a timed trap is about to hit turns red, and fills up until the
+     * moment it goes off. Every trap warns this way. from: the side it comes from, 0 = all at once.
+     */
+    _zone(parent, x0, x1, z, depth, y, from) {
+      const w = x1 - x0, flat = (mat, up) => { const m = new THREE.Mesh(this.geo.plane, mat); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y + up, -z); m.scale.set(w, depth, 1); m.visible = false; m.renderOrder = 1; parent.add(m); return m; };
+      const base = flat(this.mat.zone, 0), fill = flat(this.mat.zoneFill, 0.01);
+      return function (warn) {
+        base.visible = fill.visible = warn > 0;
+        if (!warn) return;
+        fill.scale.set(Math.max(0.01, w * warn), from ? depth : Math.max(0.01, depth * warn), 1);
+        fill.position.x = from ? (from > 0 ? x1 - w * warn / 2 : x0 + w * warn / 2) : (x0 + x1) / 2;
+      };
+    }
+
     // ---------------- Course meshes ----------------
     _build(sec) {
       const group = new THREE.Group(), b = new Batch(), movers = [], th = this.theme;
@@ -496,7 +513,7 @@
         // Cracks mark it as floor you shouldn't linger on.
         [[-0.6, -0.3, -0.7, 0.5], [0.1, 0.4, -0.2, 0.8], [-0.2, 0.7, -0.1, 0.02]].forEach(function (q) { t.box(q[0] * w, q[0] * w + (q[1] - q[0]) * w * 0.25, 0, 0.012, q[2] * l, q[3] * l, th.under); });
         const g = new THREE.Group(), mesh = t.mesh(this.solid); mesh.userData.own = true; g.add(mesh);
-        g.position.set(cx, 0, -cz); group.add(g); movers.push({ tile: f, obj: g, x: cx });
+        g.position.set(cx, 0, -cz); group.add(g); movers.push({ tile: f, obj: g, x: cx, zone: this._zone(g, -w, w, 0, l * 2, 0.03, 0) });
       });
       (sec.goo || []).forEach(function (q) {
         b.box(q.x0, q.x1, 0, 0.05, q.z0, q.z1, 0x7A35D6, 0x9A4FF0);
@@ -584,14 +601,14 @@
           g.position.set(cx, 0, -cz); group.add(g); movers.push({ box: o, obj: g, x: cx, y: 0, head: edge });
         } else if (o.look === 'flame') {
           b.tube(cx, 0, cz, 1.5, 1.45, 0.05, C.dark);
-          const ring = part(this.geo.log, this.mat.redDark, cx, 0.07, -cz, 1.05, 0.06, 1.05), g = new THREE.Group();
+          const ring = part(this.geo.log, this.mat.stove, cx, 0.07, -cz, 1.05, 0.06, 1.05), g = new THREE.Group();
           for (let i = 0; i < 7; i++) { const a = i * Math.PI / 3, k = i === 6 ? 0 : 0.8; g.add(part(this.geo.flame, i % 2 ? this.mat.orange : this.mat.hot, Math.cos(a) * k, i === 6 ? 1.3 : 0.95, Math.sin(a) * k, 0.5, i === 6 ? 2.6 : 1.9, 0.5)); }
-          g.position.set(cx, 0, -cz); group.add(g, ring); movers.push({ box: o, obj: g, x: cx, y: 0, lamps: [ring], flicker: true });
+          g.position.set(cx, 0, -cz); group.add(g, ring); movers.push({ box: o, obj: g, x: cx, y: 0, lamps: [ring], idle: this.mat.stove, flicker: true });
         } else if (o.look === 'toast') {
           const g = new THREE.Group();
           g.add(part(this.geo.box, this.mat.amber, 0, 0.7, 0, w, 1.4, 0.6), part(this.geo.box, this.mat.yellow, 0, 0.72, 0, w * 0.8, 1.12, 0.66));
           b.box(o.x0 - 0.1, o.x1 + 0.1, 0.005, 0.03, o.z0 - 0.1, o.z1 + 0.1, C.dark);
-          g.position.set(cx, 0, -cz); group.add(g); movers.push({ box: o, obj: g, x: cx, y: 0 });
+          g.position.set(cx, 0, -cz); group.add(g); movers.push({ box: o, obj: g, x: cx, y: 0, peek: 0.35 });
         } else if (o.look === 'thorns') {
           const s = new Batch(), n = Math.max(1, Math.round(w / 0.7));
           for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) s.spike((i + 0.5) * w / n - w / 2, (j - 0.5) * 0.75, 0.26, 0, 1.45, j ? C.red : 0xC4262C);
@@ -654,9 +671,11 @@
           const head = part(this.geo.box, this.mat.red, 0, 0.5, 0, w, 1, d); g.add(head);
           g.add(part(this.geo.box, this.mat.redDark, 0, 1.6, 0, w * 0.9, 1.2, d * 0.9));
           g.add(part(this.geo.box, this.mat.steel, 0, 5.2, 0, 0.7, 6, 0.7));
-          const mark = new THREE.Mesh(this.geo.plane, this.mat.warn); mark.rotation.x = -Math.PI / 2; mark.scale.set(w, d, 1); mark.position.set(cx, 0.02, -cz); group.add(mark);
+          [o.z0, o.z1].forEach((z) => b.box(o.x0, o.x1, 0.005, 0.03, z - 0.07, z + 0.07, C.dark));
           g.position.set(cx, 0, -cz); group.add(g); movers.push({ box: o, obj: g, x: cx, y: 0, head: head });
         }
+        const danger = o.move && ER.dangerZone(o), pad = o.look === 'toast' ? 0.25 : 0;   // so it shows around the slice
+        if (danger) movers[movers.length - 1].zone = this._zone(group, danger.x0 - pad, danger.x1 + pad, cz, Math.max(o.look === 'toast' ? 3.2 : 2.2, o.z1 - o.z0), o.look === 'flame' ? 0.14 : 0.07, danger.from);
       });
       const mesh = b.mesh(this.solid); mesh.userData.own = true; group.add(mesh);
       if (glow.p.length) { const m = glow.mesh(this.lit); m.userData.own = true; group.add(m); }
@@ -672,15 +691,18 @@
         if (secs[i].z1 >= zMin && !this.built.has(i)) this.built.set(i, this._build(secs[i]));
       }
       const off = { x: 0, y: 0 }, t = this.world.t;
-      const mat = this.mat, still = this.reduceMotion;
+      const mat = this.mat, still = this.reduceMotion, blink = (t * 2.5) % 1 < 0.5;   // slow enough to be comfortable to look at
       this.built.forEach(function (b) {
         b.movers.forEach(function (m) {
           if (m.tile) {
             const s = ER.tileState(m.tile, t);
+            m.zone(s.warn);
             m.obj.position.y = s.y; m.obj.position.x = m.x + (s.warn && !still ? Math.sin(t * 60) * 0.07 * s.warn : 0);
             return;
           }
           ER.offsetOf(m.box, t, off);
+          const warn = m.zone ? ER.trapWarn(m.box.move, t) : 0, soon = warn > 0 && warn < 1;
+          if (m.zone) m.zone(warn);
           if (m.tumble) { // rolling toward the runners; shrinks in and out at the ends
             const k = Math.min(1, (m.box.move.len / 2 - Math.abs(off.z)) / 4);
             m.obj.position.z = -(m.z + off.z); m.obj.scale.setScalar(Math.max(0.01, k)); m.tumble.rotation.x = off.a / m.r;
@@ -690,21 +712,24 @@
           else { m.obj.position.x = m.x + off.x; m.obj.position.y = m.y + off.y; }
           if (m.blade) m.blade.rotation.z = -t * 9;
           if (m.roll) m.obj.rotation.z = off.a;
-          if (m.flicker) m.obj.scale.set(1, 0.88 + Math.sin(t * 31) * 0.12, 1);
+          if (m.flicker) {
+            m.obj.scale.set(1, 0.88 + Math.sin(t * 31) * 0.12, 1);
+            // A low pilot light first, creeping up until the whole thing goes.
+            if (soon) { m.obj.position.y = 0.05; m.obj.scale.set(0.45 + 0.35 * warn, (0.1 + 0.18 * warn) * (0.85 + Math.sin(t * 23) * 0.15), 0.45 + 0.35 * warn); }
+          }
           // Tips poke through the floor just before they spring up.
-          if (m.peek) { const w = ER.strikeWarn(m.box.move, t); if (w > 0 && w < 1) m.obj.position.y = -1.45 + m.peek * Math.min(1, w * 3); }
+          if (m.peek && soon) m.obj.position.y = -1.45 + m.peek * Math.min(1, warn * 3);
           if (m.hideAt) m.obj.visible = Math.abs(off.x) < m.hideAt;
           if (m.lamps) {
-            const warn = ER.strikeWarn(m.box.move, t), lit = warn === 1 ? mat.hot : warn > 0 && Math.floor(t * 9) % 2 === 0 ? mat.flash : mat.redDark;
+            const lit = warn === 1 ? mat.hot : soon && blink ? mat.flash : m.idle || mat.redDark;
             m.lamps.forEach(function (l) { l.material = lit; });
             // The glove peeks out of the wall just before it fires.
-            if (m.side && warn > 0 && warn < 1) m.obj.position.x -= m.side * 0.55 * warn;
+            if (m.side && soon) m.obj.position.x -= m.side * 0.55 * warn;
           }
           if (m.head) {
-            const warn = ER.crusherWarn(m.box.move, t), next = warn > 0;
             // Flashes white while it waits, then stays bright red once it is falling.
-            m.head.material = warn === 1 ? mat.hot : next && Math.floor(t * 9) % 2 === 0 ? mat.flash : mat.red;
-            if (next && warn < 1 && !still) m.obj.position.x += Math.sin(t * 70) * 0.09 * warn;
+            m.head.material = warn === 1 ? mat.hot : soon && blink ? mat.flash : mat.red;
+            if (soon && !still) m.obj.position.x += Math.sin(t * 70) * 0.09 * warn;
           }
         });
       });

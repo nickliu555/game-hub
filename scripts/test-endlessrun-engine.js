@@ -201,20 +201,20 @@ function run(w, sec) { const ev = []; for (let i = 0; i < sec / DT; i++) ev.push
   for (const z of new Set(all.map((b) => b.z0))) {
     const row = all.filter((b) => b.z0 === z), lit = new Map();
     let drops = 0;
-    for (let t = 0; t < 21; t += 0.01) {
+    for (let t = 0; t < 32; t += 0.01) {
       const next = row.filter((b) => { const w = E.crusherWarn(b.move, t); return w > 0 && w < 1; });
       assert.ok(next.length <= 1, 'one crusher marked at a time');
       for (const b of row) {
         const warned = E.crusherWarn(b.move, t) > 0, y = E.offsetOf(b, t, o).y;
         if (warned && !lit.has(b)) lit.set(b, t);
         if (!warned) { lit.delete(b); assert.ok(y > 0, 'never down without a warning'); }
-        if (warned && lit.get(b) > 0.05 && y < b.move.lift && !b.seen) { drops++; b.seen = true; assert.ok(t - lit.get(b) > 0.7, 'warning leads the drop by ' + (t - lit.get(b))); }
+        if (warned && lit.get(b) > 0.05 && y < b.move.lift && !b.seen) { drops++; b.seen = true; assert.ok(t - lit.get(b) > E.WARN - 0.1, 'warning leads the drop by ' + (t - lit.get(b))); }
         if (!warned) b.seen = false;
       }
     }
     assert.ok(drops >= 8);
   }
-  console.log('✓ each crusher warns about 0.8 s before it drops, one at a time'); }
+  console.log('✓ each crusher warns well before it drops, one at a time'); }
 
 { // Toy factory traps. `struck` puts a still runner at x,y in front of one and runs the clock.
   const struck = (type, look, x, y) => {
@@ -225,7 +225,7 @@ function run(w, sec) { const ev = []; for (let i = 0; i < sec / DT; i++) ev.push
     for (let t = 1; t < 9; t += DT) {
       const r = Object.assign(E.makeRunner('a', 0, 0), { x, y, z: (b.z0 + b.z1) / 2, sec: s.index, grounded: y === 0 });
       E.stepRunner(c, r, 0.01, t, 1e-4, noop);
-      if (!r.alive || r.stumble > 0) { hit = r.alive ? 'trip' : 'dead'; if (b.move.axis !== 'tumble' && E.strikeWarn(b.move, t) === 0 && E.offsetOf(b, t, {}).x === 0) unwarned = true; }
+      if (!r.alive || r.stumble > 0) { hit = r.alive ? 'trip' : 'dead'; if (E.strikeWarn(b.move, t) === 0 && E.offsetOf(b, t, {}).x === 0) unwarned = true; }
     }
     assert.ok(!unwarned, look + ' never strikes without a warning');
     return hit;
@@ -281,7 +281,7 @@ function run(w, sec) { const ev = []; for (let i = 0; i < sec / DT; i++) ev.push
     };
     for (const row of rows.values()) {
       let clear = null, strikes = 0;
-      for (let t = 0; t < 20; t += DT) {
+      for (let t = 0; t < 30; t += DT) {
         if (!row.some((b) => active(b, t))) { if (clear !== null) clear += DT; continue; }
         assert.ok(!row.some((b) => { const w = warns(b, t); return !active(b, t) && w > 0 && w < 1; }), type + ': the next one flashes while one is still up');
         if (clear > 0) { strikes++; assert.ok(clear > E.PAUSE - 0.03, type + ' only pauses for ' + clear.toFixed(2)); }
@@ -293,14 +293,17 @@ function run(w, sec) { const ev = []; for (let i = 0; i < sec / DT; i++) ev.push
   console.log('✓ traps that take turns leave a clear pause in between'); }
 
 { // Timed traps always warn first, and crumbling floor shakes before it drops.
-  for (const type of ['burners', 'toast', 'lasers', 'pistons', 'thorns', 'rams']) {
+  assert.ok(E.WARN >= 1.5, 'long enough to see it coming and move');
+  for (const type of ['blocks', 'gloves', 'trains', 'knives', 'burners', 'toast', 'lasers', 'pistons', 'thorns', 'rams', 'crushers']) {
     const c = new E.Course(6, { only: type }); c.ensure(90);
     for (const b of c.sections.find((q) => q.type === type).boxes.filter((q) => q.move)) {
-      let lit = 0, was = E.strikeWarn(b.move, 0);
-      for (let t = 0; t < 9; t += 0.01) { const w = E.strikeWarn(b.move, t); lit = w > 0 ? lit + 0.01 : 0; if (w === 1 && was < 1 && t > 1) assert.ok(lit > 0.75, type + ' warned for ' + lit); was = w; }
+      assert.ok(E.dangerZone(b), type + ' marks the floor');
+      let lit = 0, strikes = 0, was = E.trapWarn(b.move, 0);
+      for (let t = 0; t < 26; t += 0.01) { const w = E.trapWarn(b.move, t); lit = w > 0 ? lit + 0.01 : 0; if (w === 1 && was < 1 && t > 2) { strikes++; assert.ok(lit > E.WARN - 0.05, type + ' warned for ' + lit); } was = w; }
+      assert.ok(strikes, type + ' still goes off');
     }
   }
   const c = new E.Course(6, { only: 'crumble' }); c.ensure(90);
   const tiles = c.sections.find((q) => q.type === 'crumble').floors.filter((f) => f.cycle);
-  for (const f of tiles) { let shook = 0, solid = true; for (let t = 0; t < 12; t += 0.01) { const s = E.tileState(f, t); if (solid && !s.solid && t > 1) assert.ok(shook > 0.6); shook = s.warn > 0 ? shook + 0.01 : 0; solid = s.solid; } }
+  for (const f of tiles) { let shook = 0, solid = true; for (let t = 0; t < 26; t += 0.01) { const s = E.tileState(f, t); if (solid && !s.solid && t > 2) assert.ok(shook > E.WARN - 0.05); shook = s.warn > 0 ? shook + 0.01 : 0; solid = s.solid; } }
   console.log('✓ every timed trap warns before it strikes'); }

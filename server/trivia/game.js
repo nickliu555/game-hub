@@ -15,21 +15,15 @@ const MAX_NAME_LEN = 20;
 const INTRO_DURATION_MS = 4000;
 const INTRO_GO_HOLD_MS = 1100;
 const PROMPT_DURATION_MS = 3000;
-// Extra time tacked onto the prompt phase before the very last question, so
-// the host page has room to show a "🏆 Final Question!" splash before the
-// question itself becomes readable. The regular prompt countdown still runs
-// after the splash fades.
-const FINAL_PROMPT_EXTRA_MS = 5050;
 
 // When the host enables "Auto-advance", the reveal screen stays up for this
 // long before the game automatically progresses to the next question.
 const REVEAL_AUTO_ADVANCE_MS = 12 * 1000;
-// The host page doesn't show the reveal (and its countdown) straight away: a `timeout`
-// plays "Time's up!" first (120 + STING_VISIBLE_MS + 350 in public/trivia/js/host.js),
-// and the last answer coming in gets a chime and a short pause (ANSWERED_PAUSE_MS there).
-// The auto-advance clock starts the instant the question ends, so it runs that much
-// longer to keep the reveal on screen for the full REVEAL_AUTO_ADVANCE_MS.
-const REVEAL_LEAD_MS = { timeout: 2670, 'all-answered': 1200 };
+// The host page doesn't show the reveal (and its countdown) straight away: when the clock runs
+// out or the last answer comes in, the stage takes a short breath first (END_PAUSE_MS in
+// public/trivia/js/host.js). The auto-advance clock starts the instant the question ends, so it
+// runs that much longer to keep the reveal on screen for the full REVEAL_AUTO_ADVANCE_MS.
+const REVEAL_LEAD_MS = { timeout: 1200, 'all-answered': 1200 };
 
 /**
  * Single-room trivia game state machine. Same flow & API as the wedding
@@ -202,13 +196,11 @@ class Game {
     this.currentIndex = index;
     this.phase = PHASES.PROMPT;
     this.currentStartTs = Date.now();
-    const isLast = index === this.questions.length - 1;
-    const duration = PROMPT_DURATION_MS + (isLast ? FINAL_PROMPT_EXTRA_MS : 0);
-    this.currentEndsAt = this.currentStartTs + duration;
+    this.currentEndsAt = this.currentStartTs + PROMPT_DURATION_MS;
     this._phaseTimer = setTimeout(() => {
       this._phaseTimer = null;
       this._endPrompt();
-    }, duration + 50);
+    }, PROMPT_DURATION_MS + 50);
     return { ok: true, phase: PHASES.PROMPT };
   }
 
@@ -345,7 +337,7 @@ class Game {
       choices: q.choices,
       endsAt: this.currentEndsAt,
       serverNow: Date.now(),
-      durationMs: PROMPT_DURATION_MS + (isLast ? FINAL_PROMPT_EXTRA_MS : 0),
+      durationMs: PROMPT_DURATION_MS,
       timeLimitSec: q.timeLimitSec,
       isLastQuestion: isLast,
     };

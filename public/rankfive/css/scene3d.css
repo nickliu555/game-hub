@@ -1,9 +1,10 @@
 /* The 3D awards stage (see /shared/3d/stage3d.css): cards on plinths replace the lists. */
 .rf-word { color: #2a1c10; }
 .rf-role { padding: 3px 11px; border-radius: 10px; background: #ffc531; color: #2a1c10; font-size: clamp(11px, 0.95vw, 18px); font-weight: 800; white-space: nowrap; }
-.rf-key { display: flex; gap: 10px; white-space: nowrap; }
-.rf-key b { padding: 4px 13px; border-radius: 10px; font-size: clamp(12px, 1.05vw, 20px); font-weight: 800; }
-.rf-key .r { background: #ffb52e; color: #2a1c10; } .rf-key .g { background: #3f8cff; color: #fff; }
+.rf-sign { color: #2a1c10; font-weight: 900; } .rf-sign.group { color: #fff; }
+/* Between the two cards in a column: do they match? */
+.rf-mark { display: grid; place-items: center; width: 2.05em; height: 2.05em; border: 0.14em solid #fff; border-radius: 50%; color: #fff; font-size: clamp(11px, 1.12vw, 22px); font-weight: 900; line-height: 1; box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.4); }
+.rf-mark.yes { background: #1fa35a; } .rf-mark.no { background: #d63d58; }
 body.s3-game :is(.rank-view, .discuss-view, .collect-view, .reveal-trans-view) { position: absolute; inset: 0; display: block; width: auto; max-width: none; height: auto; margin: 0; padding: 0; background: none; }
 body.s3-game :is(.rk-board, .rank-emoji, .reveal-cols) { display: none; }
 /* Heading card, top left; running score, top right */
@@ -30,7 +31,9 @@ body.s3-game .reveal-trans-view { display: flex; flex-direction: column; align-i
 body.s3-game .reveal-trans-view .rt-title { margin: 4px 0 14px; color: #fff; font-size: clamp(28px, 3.7vw, 74px); font-weight: 900; }
 /* Reveal */
 body.s3-game .reveal-view.reveal-focus > *:not(.reveal-result) { opacity: 1; transform: none; }
-body.s3-game .reveal-view .reveal-result, body.s3-game .reveal-view.reveal-focus .reveal-result { position: absolute; right: 2.4%; bottom: auto; left: auto; top: calc(3.2% + 118px); width: 25vw; min-width: 200px; transform: none; display: flex; gap: 10px; margin: 0; padding: 0; animation: rfPts 0.5s 4.6s both; }
+body.s3-game .reveal-view .reveal-result, body.s3-game .reveal-view.reveal-focus .reveal-result { position: absolute; right: 2.4%; bottom: auto; left: auto; top: calc(3.2% + 118px); width: 25vw; min-width: 200px; transform: none; display: flex; gap: 10px; margin: 0; padding: 0; }
+/* The score waits for the last card to land, so it can't give the answer away. */
+body.s3-game #view-reveal.active :is(.reveal-result, #revealScoreboard) { animation: rfPts 0.5s 4.6s both; }
 @keyframes rfPts { from { opacity: 0; transform: scale(0.6); } }
 body.s3-game .reveal-result .result-chip { flex: 1; min-width: 0; box-sizing: border-box; padding: 9px 8px; border-radius: 16px; text-align: center; font-size: clamp(16px, 1.6vw, 32px); font-weight: 900; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
 body.s3-game #view-reveal .reveal-actions { position: absolute; left: auto; right: 2.4%; bottom: 3%; transform: none; width: auto; margin: 0; }

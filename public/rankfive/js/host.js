@@ -313,8 +313,9 @@
   // Pill zoom-in lead-in: show the +Group/+Game pills alone & enlarged for a
   // beat, then zoom out to the full board. `revealZoomTimer` holds the pending
   // zoom-out; clearRevealZoom() cancels it and strips the focus classes.
-  var revealZoomTimer = null;
+  var revealZoomTimer = null, chimeTimer = null;
   function clearRevealZoom() {
+    clearTimeout(chimeTimer);
     if (revealZoomTimer) { clearTimeout(revealZoomTimer); revealZoomTimer = null; }
     var rv = views.reveal && views.reveal.querySelector('.reveal-view');
     if (rv) rv.classList.remove('reveal-focus', 'reveal-instant');
@@ -348,8 +349,8 @@
 
     var head = '<div class="reveal-colhead">' +
       '<div class="rc-spacer"></div>' +
-      '<div class="rc-h group">Group guessed</div>' +
-      '<div class="rc-h ranker">' + escapeHtml(r.rankerName || 'Ranker') + ' ranked</div>' +
+      '<div class="rc-h group">Group’s guess</div>' +
+      '<div class="rc-h ranker">' + escapeHtml(r.rankerName || 'Ranker') + '’s real order</div>' +
     '</div>';
     var rows = '';
     for (var i = 0; i < r.rankerOrder.length; i++) {
@@ -371,8 +372,9 @@
     nextBtn.textContent = r.isLastRound ? 'See final result →' : 'Next round →';
     nextBtn.disabled = false;
 
-    if (r.groupPts > r.gamePts) playChime();
     startRevealZoom();
+    // On the 3D stage the cards land one by one first.
+    if (r.groupPts > r.gamePts) chimeTimer = setTimeout(playChime, document.body.classList.contains('s3-game') ? 4600 : 0);
   }
 
   document.getElementById('nextBtn').addEventListener('click', function () {

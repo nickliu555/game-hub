@@ -330,7 +330,7 @@ body.host {
   text-align: center; font-weight: 800; font-size: clamp(16px, 2vw, 24px);
   text-transform: uppercase; letter-spacing: 0.04em;
 }
-.reveal-colhead .rc-h.group { color: var(--group); }
+.reveal-colhead .rc-h.group { color: #8fbdff; }
 .reveal-colhead .rc-h.ranker { color: var(--gold); }
 .reveal-row {
   display: grid; grid-template-columns: 60px 1fr 1fr; gap: 12px; align-items: stretch;
@@ -347,11 +347,11 @@ body.host {
   overflow-wrap: break-word; min-width: 0;
   border: 2px solid transparent;
 }
-.reveal-row.match .rr-cell { border-color: var(--group); background: #e8f7ef; }
-.reveal-row.match .rr-cell::after { content: '✓'; margin-left: auto; color: var(--group); font-weight: 900; }
-.reveal-row:not(.match) .rr-cell::after { content: '✗'; margin-left: auto; color: var(--game); font-weight: 900; }
-.reveal-row .rr-cell.ranker { background: #fff6e2; }
-.reveal-row.match .rr-cell.ranker { background: #e8f7ef; }
+/* Color says whose order it is; the tick or cross says whether the group got it. */
+.reveal-row .rr-cell.group { background: #dbe9ff; border-color: #3f8cff; }
+.reveal-row .rr-cell.ranker { background: #fff0c9; border-color: #ffb52e; }
+.reveal-row .rr-cell.group::after { content: '✗'; margin-left: auto; color: #d63d58; font-weight: 900; }
+.reveal-row.match .rr-cell.group::after { content: '✓'; color: #16834a; }
 
 .reveal-result {
   margin-top: 18px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;

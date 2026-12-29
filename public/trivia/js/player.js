@@ -58,6 +58,7 @@
     if (introTimer) { clearInterval(introTimer); introTimer = null; }
   }
   function renderIntro(payload) {
+    setAttributionVisible(false);
     stopIntroTimer();
     if (payload && typeof payload.serverNow === 'number') {
       clockOffset = payload.serverNow - Date.now();
@@ -82,6 +83,7 @@
 
   // ---------------- Prompt ----------------
   function renderPrompt(p) {
+    setAttributionVisible(false);
     stopCountdown();
     stopIntroTimer();
     currentQuestion = null;
@@ -109,6 +111,7 @@
   function serverNow() { return Date.now() + clockOffset; }
 
   function renderQuestion(q) {
+    setAttributionVisible(false);
     currentQuestion = q;
     answeredQuestionId = null;
     if (typeof q.serverNow === 'number') clockOffset = q.serverNow - Date.now();
@@ -138,6 +141,7 @@
   }
 
   function renderAnswerLocked(choiceIndex) {
+    setAttributionVisible(false);
     elView.innerHTML =
       '<div class="state-card">' +
         '<h2>Answer locked in!</h2>' +
@@ -147,6 +151,7 @@
   }
 
   function renderResult(res) {
+    setAttributionVisible(false);
     const correct = res.wasCorrect;
     const pts = res.pointsEarned;
     const rank = res.rank;
@@ -486,9 +491,9 @@
     renderPrompt(p);
   });
 
-  // The big screen takes this long to light up the right answer, plus its "Time's up!"
-  // when the clock ran out, or a short pause once everyone's in. Phones wait for it, so they never give the answer away.
-  const REVEAL_HOLD_MS = 2400, LEAD_MS = { timeout: 2670, 'all-answered': 1200 };
+  // The big screen takes this long to light up the right answer, after a short breath when
+  // the question ends. Phones wait for it, so they never give the answer away.
+  const REVEAL_HOLD_MS = 2400, LEAD_MS = { timeout: 1200, 'all-answered': 1200 };
   var pendingResult = null;
   var holdRevealUntil = 0;
   var revealTimer = null;

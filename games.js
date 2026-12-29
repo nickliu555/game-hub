@@ -538,6 +538,7 @@ const games = [
             'Jump into a wall and keep holding toward it to run along it, then JUMP to kick off',
             'Pick a map or leave it on Random — each has its own traps and its own monster',
             'Red traps and pits cost a life, then you float back in a bubble. Yellow obstacles trip you up and let the monster catch up, and purple goo stops you jumping',
+            'Floor that turns red is about to be hit by a trap — get clear before the red fills up',
             'Blue pads boost your speed and double your score — but everything comes at you faster',
             'Everyone starts with the same number of lives, and the last Bean with any left wins',
             'Playing solo? Beat your best score, and tap Play again on your phone to go straight back in'

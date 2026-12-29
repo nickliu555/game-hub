@@ -115,7 +115,7 @@
       <!-- Question -->
       <section class="view" id="view-question">
         <div class="question-view">
-          <div class="question-meta">Question <span id="qIndex">1</span> of <span id="qTotal">1</span></div>
+          <div class="question-meta"><b class="final-tag">Final question</b><span class="q-count">Question <span id="qIndex">1</span> of <span id="qTotal">1</span></span></div>
           <div class="category-chip" id="qCatChip" hidden><span class="category-chip-label">Category</span><span class="category-chip-value" id="qCat"></span></div>
           <div class="timer-ring" id="timerRing"><span id="timerText">20</span></div>
           <h1 class="question-prompt" id="qPrompt">Question</h1>
@@ -123,6 +123,7 @@
           <div class="answers-received">
             <span id="answersReceived">0</span> / <span id="answersTotal">0</span> answered
           </div>
+          <div class="answers-received end-note" id="endNote" role="status"></div>
         </div>
       </section>
 
@@ -164,11 +165,6 @@
 
   <!-- Floating reaction emojis from players -->
   <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
-
-  <!-- Brief full-screen "sting" overlay between QUESTION and REVEAL -->
-  <div class="sting-overlay" id="stingOverlay" aria-hidden="true">
-    <div class="sting-text" id="stingText"></div>
-  </div>
 
   <!-- Loading overlay shown while questions are being fetched from the API -->
   <div class="loading-overlay" id="loadingOverlay" hidden>

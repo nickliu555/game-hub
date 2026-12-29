@@ -4,8 +4,8 @@
   'use strict';
   const K = window.Kit3D, M = window.Models3D, C = window.Cast3D, St = window.Stage3D;
   if (!K || !M || !C || !St) return;
-  const { THREE, tint, merge, rod } = K, GAP = 3.25, XS = [-2, -1, 0, 1, 2].map((i) => i * GAP), TALL = [1.75, 1.4, 1.1, 0.85, 0.65], Z = -1.9, DAIS = 0.9, CARD = { w: 3.05, h: 1.8 };
-  const COLOR = [0xffc531, 0xd5dbe6, 0xd98d52, 0x9c86e8, 0x6fb6e8], GROUP = 0x3f8cff, RANKER = 0xffb52e, YES = 0x34c26b, NO = 0xe0506a;
+  const { THREE, tint, merge, rod } = K, GAP = 3.25, XS = [-2, -1, 0, 1, 2].map((i) => i * GAP), TALL = [1.75, 1.4, 1.1, 0.85, 0.65], Z = -1.9, DAIS = 0.9, EVEN = 1.1, CARD = { w: 3.05, h: 1.8 };
+  const COLOR = [0xffc531, 0xd5dbe6, 0xd98d52, 0x9c86e8, 0x6fb6e8], GROUP = 0x3f8cff, RANKER = 0xffb52e, FACE = { [GROUP]: 0xdbe9ff, [RANKER]: 0xfff0c9 };
 
   function world(S) {
     S.sky([[0, '#2a0d18'], [0.6, '#5c1a2c'], [1, '#2a0d18']]);
@@ -26,34 +26,45 @@
   }
 
   function game(S) {
-    let lift = 0, stands = null, cards = [], order = [], extra = [], round = 0, done = new Set(), medal = null;
+    let lift = 0, tall = TALL, posts = [], stands = null, cards = [], order = [], extra = [], round = 0, done = new Set(), medal = null;
     const wipe = (g) => { S.live.remove(g); K.wipe(g); };
-    function clear() { if (stands) wipe(stands); stands = null; cards.concat(extra).forEach((c) => wipe(c.g)); cards = []; extra = []; order = []; round = 0; if (medal) wipe(medal); medal = null; done.clear(); S.reset(); }
+    function clear() { if (stands) wipe(stands); stands = null; posts = []; tall = TALL; cards.concat(extra).forEach((c) => wipe(c.g)); cards = []; extra = []; order = []; round = 0; if (medal) wipe(medal); medal = null; done.clear(); S.reset(); }
     function plinths(now) {
       if (stands) return;
       stands = new THREE.Group(); S.live.add(stands); lift = S.list().length > 10 ? DAIS : 0; stands.position.y = lift;   // up above a big crowd
       if (lift) S.add(tint(M.rbox(17.2, lift + 0.1, 3.4, 0.12).translate(0, 0.05 - lift / 2, 0), 0x7a1f33), S.gloss({ roughness: 0.6 }), stands).position.z = Z;
-      XS.forEach((x, i) => { const h = TALL[i], b = S.add(tint(M.rbox(2.95, h, 1.7, 0.12), COLOR[i]), S.gloss({ roughness: 0.42 }), stands), n = M.text(String(i + 1), Math.min(1, h * 1.15), '#fff'); n.position.set(0, -0.02, 0.86); b.add(n); b.position.set(x, h / 2, Z); if (!now) S.tween(0.5, (k) => { b.position.y = -h + h * 1.5 * k; }, { ease: 'back', delay: i * 0.07, enter: true }); });
+      XS.forEach((x, i) => { const h = TALL[i], b = S.add(tint(M.rbox(2.95, h, 1.7, 0.12), COLOR[i]), S.gloss({ roughness: 0.42 }), stands), n = M.text(String(i + 1), Math.min(1, h * 1.15), '#fff'); n.position.set(0, -0.02, 0.86); b.add(n); posts.push(b); b.position.set(x, h / 2, Z); if (!now) S.tween(0.5, (k) => { b.position.y = -h + h * 1.5 * k; }, { ease: 'back', delay: i * 0.07, enter: true }); });
     }
-    /** A standing card with something written on it. */
+    /** For the reveal: every plinth the same height, so the two orders read as two straight rows. */
+    function even(now) {
+      const y0 = cards.map((c) => c.g.position.y); tall = TALL.map(() => EVEN);
+      const set = (k) => { posts.forEach((b, i) => { const h = TALL[i] + (EVEN - TALL[i]) * k, q = h / TALL[i], n = b.children[0], s = 1 + (1 / Math.min(1, TALL[i] * 1.15) - 1) * k; b.scale.y = q; b.position.y = h / 2; n.scale.set(s, s / q, 1); }); cards.forEach((c, i) => { c.g.position.y = y0[i] + (top(0) - y0[i]) * k; }); };
+      if (now) set(1); else S.tween(0.7, set);
+    }
+    /** A standing card with something written on it. Its color says whose it is: blue the group's, gold the ranker's. */
     function card(text, color) {
-      const g = new THREE.Group(), m = S.add(merge([tint(M.rbox(CARD.w, CARD.h, 0.2, 0.09), color), tint(M.rbox(CARD.w - 0.22, CARD.h - 0.22, 0.24, 0.08), 0xfffaf0)]), S.gloss({ roughness: 0.5 }), g); S.live.add(g);
-      const c = { g, m, word: S.sheet({ cls: 'rf-word', w: CARD.w - 0.42, h: CARD.h - 0.46, max: 0.54, at: () => g.visible ? [g.position.x, g.position.y, g.position.z + 0.14] : null, text }) };
-      c.paint = (col) => { const old = m.geometry; m.geometry = merge([tint(M.rbox(CARD.w, CARD.h, 0.2, 0.09), col), tint(M.rbox(CARD.w - 0.22, CARD.h - 0.22, 0.24, 0.08), 0xfffaf0)]); old.dispose(); };
-      return c;
+      const g = new THREE.Group(); S.add(merge([tint(M.rbox(CARD.w, CARD.h, 0.2, 0.09), color), tint(M.rbox(CARD.w - 0.22, CARD.h - 0.22, 0.24, 0.08), FACE[color])]), S.gloss({ roughness: 0.5 }), g); S.live.add(g);
+      return { g, word: S.sheet({ cls: 'rf-word', w: CARD.w - 0.42, h: CARD.h - 0.46, max: 0.54, at: () => g.visible ? [g.position.x, g.position.y, g.position.z + 0.14] : null, text }) };
     }
-    const top = (i) => lift + TALL[i] + CARD.h / 2 + 0.03;
+    /** A sign at the left end of a row, pointing along it. */
+    function sign(text, color, y, now, delay) {
+      const w = 2.9, h = 1.3, x = XS[0] - CARD.w / 2 - 0.45 - w / 2, g = new THREE.Group(), tip = new THREE.CylinderGeometry(0.46, 0.46, 0.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(w / 2 + 0.12, 0, 0);
+      S.add(merge([tint(M.rbox(w, h, 0.24, 0.1), color), tint(tip, color)]), S.gloss({ roughness: 0.5 }), g); S.live.add(g); g.position.set(now ? x : x - 9, y, Z);
+      extra.push({ g }); S.sheet({ cls: color === GROUP ? 'rf-sign group' : 'rf-sign', w: w - 0.3, h: h - 0.2, max: 0.5, at: () => [g.position.x, y, Z + 0.14], text });
+      if (!now) S.tween(0.6, (k) => { g.position.x = x - 9 * (1 - k); }, { ease: 'back', delay, enter: true });
+    }
+    const top = (i) => lift + tall[i] + CARD.h / 2 + 0.03;
     /** lead: player ids that stand apart — the ranker (and the submitter). */
     function people(ranker, submitter, now) {
       const all = S.list(), a = S.who(ranker), b = submitter && submitter !== ranker ? S.who(submitter) : null, rest = all.filter((p) => p !== a && p !== b);
       const q = S.rows(rest.length, { z: 5.0, wide: 11.5, back: 1.8, size: 0.4 }); rest.forEach((p, i) => { p.party = false; p.tagUp = q[i].row > 0; S.go(p, q[i], { now }); });
-      S.names = true; S.nameRoom = q.length && q[0].gap < 1.5 ? q[0].gap : 0; rest.forEach((p) => { p.show = rest.length <= 9; });
+      S.names = true; S.nameRoom = q.length ? q[0].gap : 0; rest.forEach((p) => { p.show = rest.length <= 9; });
       if (a) { a.party = false; a.tagUp = false; a.show = true; S.go(a, { x: 8.55, y: 0, z: 2.6, size: 0.56, yaw: -0.35 }, { now }); }
       if (b) { b.party = false; b.tagUp = false; b.show = true; S.go(b, { x: -8.55, y: 0, z: 2.6, size: 0.56, yaw: 0.35 }, { now }); }
       if (a) role(a, 'Ranker'); if (b) role(b, 'Moving the cards');
     }
     let roles = [];
-    function role(p, text) { const l = S.label('rf-role', () => [p.x, p.y + p.tall * p.size + 0.45, p.z]); l.el.textContent = text; roles.push(l); }
+    function role(p, text) { const l = S.label('rf-role', () => [p.x, p.y + p.tall * p.size + 0.7, p.z]); l.el.textContent = text; roles.push(l); }
     const unrole = () => { roles.forEach((l) => S.unpin(l)); roles = []; };
     const CAM = { x: 0, y: 6, z: 18.4, tx: 0, ty: 3.2, tz: 0, sx: 0 };
     function discuss(d, now) {
@@ -73,12 +84,18 @@
     function reveal(r, now) {
       const text = {}; r.items.forEach((it) => { text[it.id] = it.text; });
       if (!cards.length || round !== r.round) { clear(); round = r.round; plinths(true); r.items.forEach((it) => { const c = card(it.text, GROUP); c.id = it.id; cards.push(c); }); }
-      unrole(); S.camTo({ x: 0, y: 6.2, z: 19.6 + lift * 1.6, tx: 0, ty: 2.95 + lift * 0.8, tz: 0, sx: 0 }, now ? 0 : 0.8); place(r.consensusOrder, now); people(r.rankerId, r.submitterId, now); unrole();
-      const key = S.label('rf-key', () => [0, top(0) + CARD.h * 1.5 + 1, Z]); key.el.innerHTML = '<b class="r"></b><b class="g">Group’s guess below</b>'; key.el.firstChild.textContent = (r.rankerName || 'Ranker') + '’s order on top';
+      S.camTo({ x: 0, y: 6.2, z: 19.6 + lift * 1.6, tx: 0, ty: 2.95 + lift * 0.8, tz: 0, sx: 0 }, now ? 0 : 0.8); place(r.consensusOrder, true); even(now);
+      unrole(); people(r.rankerId, null, now);
+      const low = top(0), high = low + CARD.h + 0.85;
+      sign('Group\u2019s guess', GROUP, low, now, 0.7); sign((r.rankerName || 'Ranker') + '\u2019s real order', RANKER, high, now, 1.4);
       r.rankerOrder.forEach((id, i) => {
-        const c = card(text[id], RANKER), y = top(i) + CARD.h + 0.1, ok = r.positions[i], mine = cards.find((q) => q.id === r.consensusOrder[i]); extra.push(c); c.g.position.set(XS[i], now ? y : y + 8, Z);
-        const show = () => { if (!mine || !c.g.parent) return; mine.paint(ok ? YES : NO); if (ok) { c.paint(YES); if (!now) { S.burst(XS[i], y, Z + 0.6, 26); S.tween(0.4, (k) => { const s = 1 + Math.sin(k * Math.PI) * 0.12; c.g.scale.setScalar(s); mine.g.scale.setScalar(s); }); } } else mine.word.el.style.opacity = 0.55; };
-        if (now) show(); else { S.tween(0.55, (k) => { c.g.position.y = y + 8 * (1 - k); }, { ease: 'drop', delay: 2.0 + i * 0.45 }).then(show); }
+        const c = card(text[id], RANKER), ok = r.positions[i], mine = cards.find((q) => q.id === r.consensusOrder[i]); extra.push(c); c.g.position.set(XS[i], now ? high : high + 8, Z);
+        const show = () => {
+          if (!mine || !c.g.parent) return;
+          const m = S.label('rf-mark ' + (ok ? 'yes' : 'no'), () => c.g.parent ? [XS[i], (low + high) / 2, Z + 0.2] : null); m.el.textContent = ok ? '\u2713' : '\u2717';
+          if (ok && !now) { S.burst(XS[i], high, Z + 0.6, 26); S.tween(0.4, (k) => { const q = 1 + Math.sin(k * Math.PI) * 0.12; c.g.scale.setScalar(q); mine.g.scale.setScalar(q); }); }
+        };
+        if (now) show(); else S.tween(0.55, (k) => { c.g.position.y = high + 8 * (1 - k); }, { ease: 'drop', delay: 2.0 + i * 0.45 }).then(show);
       });
       S.after(now ? 0 : 4.6, () => { const good = r.groupPts > r.gamePts; S.list().forEach((p) => { if (good) p.party = true; else S.mood(p, 'sad'); }); }, 'cheer');
     }
@@ -92,7 +109,7 @@
         }
         done.on = false;
         if (kind === 'intro') { clear(); S.camTo({ x: 0, y: 5.8, z: 17.8, tx: 0, ty: 3.2, tz: 0, sx: 0 }, now ? 0 : 1); const all = S.list(), q = S.rows(all.length, { z: 4.0, wide: 13, back: 2 }); all.forEach((p, i) => { p.tagUp = q[i].row > 0; S.go(p, q[i], { now }); }); S.names = all.length <= 24; S.nameRoom = q.length && q[0].gap < 1.5 ? q[0].gap : 0; }
-        else if (kind === 'rank') { clear(); roles = []; plinths(now); S.camTo(CAM, now ? 0 : 0.9); XS.forEach((x, i) => { const c = card('?', GROUP); extra.push(c); c.g.position.set(x, top(i), Z); if (!now) S.tween(0.5, (k) => { c.g.position.y = top(i) + 8 * (1 - k); }, { ease: 'drop', delay: 0.4 + i * 0.08, enter: true }); }); people(d.rankerId, null, now); }
+        else if (kind === 'rank') { clear(); roles = []; plinths(now); S.camTo(CAM, now ? 0 : 0.9); XS.forEach((x, i) => { const c = card('?', RANKER); extra.push(c); c.g.position.set(x, top(i), Z); if (!now) S.tween(0.5, (k) => { c.g.position.y = top(i) + 8 * (1 - k); }, { ease: 'drop', delay: 0.4 + i * 0.08, enter: true }); }); people(d.rankerId, null, now); }
         else if (kind === 'discuss') discuss(d, now);
         else if (kind === 'order') place(d, now);
         else if (kind === 'reveal') reveal(d, now);

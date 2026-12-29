@@ -53,18 +53,21 @@
   // When traps in a row take turns, the last one is fully away for this many seconds
   // before the next one strikes. Longer than any warning, so a trap only ever starts
   // flashing in a row that has just gone clear.
-  const PAUSE = 0.9;
+  const PAUSE = 2;
+  // Every trap that goes off on a timer shows it this many seconds ahead: time to see it from
+  // two rows back, decide, and move.
+  const WARN = 1.8;
   /** Cycle length for a row where `n` traps take turns, each busy for `busy` seconds. */
   function turns(n, busy) { return n * (busy + PAUSE); }
   // One slam of a crusher or knife, in seconds.
-  const SLAM = { DROP: 0.2, HOLD: 0.3, RISE: 0.35, WARN: 0.8 };
+  const SLAM = { DROP: 0.2, HOLD: 0.3, RISE: 0.35 };
   const SLAM_BUSY = SLAM.DROP + SLAM.HOLD + SLAM.RISE;
   function slamClock(m, t) { return ((((t / m.per + m.ph) % 1) + 1) % 1) * m.per; }
   /** 0 = idle, rising to 1 as this crusher is about to drop; stays 1 until it lifts. */
   function crusherWarn(m, t) {
     const s = slamClock(m, t);
     if (s < SLAM.DROP + SLAM.HOLD) return 1;
-    return Math.max(0, 1 - (m.per - s) / SLAM.WARN);
+    return Math.max(0, 1 - (m.per - s) / WARN);
   }
   /** Crusher height above its resting (down) position. */
   function crusherLift(m, t) {
@@ -78,11 +81,19 @@
   const PUNCH_BUSY = PUNCH.OUT + PUNCH.HOLD + PUNCH.BACK, SINK = 0.3; // SINK: pop-ups going back down
   const TRAIN = { CROSS: 2, FROM: 12 };
   const BLOCK = { FALL: 0.35, CROSS: 2.1, FROM: W + 0.9, DROP: 2.6 };
-  const LEAD = 0.8;
-  /** Gloves, trains, flames, lasers, pop-ups: 0 = idle, rising to 1 as it is about to strike. */
+  /** Gloves, trains, blocks, flames, lasers, pop-ups: 0 = idle, rising to 1 as it is about to strike. */
   function strikeWarn(m, t) {
-    const s = slamClock(m, t), busy = m.on || (m.axis === 'punch' ? PUNCH.OUT + PUNCH.HOLD : TRAIN.CROSS);
-    return s < busy ? 1 : Math.max(0, 1 - (m.per - s) / LEAD);
+    const s = slamClock(m, t), busy = m.on || (m.axis === 'punch' ? PUNCH.OUT + PUNCH.HOLD : m.axis === 'tumble' ? BLOCK.CROSS : TRAIN.CROSS);
+    return s < busy ? 1 : Math.max(0, 1 - (m.per - s) / WARN);
+  }
+  /** The warning for any timed trap, whatever kind it is. */
+  function trapWarn(m, t) { return m.axis === 'y' ? crusherWarn(m, t) : strikeWarn(m, t); }
+  /** The part of the floor a timed trap is about to hit: x0, x1, and the side it comes from (0 = all at once). */
+  function dangerZone(box) {
+    const m = box.move, side = Math.sign(box.x0 + box.x1);
+    if (m.axis === 'punch') return { x0: side > 0 ? W - m.reach : -W, x1: side > 0 ? W : m.reach - W, from: side };
+    if (m.axis === 'train' || m.axis === 'tumble') return { x0: -W, x1: W, from: -m.dir };
+    return m.axis === 'y' || m.axis === 'flare' || m.axis === 'pop' ? { x0: box.x0, x1: box.x1, from: 0 } : null;
   }
   function punchReach(m, t) {
     const s = slamClock(m, t);
@@ -153,7 +164,7 @@
     blocks: { tier: 1, len: 40, map: 'factory', build: function (b) {
       b.floor(-W, W, 0, 40);
       const ph = b.rnd();
-      for (let i = 0; i < 5; i++) b.box('block', -0.7, 0.7, 0, 1.4, 5 + i * 7.5, 1.4, { axis: 'tumble', dir: i % 2 ? 1 : -1, per: 2.7, ph: ph + i * 0.3 });
+      for (let i = 0; i < 5; i++) b.box('block', -0.7, 0.7, 0, 1.4, 5 + i * 7.5, 1.4, { axis: 'tumble', dir: i % 2 ? 1 : -1, per: turns(1, BLOCK.CROSS), ph: ph + i * 0.3 });
       b.boost(0, 16);
     } },
     gloves: { tier: 1, len: 44, map: 'factory', build: function (b) {
@@ -164,7 +175,7 @@
     trains: { tier: 2, len: 42, map: 'factory', build: function (b) {
       b.floor(-W, W, 0, 42);
       const ph = b.rnd();
-      for (let i = 0; i < 3; i++) b.box('train', -2.75, 2.75, 0, 1.15, 8 + i * 13, 1.2, { axis: 'train', dir: i % 2 ? 1 : -1, per: 3.4, ph: ph + i * 0.4 });
+      for (let i = 0; i < 3; i++) b.box('train', -2.75, 2.75, 0, 1.15, 8 + i * 13, 1.2, { axis: 'train', dir: i % 2 ? 1 : -1, per: turns(1, TRAIN.CROSS), ph: ph + i * 0.4 });
       b.boost(0, 27);
     } },
     beltMaze: { tier: 2, len: 50, map: 'factory', build: function (b) {
@@ -302,7 +313,7 @@
       const ph = b.rnd();
       [6, 14, 33, 41, 49].forEach(function (z, row) {
         const side = row % 2 ? 1 : -1;
-        b.box('ram', side > 0 ? W : -W - 7, side > 0 ? W + 7 : -W, 0, 2.8, z, 2, { axis: 'punch', reach: 6.9, per: 2.3, ph: ph + row * 0.37 });
+        b.box('ram', side > 0 ? W : -W - 7, side > 0 ? W + 7 : -W, 0, 2.8, z, 2, { axis: 'punch', reach: 6.9, per: turns(1, PUNCH_BUSY), ph: ph + row * 0.37 });
       });
       b.box('spikes', -W, W, 0, 0.55, 37, 1.4);
     } },
@@ -537,12 +548,12 @@
   }
 
   const off = { x: 0, y: 0 };
-  const CRUMBLE = { DOWN: 1.2, WARN: 0.7 };
+  const CRUMBLE = { DOWN: 1.2 };
   /** Crumbling floor tiles drop away on a cycle: { solid, y, warn }. */
   function tileState(f, t) {
     const s = slamClock(f.cycle, t);
     if (s < CRUMBLE.DOWN) return { solid: false, y: s < 0.8 ? -14 * s * s : -3 * (CRUMBLE.DOWN - s) / 0.4, warn: 0 };
-    return { solid: true, y: 0, warn: Math.max(0, 1 - (f.cycle.per - s) / CRUMBLE.WARN) };
+    return { solid: true, y: 0, warn: Math.max(0, 1 - (f.cycle.per - s) / WARN) };
   }
   /** The floor below a runner. `sure` only counts floor that never drops. */
   function floorUnder(course, r, sure) {
@@ -779,5 +790,5 @@
     }
   }
 
-  return { T: T, SECTIONS: SECTIONS, Course: Course, World: World, makeRunner: makeRunner, stepRunner: stepRunner, speedAt: speedAt, maxGapAt: maxGapAt, offsetOf: offsetOf, crusherWarn: crusherWarn, strikeWarn: strikeWarn, tileState: tileState, PAUSE: PAUSE, MAPS: MAPS, floorUnder: floorUnder };
+  return { T: T, SECTIONS: SECTIONS, Course: Course, World: World, makeRunner: makeRunner, stepRunner: stepRunner, speedAt: speedAt, maxGapAt: maxGapAt, offsetOf: offsetOf, crusherWarn: crusherWarn, strikeWarn: strikeWarn, tileState: tileState, PAUSE: PAUSE, WARN: WARN, trapWarn: trapWarn, dangerZone: dangerZone, MAPS: MAPS, floorUnder: floorUnder };
 });

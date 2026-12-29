@@ -276,7 +276,7 @@ A split-screen 3D survival run on the Host screen — you're a little Bean dodgi
 1. Players scan the QR code to join (**1–4 players**); the host picks a **map** (or **Random**) and how many **lives** everyone gets, then hits **Start**
 2. You run automatically — steer with the **thumbstick** and tap **JUMP** (again in the air to **double jump**)
 3. Jump into a wall and keep holding toward it to **run along it**, then **JUMP** to kick off
-4. **Red** traps and pits **cost a life**, then you float back in a bubble; **yellow** obstacles trip you up and let the monster catch up; **purple** goo stops you jumping
+4. **Red** traps and pits **cost a life**, then you float back in a bubble; **yellow** obstacles trip you up and let the monster catch up; **purple** goo stops you jumping. Floor that **turns red** is about to be hit by a trap
 5. **Blue pads** boost your speed and **double your score** while they last — but everything comes at you faster, and the whole run keeps speeding up
 6. The **last Bean with lives left** wins
 7. Playing **solo**? Beat your best score, and tap **Play again** on your phone to go straight back in

@@ -167,7 +167,9 @@ function mountTrivia(app, httpServer, opts) {
     });
   }
 
-  game.onQuestionTimeout = () => broadcastReveal();
+  // However a question ends, this is the one place that announces it. The count goes first,
+  // so whoever answered last is already ticked off.
+  game.onQuestionTimeout = () => { broadcastAnswerCount(); broadcastReveal(); };
   game.onIntroEnd = () => broadcastPrompt();
   game.onPromptEnd = () => broadcastQuestion();
   // Auto-advance: the reveal timer fired, progress to the next phase.
@@ -180,9 +182,8 @@ function mountTrivia(app, httpServer, opts) {
     if (!res.ok) return res;
     if (res.phase === PHASES.PROMPT) broadcastPrompt();
     else if (res.phase === PHASES.QUESTION) broadcastQuestion();
-    else if (res.phase === PHASES.REVEAL) broadcastReveal();
     else if (res.phase === PHASES.FINAL) broadcastFinal();
-    return res;
+    return res;   // REVEAL has already gone out through onQuestionTimeout
   }
 
   // ---------------- Socket handlers ----------------
@@ -254,8 +255,7 @@ function mountTrivia(app, httpServer, opts) {
       const res = game.submitAnswer({ playerId, questionId, choiceIndex });
       if (!res.ok) return ack && ack(res);
       ack && ack({ ok: true, locked: true });
-      broadcastAnswerCount();
-      if (game.phase === PHASES.REVEAL) broadcastReveal();
+      if (game.phase === PHASES.QUESTION) broadcastAnswerCount();
     });
 
     socket.on('player:reaction', ({ index }, ack) => {
