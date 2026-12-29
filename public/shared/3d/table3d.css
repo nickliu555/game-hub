@@ -1,0 +1,128 @@
+/* Game Hub — 3D table (see table3d.js). While it's showing (body.t3d) the page's own
+   table art is hidden and its labels float over the scene; body.t3d-back keeps the
+   table as a dim backdrop behind the scoreboards. Without WebGL none of this applies. */
+.t3d-layer { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t3d-layer[hidden] { display: none; }
+.t3d-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.t3d-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(8, 3, 5, 0.7) 100%); }
+body.t3d-back .t3d-shade { background: rgba(9, 5, 7, 0.8); }
+
+body.t3d .host-main > .view, body.t3d-back .host-main > .view { position: relative; z-index: 1; }
+body.t3d .host-main > .view.active { position: absolute; inset: 0; width: auto; max-width: none; height: auto; padding: 0; }
+body.t3d .table-view { position: absolute; inset: 0; display: block; height: auto; padding: 0; }
+
+/* Facts sit in the top corners, clear of the player at the head of the table. */
+body.t3d .table-strip { position: absolute; top: 8px; left: 70px; right: 70px; z-index: 3; justify-content: flex-start; pointer-events: none; }
+body.t3d .strip-item { background: rgba(10, 5, 7, 0.66); }
+body.t3d .strip-item:last-child:nth-child(2), body.t3d .strip-item:nth-child(3) { margin-left: auto; }
+
+body.t3d :is(.felt, .poker-stage, .dice-stage, .poker-felt, .table-top) {
+  position: absolute; inset: 0 !important; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; display: block;
+  background: none; border: 0; border-radius: 0; box-shadow: none; filter: none; transform: none; animation: none !important; overflow: visible;
+}
+body.t3d :is(.felt, .poker-felt, .table-top, .poker-stage, .dice-stage)::before,
+body.t3d :is(.felt, .poker-felt, .table-top, .poker-stage, .dice-stage)::after { display: none; }
+body.t3d .play-area { position: absolute; inset: 0; width: auto; height: auto; max-width: none; display: block; }
+body.t3d :is(.played, .pile, .shatter-layer, .deal-fan, .ex-dir, .ex-flights, .ex-hand, .ko-skull, .seat-sparkles) { display: none !important; }
+
+/* ---- Players' name plates: the script moves them, --tx / --ty being their middle. ---- */
+body.t3d .seat {
+  position: absolute; left: 0 !important; top: 0 !important; right: auto; bottom: auto; margin: 0; z-index: 2;
+  transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%) !important;
+  will-change: transform;
+}
+body.t3d .felt > .seat {
+  display: flex; flex-direction: row; align-items: center; gap: 4px 12px; width: auto; min-width: 0; max-width: 25vw; height: auto; min-height: 0;
+  padding: 7px 15px 7px 9px; border-radius: 24px; border: 2px solid transparent; background: rgba(10, 5, 7, 0.76) !important; box-shadow: none; animation: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+body.t3d .felt > .seat:empty { display: none; }
+body.t3d .felt > .seat .seat-label { margin: 0; min-width: 0; flex: 0 1 auto; width: auto; justify-content: flex-start; }
+body.t3d .felt > .seat .pname { font-size: clamp(15px, 1.3vw, 25px) !important; }
+body.t3d .felt > .seat > :not(.seat-label):not(.pass-flash) { margin: 0; flex: none; white-space: nowrap; font-size: clamp(13px, 1.05vw, 20px); }
+body.t3d .felt > .seat.winner { border-color: #fff; }
+body.t3d .felt > .seat.offline { opacity: 1; filter: grayscale(0.8) brightness(0.75); }
+body.t3d .seat.offline.turn { opacity: 1; filter: none; }
+
+/* ---- Messages ---- */
+/* What's happening is said in the middle of the table, where everyone is already looking.
+   Like the plates, the script places these (see each game's plates()). */
+body.t3d :is(.trick-badge, .pile-label, .lead-note, .waiting-note) {
+  position: absolute; left: 0; top: 0; right: auto; bottom: auto; z-index: 4; margin: 0; width: max-content; max-width: 46vw; height: auto; animation: none; text-align: center;
+  transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%); padding: 8px 24px; border: 0; border-radius: 18px; background: rgba(10, 5, 7, 0.88); box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+}
+body.t3d .trick-badge { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 14px; }
+body.t3d .trick-badge .tb-name { font-size: clamp(20px, 2vw, 38px); }
+body.t3d .trick-badge .tb-pts { font-size: clamp(16px, 1.5vw, 28px); margin: 0; }
+/* "X takes it" has to fit between the four played cards. */
+body.t3d .trick-badge.takes { padding: 5px 14px; gap: 0 10px; max-width: 22vw; }
+body.t3d .trick-badge.takes .tb-name { font-size: clamp(16px, 1.55vw, 30px); line-height: 1.2; }
+body.t3d .trick-badge.takes .tb-pts { font-size: clamp(12px, 1vw, 20px); line-height: 1.2; }
+body.t3d .pile-label { font-size: clamp(20px, 2vw, 38px); line-height: 1.15; }
+body.t3d .lead-note { font-size: clamp(22px, 2.3vw, 42px); background: none; box-shadow: none; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85); }
+body.t3d .waiting-note { font-size: clamp(16px, 1.3vw, 24px); background: #0c0709; }
+/* Liar's Dice: the note takes the place of the line under the bid. */
+body.t3d :has(> .waiting-note:not([hidden])) .tc-sub { visibility: hidden; }
+body.t3d :is(.trick-badge, .lead-note, .waiting-note)[hidden] { display: none; }
+/* A reaction pops up at the character's head; --tail turns the bubble's point toward it. */
+.emote-bubble.t3d-say {
+  --eb: clamp(52px, 4.6vw, 92px); position: absolute; z-index: 6; box-sizing: border-box; width: var(--eb); height: var(--eb); margin: calc(var(--eb) / -2) 0 0 calc(var(--eb) / -2);
+  transform: none; transform-origin: center; border: 0; font-size: calc(var(--eb) * 0.62); pointer-events: none;
+}
+.emote-bubble.t3d-say::before {
+  left: 50%; top: 50%; right: auto; bottom: auto; width: 0; height: 0; margin: 0 0 0 -9px; border-style: solid; border-width: 15px 9px 0; border-color: #fff transparent transparent;
+  transform-origin: 50% 0; transform: rotate(var(--tail)) translateY(calc(var(--eb) / 2 - 4px));
+}
+body.t3d .emote-layer { position: absolute; inset: 0; z-index: 5; }
+body.t3d .stage-view { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: max-content; max-width: 60vw; padding: 9px 28px 12px; border-radius: 20px; background: rgba(10, 5, 7, 0.8); }
+body.t3d .stage-title { font-size: clamp(24px, 2.7vw, 48px); margin: 0; }
+body.t3d .stage-sub { margin: 2px 0 0; font-size: clamp(14px, 1.15vw, 20px); }
+/* Passing: the message takes the empty middle, and the seat map becomes the name plates. */
+body.t3d #view-pass .stage-view { inset: 0; transform: none; width: auto; max-width: none; padding: 0 0 2vh; background: none; display: flex; flex-direction: column; justify-content: center; align-items: center; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85); }
+body.t3d #view-pass .stage-title { font-size: clamp(20px, min(2.2vw, 3.9vh), 44px); }
+body.t3d .exchange-map { position: absolute; inset: 0; width: auto; height: auto; max-width: none; margin: 0; display: block; text-shadow: none; }
+body.t3d .ex-seat {
+  position: absolute; left: 0; top: 0; right: auto; bottom: auto; margin: 0; transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%); animation: none;
+  display: flex; flex-direction: row; align-items: center; gap: 4px 12px; width: auto; min-width: 0; max-width: 25vw; padding: 7px 15px 7px 9px; border: 2px solid transparent; border-radius: 24px; background: rgba(10, 5, 7, 0.76);
+}
+body.t3d .ex-seat .pname { font-size: clamp(15px, 1.3vw, 25px); }
+body.t3d :is(.ex-pip, .seat-pip) { flex: none; }
+/* A long name wraps inside its plate rather than being cut off. */
+body.t3d :is(.ex-seat, .seat) .pname { min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.1; text-align: left; }
+body.t3d .ex-seat { display: grid; grid-template-columns: auto minmax(0, auto) auto; justify-content: center; width: max-content; border-radius: 20px; }
+body.t3d .ex-seat .ex-to { display: block; grid-column: 1 / -1; min-width: 0; text-align: center; font-size: clamp(14px, 1.15vw, 22px); font-weight: 700; color: rgba(255, 255, 255, 0.82); overflow-wrap: anywhere; }
+body.t3d .ex-seat .ex-to .pname { font-size: inherit; }
+body.t3d .ex-seat .ex-to:empty { display: none; }
+body.t3d .ex-seat > :is(.ex-pip, .pname) { justify-self: end; }
+body.t3d .ex-seat .ex-status { justify-self: start; margin: 0; white-space: nowrap; font-size: clamp(13px, 1.05vw, 20px); }
+
+/* ---- Big Two ---- */
+body.t3d .pile-label:empty, body.t3d .play-area.resolved .pile-label { display: none; }
+
+/* ---- The round tables: Hold'em, Liar's Dice ---- */
+body.t3d .seat-layer { position: absolute; inset: 0; z-index: 2; }
+body.t3d :is(.seat-cards, .seat-dice, .bet-chip, .dealer-btn, .board) { display: none !important; }
+body.t3d .seat-layer .seat-box { background-color: rgba(10, 5, 7, 0.82); transition: none; }
+body.t3d .table-top .table-center, body.t3d .felt-center { z-index: 2; }
+body.t3d .poker-felt .felt-center { position: absolute; left: 0 !important; top: 0 !important; margin: 0; width: max-content; transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%) !important; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
+body.t3d .table-top .table-center { position: absolute; left: 0; top: 0; margin: 0; width: max-content; max-width: 40vw; height: auto; transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75); }
+body.t3d .seat-layer .seat { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: 26vw; height: auto; padding: 0; }
+body.t3d .seat-layer .seat-box { position: relative; width: auto; min-width: 104px; max-width: 17vw; height: auto; min-height: 0; margin: 0; padding: 6px 14px; border-radius: 14px; }
+body.t3d .seat-layer .seat-label { min-width: 0; }
+body.t3d .seat-layer .seat-sub { position: static; transform: none; width: max-content; margin: 3px auto 0; }
+body.t3d .seat-layer .seat-sub:empty { display: none; }
+body.t3d .seat-layer .seat-action { position: static; transform: none; flex: none; margin: 0; height: auto; min-height: 0; }
+body.t3d .seat-layer .seat-action:empty { display: none; }
+/* The count during a reveal shrinks, so it never covers anyone's dice. */
+body.t3d .table-top.is-reveal .table-center { transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%) scale(0.66); }
+
+/* ---- Whose turn it is: their plate fills with their color (the 3D table lights up the player). ---- */
+body.t3d .seat[data-seat="N"] { --seat-c: var(--seat-n); }
+body.t3d .seat[data-seat="E"] { --seat-c: var(--seat-e); }
+body.t3d .seat[data-seat="S"] { --seat-c: var(--seat-s); }
+body.t3d .seat[data-seat="W"] { --seat-c: var(--seat-w); }
+body.t3d .felt > .seat.turn, body.t3d .seat-layer .seat.turn .seat-box { background: var(--seat-c) !important; border-color: transparent; color: #1a0f12; box-shadow: none; animation: none; }
+body.t3d .seat.turn { z-index: 3; }
+body.t3d .seat.turn .pname { color: #1a0f12 !important; text-shadow: none; }
+body.t3d .seat.turn :is(.seat-points, .seat-info, .seat-stack, .bid-num) { color: rgba(26, 15, 18, 0.82) !important; }
+body.t3d .seat.turn .seat-pip { background: #1a0f12; color: #fff; }

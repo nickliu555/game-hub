@@ -1,0 +1,38 @@
+/* The 3D number room (see /shared/3d/stage3d.css): tiles and columns replace the cards and bars. */
+body.s3-game .race-stage, body.s3-game .race-problem-card { display: contents; }
+body.s3-game .race-problem-card .race-numbers { display: none; }
+body.s3-game :is(.race-header, .round-header) { position: absolute; left: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 18px; width: 66%; margin: 0; padding: 12px 24px 16px; border: 0; border-radius: 22px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.3); }
+body.s3-game .race-meta { display: flex; align-items: center; gap: 12px; }
+body.s3-game :is(.race-problem-num, .race-target-badge) { padding: 0; border: 0; background: none; color: #262230; font-size: clamp(15px, 1.5vw, 29px); font-weight: 800; letter-spacing: 0; text-transform: none; box-shadow: none; }
+body.s3-game .difficulty-pill { padding: 4px 12px; border: 0; border-radius: 10px; background: #ffe6d1; color: #a8450a; font-size: clamp(11px, 0.95vw, 18px); font-weight: 800; letter-spacing: 0; box-shadow: none; }
+body.s3-game :is(.race-header, .round-header) .countdown { min-width: 0; padding: 0; border: 0; background: none; color: #262230; font-family: inherit; font-size: clamp(28px, 3vw, 58px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: none; }
+body.s3-game :is(.race-header, .round-header) .countdown.warn { color: #e0304c; }
+body.s3-game .race-status { position: absolute; left: 35.4%; top: calc(3.2% + 84px); transform: translateX(-50%); width: max-content; margin: 0; padding: 5px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.8); color: #7a3608; font-size: clamp(14px, 1.4vw, 27px); font-weight: 800; }
+body.s3-game .race-board, body.s3-game .chart-card { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 200px; max-width: none; height: auto; max-height: 93.6%; margin: 0; padding: 16px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.3); }
+body.s3-game :is(.race-board, .chart-card, .leaderboard-full) :is(h2, h3) { flex: none; margin: 0 0 6px; color: #262230; font-size: clamp(16px, 1.45vw, 28px); font-weight: 800; letter-spacing: 0; text-align: left; text-transform: none; }
+body.s3-game :is(.race-leaderboard, .bars, #lbRows) { display: block; flex: 0 1 auto; min-height: 0; padding: 0; overflow-y: auto; }
+body.s3-game :is(.race-lb-row, .bar-row) { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid #ece9f1; border-radius: 0; background: none; color: #262230; font-size: clamp(13px, 1.12vw, 21px); font-weight: 700; }
+body.s3-game .bar-row .bar-track { display: none; }
+body.s3-game :is(.race-lb-name, .bar-name, .bar-name-text) { flex: 1; min-width: 0; color: inherit; font-size: inherit; text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+body.s3-game :is(.race-lb-score, .bar-value) { flex: none; min-width: 0; padding: 0; background: none; color: inherit; font-size: inherit; font-weight: 900; }
+/* Solved: a card under the golden 24 instead of a blackout */
+body.s3-game .race-reveal-overlay { position: absolute; inset: auto auto 3% 35.4%; transform: translateX(-50%); display: block; width: max-content; max-width: 66vw; padding: 0; background: none; backdrop-filter: none; z-index: 3; }
+body.s3-game .race-reveal-overlay[hidden] { display: none; }
+body.s3-game .race-reveal-card { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: 4px 22px; width: auto; max-width: none; margin: 0; padding: 14px 24px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.35); animation: none; }
+body.s3-game .race-reveal-card .race-numbers { display: none; }
+body.s3-game .race-reveal-card .rr-title { margin: 0; color: #262230; font-size: clamp(18px, 1.9vw, 37px); font-weight: 900; overflow-wrap: anywhere; }
+body.s3-game .race-reveal-card .rr-title .pname { color: #d9560a; }
+body.s3-game .race-reveal-card .rr-solution { margin: 0; padding: 0; background: none; color: #6b4a34; font-size: clamp(15px, 1.5vw, 29px); font-weight: 800; }
+body.s3-game .race-reveal-card #rrNextBtn { margin: 0; padding: 11px 20px 13px; border: 0; border-radius: 14px; background: var(--s3-accent); box-shadow: 0 5px 0 var(--s3-deep); color: #fff; font-size: clamp(14px, 1.2vw, 23px); font-weight: 900; }
+body.s3-game .race-reveal-card .rr-auto { flex: none; margin: 0; color: #8b8499; font-size: clamp(12px, 1vw, 18px); font-weight: 700; }
+/* Results */
+body.s3-game #view-final > h1 { position: absolute; left: 2.4%; top: 3%; width: 66%; margin: 0; color: #fff; font-size: clamp(28px, 3.9vw, 78px); font-weight: 900; line-height: 1.05; text-align: center; text-shadow: 0 1px 0 #e8b488, 0 3px 0 #c98046, 0 4px 0 #a8622c, 0 12px 22px rgba(120, 50, 0, 0.45); }
+body.s3-game #view-final > .podium { display: none; }
+body.s3-game .leaderboard-full { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 200px; max-width: none; height: auto; max-height: calc(93.6% - 80px); margin: 0; padding: 16px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.3); }
+body.s3-game .race-stage:has(+ .race-reveal-overlay:not([hidden])) .race-status { display: none; }
+body.s3-game .race-reveal-card .rr-solution { font-family: inherit; }
+body.s3-game .chart-card .chart-header { margin: 0; }
+body.s3-game .leaderboard-full .leaderboard-row { grid-template-columns: 2.2ch minmax(0, 1fr) auto; color: #262230; font-size: clamp(13px, 1.12vw, 21px); }
+body.s3-game .leaderboard-full .lb-rank, body.s3-game .leaderboard-full .leaderboard-header > * { color: #8b8499; }
+body.s3-game .chart-card { gap: 6px; } body.s3-game .chart-card .bars { flex: none; margin: 0; }
+@media (max-height: 700px) { body.s3-game .race-status { display: none; } }

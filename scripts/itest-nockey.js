@@ -18,7 +18,7 @@ async function main() {
     auth = await new Promise((r) => host.emit('host:auth', {}, r));
   }
   check('host:auth ok in LOBBY', auth && auth.ok && auth.phase === 'LOBBY');
-  check('auth exposes limits', auth && auth.lobby && auth.lobby.capacity === 8 && auth.lobby.perTeam === 4);
+  check('auth exposes limits', auth && auth.lobby && auth.lobby.capacity === 6 && auth.lobby.perTeam === 3);
 
   const lobbies = [];
   host.on('state:lobby', (l) => lobbies.push(l));
@@ -51,9 +51,10 @@ async function main() {
   check('assign moved p0 to blue', last() && last().teams.blue.some((p) => p.id === 'p0'));
   // Empty one side entirely — a one-sided roster must not be startable.
   const reds = last().teams.red.map((p) => p.id);
-  for (const id of reds) await new Promise((r) => host.emit('host:assign', { playerId: id, team: 'blue' }, r));
+  for (const id of reds) await new Promise((r) => host.emit('host:kick', { playerId: id }, r));
   await wait(60);
   check('one-sided roster cannot start', last() && last().teams.red.length === 0 && last().canStart === false);
+  for (const id of reds) { const p = players.find((q) => q.id === id); await new Promise((r) => p.s.emit('player:join', { playerId: id, name: names[players.indexOf(p)] }, r)); }
   await new Promise((r) => host.emit('host:assign', { playerId: 'p0', team: 'red' }, r));
   await new Promise((r) => host.emit('host:assign', { playerId: 'p1', team: 'red' }, r));
   await wait(60);
@@ -66,17 +67,14 @@ async function main() {
   check('bot on the roster', last() && last().total === 5 &&
     last().teams.red.concat(last().teams.blue).some((p) => p.isBot));
 
-  // ---- Team cap: never more than 4 on one side ----
+  // ---- Team cap: never more than 3 on one side ----
   const capRes = [];
   for (const p of last().teams.red.map((x) => x.id)) {
     capRes.push(await new Promise((r) => host.emit('host:assign', { playerId: p, team: 'blue' }, r)));
   }
   await wait(60);
-  check('a 5th player cannot stack onto a full team', capRes.some((r) => r && r.ok === false && r.reason === 'team-full'));
-  check('blue capped at 4', last() && last().teams.blue.length === 4);
-  const moveBack = last().teams.blue[0].id;
-  await new Promise((r) => host.emit('host:assign', { playerId: moveBack, team: 'red' }, r));
-  await wait(60);
+  check('a 4th player cannot stack onto a full team', capRes.some((r) => r && r.ok === false && r.reason === 'team-full'));
+  check('blue capped at 3', last() && last().teams.blue.length === 3);
 
   // ---- Config ----
   await new Promise((r) => host.emit('host:setTimeLimit', { timeLimitSec: 120 }, r));

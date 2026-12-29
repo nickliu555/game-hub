@@ -641,6 +641,7 @@
       'illegal-card': "You can't play that card right now.",
       'not-in-hand': 'That card is no longer in your hand.',
       'not-playing': 'The trick has already moved on.',
+      'holding': 'One moment…',
     }[reason] || 'Could not play that card.';
   }
 

@@ -20,6 +20,10 @@
     hard:   { react: 0.12, aggro: 0.95, recover: 1.0,  charge: 0.35, dodge: 0.9,  duck: 0.55, items: 0.9, range: 1.3,  spike: 0.35, spikeErr: 0.35, guard: 0.95 },
   };
 
+  // Center-to-center range where a level spear thrust connects; upward ones
+  // need more room, since the point starts from the shoulder.
+  var SPEAR_MIN = 0.8, SPEAR_MAX = 3, SPEAR_LEAD = 0.08;
+
   function sign(v) { return v < 0 ? -1 : 1; }
 
   /** rng is optional (defaults to Math.random) so tests can replay a fight. */
@@ -260,7 +264,7 @@
     if (adx < 4) this.think = Math.min(this.think, this.cfg.react * 0.6);
 
     // Throw what we're holding at them.
-    if (p.item && p.item.type !== 'bat' && adx < 10 && Math.abs(dy) < 6) {
+    if (p.item && !NM.MELEE[p.item.type] && adx < 10 && Math.abs(dy) < 6) {
       this.x = sign(dx); this.y = dy < -1.5 ? -0.7 : (dy > 1.5 ? 0.7 : 0);
       this._pressAction(0.05);
       return true;
@@ -273,7 +277,9 @@
     var lead = 0.15, G = NM.G || 30;
     var fx = qp.x + qp.vx * lead, fy = qp.y + qp.vy * lead + 0.5 * G * lead * lead;
     var rdx = fx - me.x, rdy = fy - me.y, reach = p.item && p.item.type === 'bat' ? 1.9 : 1.45;
-    if (Math.abs(rdx) < reach && rdy > -2.1 && rdy < 0.9) {
+    if (p.item && p.item.type === 'spear') {
+      if (this._poke(p, me, q, qp)) { this.edgeOk = true; return true; }
+    } else if (Math.abs(rdx) < reach && rdy > -2.1 && rdy < 0.9) {
       if (rdy < -0.6) { this.x = Math.abs(rdx) < 0.5 ? 0 : sign(rdx); this.y = -1; }   // swat them out of the air
       else this.x = sign(rdx);                                                       // level: knock them back out
       if (!p.item && rdy > -0.6 && q.dmg > 60 && this.rnd() < this.cfg.charge) { this._pressAction(0.3); this.think = this.actHold + 0.05; }
@@ -301,6 +307,28 @@
     // Otherwise hold the ledge (right at the lip — we mean to be there).
     this.x = Math.abs(post - me.x) > 0.3 ? sign(post - me.x) * (Math.abs(post - me.x) < 1 ? 0.5 : 1) : 0;
     this.edgeOk = true;
+    return true;
+  };
+
+  /**
+   * Spear a rival if a thrust started now would reach where they'll be when it
+   * lands (a charging one may already be inside the point by then).
+   */
+  Bot.prototype._poke = function (p, me, q, tp) {
+    var dx = tp.x - me.x, dy = tp.y - me.y, side = sign(dx);
+    dx += (tp.vx - me.vx) * SPEAR_LEAD;
+    dy += (tp.vy - me.vy) * SPEAR_LEAD;
+    if (sign(dx) !== side) return false;
+    var adx = Math.abs(dx), d = Math.hypot(dx, dy);
+    if (d > SPEAR_MAX) return false;
+    var level = Math.abs(dy) < 0.8 && adx >= SPEAR_MIN;
+    var over = dy < 0 && adx < 0.6 && d > 2.1;
+    var diag = dy < 0 && Math.abs(adx + dy) < 0.8 && d > 1.7;
+    if (!level && !over && !diag) return false;
+    this.x = over ? 0 : sign(dx) * 0.7;
+    // Stick down on the ground is a low poke, which catches a ducking rival.
+    this.y = level ? (q.crouch && p.grounded ? 0.7 : 0) : over ? -1 : -0.7;
+    this._pressAction(0.04);
     return true;
   };
 
@@ -623,7 +651,7 @@
     var adx = Math.abs(dx);
 
     // ---- Duck a straight punch that's about to land ----
-    if (cfg.duck && p.grounded && p.ground && !(p.ground.kind === 'platform' && !p.ground.tile) && adx < 1.9 && Math.abs(dy) < 1 &&
+    if (cfg.duck && p.grounded && p.ground && !(p.ground.kind === 'platform' && !p.ground.tile) && adx < (target.attack && target.attack.type === 'spear' ? SPEAR_MAX : 1.9) && Math.abs(dy) < 1 &&
         sign(dx) === -target.facing && (target.pending || (target.attack && target.attack.type !== 'smash' &&
         target.attack.aim.y < 0.5 && target.attack.t < target.attack.spec.t1)) && this.rnd() < cfg.duck) {
       this.x = 0; this.y = 1;
@@ -632,7 +660,7 @@
     }
 
     // ---- Thrown items ----
-    if (p.item && p.item.type !== 'bat') {
+    if (p.item && !NM.MELEE[p.item.type]) {
       if (adx < 10 && Math.abs(dy) < 2.5 && this.rnd() < cfg.aggro) {
         this.x = sign(dx);
         this.y = dy < -1.5 ? -0.7 : 0;
@@ -641,9 +669,22 @@
       }
     }
 
+    // ---- Spear: keep them at the point ----
+    if (p.item && p.item.type === 'spear') {
+      var tooClose = adx < SPEAR_MIN && Math.abs(dy) < 1.4;
+      if (tooClose) {
+        // Spring back to poking range, or over them if there's no room behind.
+        var roomBehind = groundBelow(spans, me.x - sign(dx) * 3.5, foot, 0.1);
+        this.x = roomBehind ? -sign(dx) : sign(dx);
+        if (p.grounded) this._pressJump(0.2);
+        return;
+      }
+      if (this.rnd() < cfg.aggro && this._poke(p, me, target, tp)) return;
+    }
+
     // ---- Close range: fight ----
     var reach = (p.item && p.item.type === 'bat') ? cfg.range + 0.5 : cfg.range;
-    if (adx < reach && Math.abs(dy) < 1.4) {
+    if (adx < reach && Math.abs(dy) < 1.4 && !(p.item && p.item.type === 'spear')) {
       if (this.rnd() > cfg.aggro) { this.x = -sign(dx) * 0.6; return; }
       this.x = sign(dx) * 0.4;
       if (dy < -0.9) this.y = -1;

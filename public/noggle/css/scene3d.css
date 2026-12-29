@@ -1,0 +1,28 @@
+/* The 3D tray (see /shared/3d/stage3d.css): real dice replace the drawn board. */
+body.s3-game .round-stage { display: contents; }
+body.s3-game .round-stage .board-wrap { display: none; }
+body.s3-game .round-header { position: absolute; left: 2.4%; top: 3.2%; display: flex; flex-direction: column; align-items: center; gap: 2px; width: auto; margin: 0; padding: 12px 24px 17px; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .round-header .round-title { display: none; }
+body.s3-game .round-header .size-pill { padding: 0; border: 0; background: none; color: #6c6678; font-size: clamp(12px, 1.1vw, 20px); font-weight: 700; box-shadow: none; }
+body.s3-game .round-header .countdown { min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #262230; font-size: clamp(30px, 3.6vw, 70px); font-weight: 900; line-height: 1; font-family: inherit; font-variant-numeric: tabular-nums; }
+body.s3-game .round-header .countdown:is(.warn, .danger, .urgent, .low) { color: #e0304c; }
+body.s3-game .counts-panel { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 21vw; min-width: 200px; height: auto; max-height: 93.6%; margin: 0; padding: 16px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .counts-panel h2 { flex: none; letter-spacing: 0; text-transform: none; margin: 0 0 6px; color: #262230; font-size: clamp(16px, 1.45vw, 28px); font-weight: 800; text-align: left; }
+body.s3-game .counts-list { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body.s3-game .count-row { display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid #ece9f1; border-radius: 0; background: none; color: #262230; font-size: clamp(13px, 1.12vw, 21px); font-weight: 700; }
+body.s3-game .count-row .cr-name { flex: 1; min-width: 0; color: inherit; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+body.s3-game .count-row .cr-count { min-width: 0; padding: 0; background: none; color: inherit; font-size: inherit; font-weight: 900; }
+
+/* Results: podium in the world, scores and the board recap in a side column */
+body.s3-game #view-final > h1 { position: absolute; left: 2.4%; top: 3%; width: 62%; margin: 0; color: #fff; font-size: clamp(28px, 3.9vw, 78px); font-weight: 900; line-height: 1.05; text-align: center; text-shadow: 0 1px 0 #cbc1d2, 0 3px 0 #a499ad, 0 4px 0 #8f849a, 0 12px 22px rgba(0, 0, 0, 0.5); }
+body.s3-game #view-final > .podium { display: none; }
+body.s3-game .final-lower { position: absolute; right: 2.4%; top: 3.2%; bottom: calc(3.2% + 78px); display: flex; flex-direction: column; gap: 14px; width: 29vw; min-width: 250px; max-width: none; height: auto; margin: 0; }
+body.s3-game .final-lower > div { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: none; height: auto; min-height: 0; max-height: none; margin: 0; padding: 14px 16px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .final-lower > .leaderboard-full { flex: 0 1 auto; }
+body.s3-game .final-lower > .board-recap { flex: 1 1 46%; }
+body.s3-game .final-lower h3 { flex: none; margin: 0 0 6px; color: #262230; font-size: clamp(15px, 1.35vw, 26px); font-weight: 800; letter-spacing: 0; text-align: left; text-transform: none; }
+body.s3-game { --s3-panel: 29vw; }
+body.s3-game .leaderboard-row { grid-template-columns: 2.4ch minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+body.s3-game .leaderboard-row .lb-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+body.s3-game .final-lower :is(#lbRows, .recap-scroll) { min-height: 0; overflow-y: auto; }
+body.s3-game .board-recap .b-board.recap { max-width: min(260px, 23vh); margin-bottom: 8px; gap: 3px; } body.s3-game .board-recap .b-board.recap .b-tile { font-size: clamp(11px, 2.6vh, 24px); }

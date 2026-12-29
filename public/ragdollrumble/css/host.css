@@ -307,7 +307,8 @@ body.host {
   align-items: center;
   justify-content: center;
 }
-#arena {
+#arena3d[hidden] { display: none; }
+#arena, #arena3d {
   display: block;
   position: absolute;
   inset: 0;

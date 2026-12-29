@@ -128,12 +128,12 @@ function mountCamo(app, httpServer, opts) {
   function broadcastFinal() { ns.emit('state:final', game.getFinalPublic()); }
   function broadcastRoleAckCount() {
     ns.to(HOST_ROOM).emit('host:roleAckCount', {
-      acked: game.roleAckedCount(), total: game.rosterCount(),
+      ids: game.roleAckedIds(), acked: game.roleAckedCount(), total: game.rosterCount(),
     });
   }
   function broadcastVoteCount() {
     ns.to(HOST_ROOM).emit('host:voteCount', {
-      voted: game.votedCount(), total: game.rosterCount(),
+      ids: game.votedIds(), voted: game.votedCount(), total: game.rosterCount(),
     });
   }
 
@@ -323,11 +323,11 @@ function mountCamo(app, httpServer, opts) {
       if (game.phase === PHASES.INTRO) socket.emit('state:intro', game.getIntroPublic());
       else if (game.phase === PHASES.ROLE) {
         socket.emit('state:role', game.getRolePublic());
-        socket.emit('host:roleAckCount', { acked: game.roleAckedCount(), total: game.rosterCount() });
+        socket.emit('host:roleAckCount', { ids: game.roleAckedIds(), acked: game.roleAckedCount(), total: game.rosterCount() });
       } else if (game.phase === PHASES.CLUES) socket.emit('state:clues', game.getCluesPublic());
       else if (game.phase === PHASES.VOTE) {
         socket.emit('state:vote', game.getVotePublic());
-        socket.emit('host:voteCount', { voted: game.votedCount(), total: game.rosterCount() });
+        socket.emit('host:voteCount', { ids: game.votedIds(), voted: game.votedCount(), total: game.rosterCount() });
       } else if (game.phase === PHASES.GUESS) socket.emit('state:guess', game.getGuessPublic());
       else if (game.phase === PHASES.REVEAL) socket.emit('state:reveal', game.getRevealPublic());
       else if (game.phase === PHASES.FINAL) socket.emit('state:final', game.getFinalPublic());

@@ -98,6 +98,7 @@
   // ---------------- View stack ----------------
   const DOWNTIME = ['lobby', 'handend', 'final'];
   let currentView = 'lobby';
+  let t3 = null;   // the 3D table; stays null where it can't run
   let showTimer = null;
   function forceSingle(name) {
     if (name !== 'table') clearSeatBubbles();
@@ -106,6 +107,7 @@
       views[k].classList.remove('fading-out');
     });
     currentView = name;
+    if (t3) t3.view(name);
     // The seats had no size to measure while the table was hidden; fit them now it's up.
     if (name === 'table') { fitSeatNames(); placeBubbles(); fitPile(); }
   }
@@ -121,6 +123,7 @@
     if (showTimer) { clearTimeout(showTimer); showTimer = null; forceSingle(currentView); }
     const from = views[currentView];
     currentView = name;
+    if (t3) t3.view(name);
     if (!from) { forceSingle(name); if (done) done(); return; }
     from.classList.add('fading-out');
     showTimer = setTimeout(function () {
@@ -411,6 +414,7 @@
 
   socket.on('host:emote', function (p) {
     if (!p || typeof p.id !== 'string' || typeof p.e !== 'string') return;
+    if (t3 && t3.say(p.id, p.e)) return;
     if (p.kind === 'bubble' && currentView === 'table' && seatByPlayer[p.id]) showSeatEmote(p.id, p.e);
     else spawnReaction(p.e);
   });
@@ -535,6 +539,7 @@
 
     startBtn.disabled = !l.canStart;
     addBotBtn.disabled = l.total >= l.capacity;
+    if (window.Stage3D) window.Stage3D.lobby('bigtwo', l);
   }
 
   // ---- Pointer-drag to reseat (clockwise from North) ----
@@ -1041,7 +1046,7 @@
     if (!fresh && s.playSeq > lastPlaySeq && s.lastMove && onTable) {
       if (s.lastMove.kind === 'pass') { playPassKnock(); flashPass(s.lastMove.playerId); }
       else if (s.lastMove.bomb) {
-        playBomb(s.lastMove.rocket);
+        onLanding(800, function () { playBomb(s.lastMove.rocket); });
         felt.classList.remove('bomb-hit');
         void felt.offsetWidth;                 // restart the animation
         felt.classList.add('bomb-hit');
@@ -1376,6 +1381,20 @@
     lastHumanTotal = -1;
     show('lobby');
   });
+
+  // ---------------- 3D table ----------------
+  // Follows the same snapshots, underneath this page's own labels (after the
+  // handlers above, so the right screen is already up).
+  if (window.BigTwoTable3D) {
+    t3 = window.Table3D.start({
+      socket: socket, director: window.BigTwoTable3D, views: ['deal', 'table'], back: ['handend', 'final'],
+      table: { mark: '\u2660', marks: ['\u2666', '\u2660'], felt: ['#1f8a80', '#14625c', '#0a3835'], rug: '#5a1d17', wood: 0x5c2c18, src: function (c) { return c === 'back' ? '/bigtwo/assets/back.svg' : cardSrc(c); } },
+      events: { 'state:deal': 'deal', 'state:table': 'table', 'state:trickEnd': 'trickEnd', 'state:handEnd': 'handEnd', 'state:final': 'final', 'state:reset': 'reset' },
+      plates: function () { return SEATS.map(function (l) { return [l, document.getElementById('seat-' + l)]; }).concat([[{ x: 0, z: 1.85 }, pileLabel], [{ x: 0, z: 1.85 }, trickBadge], [{ x: 0, z: 0 }, leadNote], [{ x: 0, z: -1.75 }, waitingNote]]); },
+    });
+  }
+  /** Sound for something the 3D table is still throwing: wait for it to land. */
+  function onLanding(ms, fn) { if (t3) t3.lag(ms, fn); else fn(); }
 
   // ---------------- Boot ----------------
   renderQR();

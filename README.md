@@ -92,18 +92,6 @@ No-Limit Texas Hold'em, tournament style — the last stack standing takes it al
 7. Best five-card hand at showdown wins; an **all-in player can only win what they matched** — the rest goes to a side pot
 8. Lose all your chips and you're out — the **last player standing wins!** Hit **▶ Play again** for an instant rematch with the same players and settings
 
-### 🐀 Egyptian Ratscrew
-The classic slapping card game — flip, watch the pile, and slap it first.
-
-1. Seats **2 to 8 players** — fill empty seats with **CPUs** if you like
-2. **Drag the players in the lobby** to set the seating order, and choose whether **Flushes** count as slaps (on by default)
-3. The whole deck is **dealt out face down**; the shared screen shows everyone round the table with how many cards they hold, plus the top of the pile
-4. On your turn, tap the **bottom half of your phone** to flip your top card onto the pile — every card stays there for **at least 1.5 seconds** before the next one can follow
-5. Tap **SLAP** on the top half when the pile shows a **Double** (two of the same rank in a row), a **Sandwich** (same rank with one card between) or a **Flush** (three of the same suit in a row) — the **first slap takes the whole pile**
-6. Slap when it isn't valid and you **pay 2 cards** to the player whose card you slapped (slap your own card and they go to the next player)
-7. A **J, Q, K or A** gives the next player **1, 2, 3 or 4 tries** to play a face card of their own — if they can't, whoever played the face card takes the pile
-8. Run out of cards and you're out — the **last player holding cards wins!** Hit **▶ Play again** for an instant rematch with the same players and settings
-
 ### 🎲 Liar's Dice
 The pirate's bluffing game — bid on everyone's hidden dice, then call BS.
 
@@ -213,9 +201,9 @@ The host can **Pause** at any time. Every round generates a fresh arena.
 ### 🏒 Nockey
 Two teams, one puck, pure chaos — a HaxBall-style rink on the Host screen with every phone as a controller.
 
-1. Players scan the QR code to join (**2–8 players**, from **1 v 1** up to **4 v 4**); the host can **Add CPU** players to fill a side
+1. Players scan the QR code to join (**2–6 players**, from **1 v 1** up to **3 v 3**); the host can **Add CPU** players to fill a side
 2. The host balances the sides by **dragging names between the two team columns** (or tapping a name to swap), sets the **match length**, then hits **Play**
-3. The **rink grows with the teams** — a tight sheet for 1 v 1 all the way up to a full arena for 4 v 4
+3. The **rink grows with the teams** — a tight sheet for 1 v 1 all the way up to a big one for 3 v 3
 4. Each phone is a **thumbstick + HIT button**: drag anywhere on the left to move, tap **HIT** when the puck is in range
 5. Skate straight at a slow puck and it **sticks to your stick** — you can **carry** it up the ice, turn with it, then tap **HIT** to release a pass or a shot
 6. Bank shots off the **boards**, ring one off the **post**, and body-check opponents out of the way
@@ -238,26 +226,6 @@ The arcade paddle classic on the Host screen — a head-to-head court for 2, a t
 8. The **last paddle standing wins!** Hit **▶ Play again** for an instant rematch with the same players, or go back to the lobby
 
 The host can **Pause** at any time.
-
-### 🐍 Snek
-The classic arcade snake for 1–4 players on the Host screen — eat, grow, and box in your rivals.
-
-1. Players scan the QR code to join (**1–4 players**); the host can **Add CPU** snakes to fill in
-2. **A single snake** (one player, or a lone CPU) plays classic **solo Snake** — one apple at a time, one life, and you speed up with every apple. The clock starts on your first move. Grow the longest snake to beat the **session best**!
-3. With **2–4 snakes**, the host sets the **round length**, how many **round wins** take the game and **Power-ups On/Off**, then hits **Start**
-4. Each phone is a controller — **joystick, swipe or tap zones** steer your snake up / down / left / right
-5. **Eat apples to grow** — several are on the map at once
-6. Hit the **edge of the map**, a **wall**, **yourself** or **another snake** and you're out for the round — the edges do **not** wrap
-   - Every so often a rare **golden apple** worth **+3 length** appears somewhere on the map (multiplayer)
-7. **Head-on** collisions take out **both** snakes, and everyone **speeds up** as the round goes on
-   - **Power-ups** (multiplayer, when On) appear one at a time — grab one by eating it:
-     - 🧲 **Magnet** (6 s): apples and golden apples within 3 cells drift toward your head
-     - 👻 **Phantom** (6 s): 1.2× speed and you pass through walls and every snake (they pass through you too) — but the **edges still kill**. If it runs out while you're inside something, you stay ghosted until your head is in an open cell (up to 2 s more)
-8. **The longest snake wins the round** — not the last one standing. A crashed snake keeps the length it crashed at, so it can still win, but it stops growing. Only length counts: if the longest snakes are the same length when the round ends — alive or crashed — it's a **draw**
-   - The round ends when time runs out, when everyone has crashed, or as soon as a lone survivor is already longer than every crashed snake
-9. **First to the target number of round wins takes the game!**
-
-The host can **Pause** at any time. Each round rotates to a different obstacle map.
 
 ### 🏐 Blob Ball
 Bouncy blob volleyball on the Host screen, **1v1 or 2v2** — a tribute to the classic Slime Volleyball.
@@ -286,21 +254,34 @@ The host can **Pause** at any time.
 6. Choose **Practice solo** from the Strategy section to play endless falling blocks without a host, opponents, or garbage. Pause, resume, restart, or restore a paused session after refreshing.
 
 ### 🥊 Ragdoll Rumble
-A wobbly ragdoll brawl for up to **6 fighters** on the Host screen — punch, grab and throw everyone off the stage.
+A wobbly ragdoll brawl for up to **4 fighters** on the Host screen — punch, grab and throw everyone off the stage.
 
-1. Players scan the QR code to join (**2–6 fighters**); the host can **Add CPU** fighters to fill in and **drag the roster** to change colors and spawn spots
-2. The host sets the **round wins** needed, the **round length**, **items** on/off, the **stage set** (**Mixed** rotates through all six stages, **Classic** is the plain Rooftop) and **CPU difficulty**, then hits **Start**
+1. Players scan the QR code to join (**2–4 fighters**); the host can **Add CPU** fighters to fill in and **drag the roster** to change colors and spawn spots
+2. The host sets the **round wins** needed, the **round length**, the **stage set** (**Mixed** rotates through all six stages, **Classic** is the plain Rooftop) and **CPU difficulty**, then hits **Start**
 3. Each phone is a **thumbstick + JUMP + ACTION** pad (it works held either way up); a **Bluetooth controller** paired with the phone works too — **left stick / D-pad** moves, **A** jumps, the other buttons are ACTION
-4. **JUMP** jumps — tap again in the air for a **double and a triple jump**; hold for a full jump, tap for a short hop. Press the stick **down** to drop through a floating platform — on solid ground it **ducks** instead: you can't move, but straight punches, bat swings and flat throws sail over you (down-aimed punches and smashes still get you)
+4. **JUMP** jumps — tap again in the air for a **double and a triple jump**; hold for a full jump, tap for a short hop. Press the stick **down** to drop through a floating platform — on solid ground it **ducks** instead: you can't move, but straight punches, bat swings, spear pokes and flat throws sail over you (down-aimed attacks and smashes still get you)
 5. **Tap ACTION** to punch the way you're holding the stick (aim **down** and it's a **kick** instead) — **three quick taps** make a combo that ends in a big hit. **Hold ACTION** to charge a **smash** and let go to launch it — it's locked to the direction you started charging in (you can still shuffle, but not turn it round); once it's fully charged you can hold it for about a second (it blinks just before it fires on its own). In the air, **stomp straight down** onto someone below you to **spike** them — land it with the **tip of your foot** (a leg's length above them) and they're driven straight down — any closer and it's just a normal kick (off the edge it's a likely KO once they're battered (around 80%+); over the stage they bounce). Holding a **🏏 bat**, ACTION is a two-handed swing that hits whatever the bat sweeps through
 6. Tap ACTION next to someone **reeling from a hit** (any hit but a plain jab — and being thrown doesn't count), or who just **swung a smash** (longer if it missed), to **grab** them — **dizzy stars** spin over their head and their eyes turn to spirals while they're grabbable. You keep facing the same way while carrying them; tap ACTION again to swing them round and **throw**: toward your facing (**forward**), away from it (**back** — the strongest), **up**, or hold **down** to **slam** them into the floor. Grabbed? **Mash ACTION** to break free
 7. Every hit raises your **damage %** — the higher it is, the further you fly. Hold the stick while you're flying to steer back toward the stage. Slammed into the **side of the stage**? Hold into the wall to **cling**, then press **JUMP** to **wall-kick** up and away — as many full-strength kicks as you like, and each kick gives you your **double and triple jump back**, just like landing
-8. Items pop up around the stage — tap ACTION over one to pick it up: the **🏏 bat** swings, the **💣 bomb** and **🪨 rock** are thrown, and the **🥊 boxing glove** powers up your punches for a while (while they're on you can't pick up anything else). Get knocked limp or grabbed and you **drop** whatever you're holding — gloves included — for anyone to grab
+8. Items pop up around the stage — tap ACTION over one to pick it up: the **🏏 bat** swings, the **🔱 spear** pokes from long range (it hits hardest with the **tip**, but can't touch anyone **right up close** — aim **down** on the ground for a low poke that catches duckers), the **🪨 rock** is thrown, and the **🥊 boxing glove** powers up your punches for a while (while they're on you can't pick up anything else). Get knocked limp or grabbed and you **drop** whatever you're holding — gloves included — for anyone to grab
 9. Every stage has a twist: a **rocking pirate ship**, a **bridge that cracks** under hard landings, **gusts of wind**, a **spiked roller**, or a **lava pit** that bounces you sky-high
 10. Fly past the edge of the screen and you're **out for the round**. When the clock runs out, **sudden death** closes the edges in
 11. **Last ragdoll standing wins the round** — **first to the target number of round wins takes the game!** Hit **▶ Play again** for an instant rematch with the same players, or go back to the lobby
 
 The host can **Pause** at any time.
+
+### 🌱 Bean Run
+A split-screen 3D survival run on the Host screen — you're a little Bean dodging traps and staying ahead of the monster chasing you, through a **toy factory**, a **giant kitchen**, a **science lab** or a **jungle temple**.
+
+1. Players scan the QR code to join (**1–4 players**); the host picks a **map** (or **Random**) and how many **lives** everyone gets, then hits **Start**
+2. You run automatically — steer with the **thumbstick** and tap **JUMP** (again in the air to **double jump**)
+3. Jump into a wall and keep holding toward it to **run along it**, then **JUMP** to kick off
+4. **Red** traps and pits **cost a life**, then you float back in a bubble; **yellow** obstacles trip you up and let the monster catch up; **purple** goo stops you jumping
+5. **Blue pads** boost your speed and **double your score** while they last — but everything comes at you faster, and the whole run keeps speeding up
+6. The **last Bean with lives left** wins
+7. Playing **solo**? Beat your best score, and tap **Play again** on your phone to go straight back in
+
+Every run is a new random course. The host can **Pause** at any time.
 
 ## How It Works
 

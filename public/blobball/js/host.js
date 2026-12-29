@@ -344,6 +344,7 @@
         const kick = document.createElement('button');
         kick.type = 'button';
         kick.className = 'seat-kick';
+        kick.dataset.pid = p.id;
         kick.textContent = '✕';
         kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
         kick.addEventListener('click', function (e) {
@@ -363,6 +364,7 @@
     else if (l.canStart) configHint.textContent = '1v1 — drag to swap sides. 3+ players makes it teams!';
     else if (l.total === 0) configHint.textContent = 'Waiting for players…';
     else configHint.textContent = 'Waiting for an opponent — or add a CPU';
+    if (window.Stage3D) window.Stage3D.lobby('blobball', l);
   }
 
   addBotBtn && addBotBtn.addEventListener('click', function () {

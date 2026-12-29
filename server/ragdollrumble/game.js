@@ -7,8 +7,8 @@
 // attacks, items, hazards, CPU AI) runs on the HOST browser for the lowest
 // possible input latency (player -> server -> host is a single relay hop).
 // This module does NOT simulate the game. It owns:
-//   • the lobby: 2–6 fighters, Add-CPU bots, and the config knobs (rounds to
-//     win, round length, items on/off, stage set, CPU difficulty).
+//   • the lobby: 2–4 fighters, Add-CPU bots, and the config knobs (rounds to
+//     win, round length, stage set, CPU difficulty).
 //   • a CACHE of match meta (round, stage, round wins, who is still in, clock,
 //     per-player damage % and held item) that the host pushes as rounds run,
 //     so reconnecting phones and a refreshed host land on the right screen.
@@ -26,7 +26,7 @@ const PHASES = {
 };
 
 const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 6;
+const MAX_PLAYERS = 4;
 
 const MAX_NAME_LEN = 20;
 
@@ -45,7 +45,7 @@ const DEFAULT_BOT_DIFFICULTY = 'normal';
 const STAGE_SETS = ['mixed', 'classic'];
 const DEFAULT_STAGE_SET = 'mixed';
 
-const ITEM_TYPES = ['', 'bat', 'bomb', 'rock'];
+const ITEM_TYPES = ['', 'bat', 'spear', 'rock'];
 
 // Fighter colors by seat.
 const PLAYER_COLORS = ['#FF4D4D', '#3DA5FF', '#3DDC84', '#FFD23F', '#B266FF', '#FF8A3D', '#2EE6D6', '#FF6FB5'];
@@ -55,7 +55,6 @@ class Game {
     this.phase = PHASES.LOBBY;
     this.roundLengthSec = DEFAULT_ROUND_SEC;
     this.roundsToWin = DEFAULT_ROUNDS_TO_WIN;
-    this.items = true;
     this.stageSet = DEFAULT_STAGE_SET;
     this.botDifficulty = DEFAULT_BOT_DIFFICULTY;
     this._orderSeq = 0;
@@ -206,12 +205,6 @@ class Game {
     return { ok: true };
   }
 
-  setItems(on) {
-    if (this.phase !== PHASES.LOBBY) return { ok: false, reason: 'not-lobby' };
-    this.items = !!on;
-    return { ok: true };
-  }
-
   setStageSet(set) {
     if (this.phase !== PHASES.LOBBY) return { ok: false, reason: 'not-lobby' };
     if (STAGE_SETS.indexOf(set) < 0) return { ok: false, reason: 'bad-stage-set' };
@@ -320,7 +313,6 @@ class Game {
     if (!keepConfig) {
       this.roundLengthSec = DEFAULT_ROUND_SEC;
       this.roundsToWin = DEFAULT_ROUNDS_TO_WIN;
-      this.items = true;
       this.stageSet = DEFAULT_STAGE_SET;
       this.botDifficulty = DEFAULT_BOT_DIFFICULTY;
     }
@@ -333,7 +325,6 @@ class Game {
     return {
       roundLengthSec: this.roundLengthSec,
       roundsToWin: this.roundsToWin,
-      items: this.items,
       stageSet: this.stageSet,
       botDifficulty: this.botDifficulty,
     };

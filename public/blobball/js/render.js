@@ -6,6 +6,9 @@
   // space (X = x, Y = y / 2, up) where a blob is a 50-unit dome and the ball
   // a 12.5-unit sphere. Squash & stretch, eyes, moods and particles are all
   // render-only and never touch the physics.
+  // The beach, blobs and ball are normally 3D models on a canvas underneath
+  // (render3d.js), with particles and names drawn here on top; without WebGL this
+  // draws all of it.
 
   var BB = window.BlobBall;
   var SKY_H = BB.CEIL / 2;          // 400 — sky framed above the sand, in iso units
@@ -62,8 +65,9 @@
       });
     }
     this.fx = world.blobs.map(function (b) {
-      return { sq: 0, sv: 0, lean: 0, blinkIn: 1 + Math.random() * 3, blinkT: 0, mood: null };
+      return { sq: 0, sv: 0, lean: 0, blinkIn: 1 + Math.random() * 3, blinkT: 0, mood: null, pose: null };
     });
+    this.view3d = window.Kit3D ? window.Kit3D.mount(canvas, window.BlobBall3D) : null;
     this.resize();
   }
 
@@ -78,7 +82,7 @@
     this.S = Math.min(c.width / COURT_W, c.height / boxH);
     this.ox = (c.width - COURT_W * this.S) / 2;
     this.oy = (c.height - boxH * this.S) / 2 + SKY_H * this.S;
-    this.buildBackground();
+    this.bg = null;   // painted again if the 2D view needs it
   };
 
   // ---------------- Static background (cached per size) ----------------
@@ -295,15 +299,34 @@
     this.time += dt;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (this.bg) ctx.drawImage(this.bg, 0, 0);
+    var v = this.view3d;
+    var in3d = !!v && !v.lost;
+    if (v) v.show(in3d);
+    if (in3d) ctx.clearRect(0, 0, c.width, c.height);
+    else {
+      if (!this.bg) this.buildBackground();
+      ctx.drawImage(this.bg, 0, 0);
+    }
     ctx.setTransform(S, 0, 0, S, this.ox, this.oy);
 
-    this.drawClouds(dt);
+    this.driftClouds(dt);
+    if (!in3d) this.drawClouds();
 
     var ball = w.ball;
     var bx = ball.px + (ball.x - ball.px) * alpha;
     var bY = (ball.py + (ball.y - ball.py) * alpha) / 2;
     var spin = ball.pspin + (ball.spin - ball.pspin) * alpha;
+
+    for (var n = 0; n < w.blobs.length; n++) this.poseBlob(w.blobs[n], this.fx[n], alpha, dt, bx, bY);
+    if (in3d) {
+      v.draw(this, { x0: -this.ox / S, x1: (c.width - this.ox) / S, y0: -(c.height - this.oy) / S, y1: this.oy / S }, bx, bY, spin);
+      this.drawSides();
+      if (w.teams) this.drawHeadTags(alpha);
+      this.drawBall(bx, bY, spin, ball, true);
+      this.drawEffects(dt);
+      if (!w.teams) this.drawTags();
+      return;
+    }
 
     // Shadows first, so everything stands on them.
     for (var i = 0; i < w.blobs.length; i++) {
@@ -322,7 +345,7 @@
 
     this.drawNet();
 
-    for (var j = 0; j < w.blobs.length; j++) this.drawBlob(w.blobs[j], this.fx[j], alpha, dt, bx, bY);
+    for (var j = 0; j < w.blobs.length; j++) this.drawBlob(w.blobs[j], this.fx[j]);
     if (w.teams) this.drawHeadTags(alpha);
 
     this.drawBall(bx, bY, spin, ball);
@@ -330,12 +353,33 @@
     if (!w.teams) this.drawTags();
   };
 
-  Renderer.prototype.drawClouds = function (dt) {
-    var ctx = this.ctx;
+  Renderer.prototype.driftClouds = function (dt) {
     for (var i = 0; i < this.clouds.length; i++) {
       var cl = this.clouds[i];
       cl.x += cl.v * dt;
       if (cl.x - cl.w > this.W + 150) cl.x = -150 - cl.w;
+    }
+  };
+
+  // The walls the ball bounces off, when the screen is wider than the court.
+  Renderer.prototype.drawSides = function () {
+    if (this.ox <= 2) return;
+    var ctx = this.ctx;
+    var side = this.ox / this.S;
+    var top = -this.oy / this.S;
+    var tall = this.canvas.height / this.S;
+    ctx.fillStyle = 'rgba(10,8,30,0.28)';
+    ctx.fillRect(-side, top, side, tall);
+    ctx.fillRect(this.W, top, side, tall);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(-2, top, 2, -top);
+    ctx.fillRect(this.W, top, 2, -top);
+  };
+
+  Renderer.prototype.drawClouds = function () {
+    var ctx = this.ctx;
+    for (var i = 0; i < this.clouds.length; i++) {
+      var cl = this.clouds[i];
       ctx.fillStyle = 'rgba(255,214,226,' + cl.a.toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(cl.x, -cl.y, cl.w, cl.w * 0.16, 0, 0, Math.PI * 2);
@@ -375,13 +419,12 @@
     ctx.fillRect(x - NET_HW, top + 0.5, NET_HW * 2, 1.6);
   };
 
-  Renderer.prototype.drawBlob = function (p, f, alpha, dt, ballX, ballY) {
-    var ctx = this.ctx;
+  // Where a blob is this frame and what its face is doing (f.pose), for either view.
+  Renderer.prototype.poseBlob = function (p, f, alpha, dt, ballX, ballY) {
     var x = p.px + (p.x - p.px) * alpha;
     var Y = (p.py + (p.y - p.py) * alpha) / 2;
     var vx = p.x - p.px;
     var vy = p.y - p.py;
-    var face = p.seat === 0 ? 1 : -1;
 
     // Squash & stretch: a damped spring kicked by jumps, landings and hits.
     f.sv += (-260 * f.sq - 13 * f.sv) * dt;
@@ -391,12 +434,24 @@
     var sy = 1 + f.sq + air + breathe;
     var sx = 1 - (sy - 1) * 0.75;
     f.lean += ((-vx / 8) * 0.2 - f.lean) * Math.min(1, dt * 10);
+    f.blinkIn -= dt;
+    if (f.blinkIn <= 0) { f.blinkT = 0.13; f.blinkIn = 2.2 + Math.random() * 3.5; }
+    if (f.blinkT > 0) f.blinkT -= dt;
+    // Pupils look at the ball.
+    var lx = ballX - x, ly = ballY - (Y + R * 0.5);
+    var ll = Math.sqrt(lx * lx + ly * ly) || 1;
+    f.pose = { x: x, Y: Y, sx: sx, sy: sy, lean: f.lean, blink: f.blinkT > 0, mood: f.mood, dim: !p.isBot && !p.connected, lookX: lx / ll, lookY: ly / ll, close: ll < 120 && ly > 0 };
+  };
 
-    var dim = !p.isBot && !p.connected;
+  Renderer.prototype.drawBlob = function (p, f) {
+    var ctx = this.ctx;
+    var q = f.pose;
+    var sx = q.sx, sy = q.sy;
+    var face = p.seat === 0 ? 1 : -1;
     ctx.save();
-    ctx.globalAlpha = dim ? 0.55 : 1;
-    ctx.translate(x, -Y);
-    ctx.transform(1, 0, f.lean, 1, 0, 0);
+    ctx.globalAlpha = q.dim ? 0.55 : 1;
+    ctx.translate(q.x, -q.Y);
+    ctx.transform(1, 0, q.lean, 1, 0, 0);
     var rx = R * sx, ry = R * sy;
 
     // Body.
@@ -424,18 +479,12 @@
     ctx.beginPath(); ctx.arc(-rx * 0.17, -ry * 0.82, R * 0.05, 0, Math.PI * 2); ctx.fill();
 
     // Face.
-    var mood = f.mood;
-    f.blinkIn -= dt;
-    if (f.blinkIn <= 0) { f.blinkT = 0.13; f.blinkIn = 2.2 + Math.random() * 3.5; }
-    if (f.blinkT > 0) f.blinkT -= dt;
-    var blink = f.blinkT > 0;
+    var mood = q.mood;
+    var blink = q.blink;
     var fx = face * R * 0.14;
     var eyeY = -ry * 0.5;
     var eyes = [fx - R * 0.26 * sx, fx + R * 0.26 * sx];
-    // Pupils look at the ball.
-    var lx = ballX - x, ly = ballY - (Y + R * 0.5);
-    var ll = Math.sqrt(lx * lx + ly * ly) || 1;
-    var px = lx / ll * R * 0.075, py = -ly / ll * R * 0.075;
+    var px = q.lookX * R * 0.075, py = -q.lookY * R * 0.075;
     for (var e = 0; e < 2; e++) {
       var ex = eyes[e];
       if (mood === 'happy') {
@@ -482,7 +531,7 @@
     ctx.fillStyle = '#5A1630';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
-    var close = ll < 120 && ly > 0;
+    var close = q.close;
     if (mood === 'happy') {
       ctx.beginPath(); ctx.arc(fx, my - R * 0.02, R * 0.12, 0.1, Math.PI - 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (mood === 'sad') {
@@ -495,7 +544,7 @@
     ctx.restore();
   };
 
-  Renderer.prototype.drawBall = function (x, Y, spin, ball) {
+  Renderer.prototype.drawBall = function (x, Y, spin, ball, haloOnly) {
     var ctx = this.ctx;
     var w = this.world;
     var sp = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy * 0.25);
@@ -519,6 +568,8 @@
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, -Y, BR + 6 + pulse * 6, 0, Math.PI * 2); ctx.stroke();
     }
+
+    if (haloOnly) return;   // the ball itself is a 3D model
 
     ctx.save();
     ctx.translate(x, -Y);

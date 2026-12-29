@@ -24,7 +24,7 @@
     ov.hidden = true;
     ov.innerHTML =
       '<div class="host-absent-card">' +
-        '<div class="icon">🧠</div>' +
+        '<div class="icon"><img class="game-icon" src="/shared/icons/trivia.webp" alt="" /></div>' +
         '<div class="title">No game in progress</div>' +
         '<div class="sub">' +
           '<span class="pulse-dot"></span>' +
@@ -45,7 +45,7 @@
     ov.hidden = true;
     ov.innerHTML =
       '<div class="host-absent-card">' +
-        '<div class="icon">🧠</div>' +
+        '<div class="icon"><img class="game-icon" src="/shared/icons/trivia.webp" alt="" /></div>' +
         '<div class="title">Quiz in progress</div>' +
         '<div class="sub">' +
           '<span class="pulse-dot"></span>' +

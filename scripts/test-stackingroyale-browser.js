@@ -100,7 +100,7 @@ async function sharedGameShell(page) {
   }
   const join = await page.locator('body[data-role="join"]').count();
   if (join) {
-    await check(page.locator('.join-brand')).toHaveText('🧱 Stacking Royale');
+    await check(page.locator('.join-brand')).toHaveText('Stacking Royale');
     await check(page.locator('.join-hero')).toBeVisible();
     await check(page.locator('.game-topbar, #topbar, .join-artwork, .join-art, #joinCount, .join-count, #playerCount')).toHaveCount(0);
     await centeredFooter(page, '.player-attribution', 'join');
@@ -129,8 +129,8 @@ async function sharedGameShell(page) {
     assert.equal(heading.whiteSpace, 'nowrap');
     assert.ok(heading.bounds.right <= heading.block.right && heading.block.right <= tools[0].left && Math.abs(heading.block.top + heading.block.height / 2 - tools[0].centerY) <= 1, `Practice title block and all four icons must share one non-overlapping row: ${JSON.stringify({ heading, tools })}`);
   } else {
-    await check(page.locator('.game-topbar .brand-bg')).toHaveText('🧱');
-    await check(page.locator('.game-topbar .gtb-brand')).toHaveText('🧱 Stacking Royale');
+    await check(page.locator('.game-topbar .game-icon')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
+    await check(page.locator('.game-topbar .gtb-brand')).toHaveText('Stacking Royale');
     await check(page.locator('.game-topbar .gtb-controls .gtb-btn:not(#settingsPanel .gtb-btn)')).toHaveCount(3);
     await contained(page, ['.game-topbar', '.gtb-brand', '#backBtn', '#fullscreenBtn', '#settingsBtn']);
     await iconsVisible(page, '#fullscreenBtn');
@@ -944,7 +944,7 @@ function request(socket, event, payload = {}) {
 function stackingMetadata() {
   const game = require('../games').find(entry => entry.id === 'stackingroyale');
   assert.equal(game.playerCount, '1–30', 'Hub player count must contain only the supported roster range');
-  assert.equal(game.emoji, '🧱', 'Stacking Royale branding must use the brick');
+  assert.equal(game.icon, '/shared/icons/stackingroyale.webp', 'Stacking Royale branding must use its own icon');
 }
 
 async function holdResource(page, url) {
@@ -970,12 +970,12 @@ async function holdResource(page, url) {
   };
 }
 
-async function irisArrival(page, label, releaseScript, emoji = '🧱') {
+async function irisArrival(page, label, releaseScript, icon = '/shared/icons/stackingroyale.webp') {
   try {
     await check(page.locator('html')).toHaveClass(/iris-incoming/);
     await check(page.locator('#irisOverlay')).toHaveClass(/no-transition/);
-    await check(page.locator('#irisOverlay .iris-emoji')).toHaveText(emoji);
-    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('iris_entering')).emoji), emoji);
+    await check(page.locator('#irisOverlay .iris-icon')).toHaveAttribute('src', icon);
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('iris_entering')).icon), icon);
     const fontWait = process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY;
     try {
       process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1';
@@ -1000,21 +1000,21 @@ async function irisJourney(page, server, destination, trigger, label) {
   // The cover always wears the DESTINATION's theme, never the page we are leaving.
   const game = require('../games').find(entry => entry.id === 'stackingroyale');
   const theme = destination === '/'
-    ? { emoji: '🎮', color: '#1b2838' }
-    : { emoji: game.emoji, color: game.color };
+    ? { icon: '/shared/icons/hub.webp', color: '#1b2838' }
+    : { icon: game.icon, color: game.color };
   const releaseDocument = await holdResource(page, `${server.base}${destination}`);
   const releaseScript = await holdResource(page, '**/shared/iris.js');
   try {
     await trigger();
     await check(page.locator('#irisOverlay')).toHaveClass(/revealing/);
-    await check(page.locator('#irisOverlay .iris-emoji')).toHaveText(theme.emoji);
+    await check(page.locator('#irisOverlay .iris-icon')).toHaveAttribute('src', theme.icon);
     const entering = await page.evaluate(() => JSON.parse(sessionStorage.getItem('iris_entering')));
-    assert.equal(entering.emoji, theme.emoji);
+    assert.equal(entering.icon, theme.icon);
     assert.equal(entering.color, theme.color);
     await shot(page, `${label}-source`, true);
     await releaseDocument();
     await page.waitForURL(`${server.base}${destination}`, { waitUntil: 'commit' });
-    await irisArrival(page, label, releaseScript, theme.emoji);
+    await irisArrival(page, label, releaseScript, theme.icon);
   } finally {
     await releaseDocument();
     await releaseScript();
@@ -1024,12 +1024,12 @@ async function irisJourney(page, server, destination, trigger, label) {
 async function hubCard(page) {
   stackingMetadata();
   const card = page.locator('.game-card').filter({ has: page.locator('.game-name', { hasText: /^Stacking Royale$/ }) });
-  await check(card.locator('.game-emoji')).toHaveText('🧱');
-  await check(card.locator('.game-meta > span').first()).toHaveText('👥 1–30');
+  await check(card.locator('.game-tile img')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
+  await check(card.locator('.game-meta > span').first()).toHaveText('1–30');
   await check(card.locator('.game-meta > span').first()).not.toContainText('(solo practice)');
   await card.click();
-  await check(page.locator('.hub-modal-header .game-emoji')).toHaveText('🧱');
-  await check(page.locator('.hub-modal-header .game-meta > span').first()).toHaveText('👥 1–30');
+  await check(page.locator('.hub-modal-header .game-tile img')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
+  await check(page.locator('.hub-modal-header .game-meta > span').first()).toHaveText('1–30');
 }
 
 async function irisRoundtrip(browser, name, server, issues, stale = false) {
@@ -1041,7 +1041,7 @@ async function irisRoundtrip(browser, name, server, issues, stale = false) {
     await page.goto(server.base);
     if (stale) {
       for (const role of ['host', 'practice']) {
-        await page.evaluate(() => sessionStorage.setItem('iris_entering', JSON.stringify({ emoji: '🧱', color: '#1b2838' })));
+        await page.evaluate(() => sessionStorage.setItem('iris_entering', JSON.stringify({ icon: '/shared/icons/stackingroyale.webp', color: '#1b2838' })));
         const releaseScript = await holdResource(page, '**/shared/iris.js');
         try {
           await page.goto(`${server.base}/stackingroyale/${role}`, { waitUntil: 'commit' });
@@ -1055,14 +1055,14 @@ async function irisRoundtrip(browser, name, server, issues, stale = false) {
           await check(page.locator('.session-heading h1')).toHaveText('Solo practice');
           await check(page.locator('.gtb-brand')).toHaveCount(0);
         } else {
-          await check(page.locator('.gtb-brand .brand-bg')).toHaveText('🧱');
+          await check(page.locator('.gtb-brand .game-icon')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
         }
       }
     } else {
       await hubCard(page);
       await irisJourney(page, server, '/stackingroyale/host', () => page.locator('.btn-play').click({ noWaitAfter: true }), `${label}-hub-host`);
       await check(page.locator('#network')).toBeHidden();
-      await check(page.locator('.gtb-brand .brand-bg')).toHaveText('🧱');
+      await check(page.locator('.gtb-brand .game-icon')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
       await page.locator('#backBtn').click();
       await check(page.locator('.gm-overlay')).toBeVisible();
       await page.locator('.gm-overlay [data-act="cancel"]').click();
@@ -1115,7 +1115,7 @@ async function observePlayerSocket(page) {
 async function absentOverlay(page, label) {
   await check(page.locator('#hostAbsentOverlay')).toBeVisible();
   await check(page.locator('#hostAbsentTitle')).toHaveText('No game in progress');
-  await check(page.locator('#hostAbsentOverlay .icon')).toHaveText('🧱');
+  await check(page.locator('#hostAbsentOverlay .icon img')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
   await check(page.locator('#hostAbsentOverlay')).toHaveAttribute('role', 'dialog');
   await check(page.locator('#hostAbsentOverlay')).toHaveAttribute('aria-modal', 'true');
   await check(page.locator('.overlay-practice-link')).toHaveText('Practice solo');
@@ -1357,13 +1357,13 @@ async function presenceLifecycle(browser, name, server, issues, kind) {
     await host.goto(`${server.base}/stackingroyale/host`);
     await check(host.locator('#network')).toBeHidden();
     await phone.goto(`${server.base}/stackingroyale/join`);
-    await check(phone.locator('.join-brand')).toHaveText('🧱 Stacking Royale');
+    await check(phone.locator('.join-brand')).toHaveText('Stacking Royale');
     await check(phone.locator('#joinBtn')).toBeEnabled();
     await phone.locator('#nameInput').fill('WWWWWWWWWWWWWWWWWWWW');
     await phone.locator('#joinBtn').click();
     await phone.waitForURL('**/stackingroyale/play');
     await check(phone.locator('#hostAbsentOverlay')).toBeHidden();
-    await check(phone.locator('#waiting .pulse')).toHaveText('🧱');
+    await check(phone.locator('#waiting .pulse img')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
     const playerId = await phone.evaluate(() => SRUI.storage.get('playerId'));
     const player = server.game.players.get(playerId);
     bot = connect(`${server.base}/stackingroyale`, { transports: ['websocket'], forceNew: true, reconnection: false });
@@ -1747,7 +1747,7 @@ async function multiplayer(browser, name, server, issues, count) {
       await phone.waitForURL('**/stackingroyale/play');
       await check(phone.locator('#waitTitle')).toHaveText("You're in!");
       for (const joinedPhone of phones) await playerLobby(joinedPhone, index + 1);
-      await check(phone.locator('.lobby-wait .pulse')).toHaveText('🧱');
+      await check(phone.locator('.lobby-wait .pulse img')).toHaveAttribute('src', '/shared/icons/stackingroyale.webp');
       await check(phone.locator('#attribution')).toBeVisible();
       await centeredFooter(phone, '#playerFooter', 'play');
       await phoneLayout(phone);
@@ -2386,6 +2386,13 @@ async function mobileLockTouch(browser, name, server, issues) {
   }
 }
 
+/** These checks are about the plain page, which is what shows wherever WebGL isn't available (the 3D one: test-3d-browser.js). */
+function plainPages(browser) {
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async options => { const context = await open(options); await context.addInitScript(() => { delete window.WebGLRenderingContext; }); return context; };
+  return browser;
+}
+
 async function main() {
   const scenarioFilter = process.env.SR_BROWSER_SCENARIOS ? new RegExp(process.env.SR_BROWSER_SCENARIOS) : null;
   const engineFilter = process.env.SR_BROWSER_ENGINES ? process.env.SR_BROWSER_ENGINES.split(',').map(name => name.trim()) : null;
@@ -2394,7 +2401,7 @@ async function main() {
     if (engineFilter && !engineFilter.includes(name)) continue;
     let browser;
     try {
-      browser = await engine.launch({ headless: true });
+      browser = plainPages(await engine.launch({ headless: true }));
       for (const [scenario, run] of [
         ...['join', 'player', 'practice'].map(role => [`mobile-lock-${role}`, (server, issues) => mobileLockEarly(browser, name, server, issues, role)]),
         ['mobile-lock-touch', (server, issues) => mobileLockTouch(browser, name, server, issues)],

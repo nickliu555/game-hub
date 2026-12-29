@@ -46,7 +46,7 @@
   }());
 
   const FALLBACK_COLORS = ['#FF4D4D', '#3DA5FF', '#3DDC84', '#FFD23F', '#B266FF', '#FF8A3D', '#2EE6D6', '#FF6FB5'];
-  const ITEM_ICONS = { bat: '🏏', bomb: '💣', rock: '🪨' };
+  const ITEM_ICONS = { bat: '🏏', spear: '🔱', rock: '🪨' };
   const CHARGE_START_MS = 220;
   const CHARGE_FULL_MS = 1000;
 

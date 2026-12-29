@@ -103,6 +103,7 @@ body.team-blue .hud-name { color: var(--blue-soft); }
 .hud-clock.urgent { color: #ffb0b0; }
 .hud-clock.sudden { color: var(--accent); }
 
+.emote-bar[hidden] { display: none; }
 .emote-bar {
   flex: 0 0 auto;
   display: flex;

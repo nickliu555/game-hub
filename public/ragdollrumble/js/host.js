@@ -18,7 +18,7 @@
 
   const STAGE_NAMES = {};
   NM.STAGE_IDS.forEach(function (id) { STAGE_NAMES[id] = NM.STAGES[id].name; });
-  const ITEM_ICONS = { bat: '🏏', bomb: '💣', rock: '🪨' };
+  const ITEM_ICONS = { bat: '🏏', spear: '🔱', rock: '🪨' };
 
   // ---------------- Element refs ----------------
   const views = {
@@ -45,7 +45,6 @@
   const roundsVal = document.getElementById('roundsVal');
   const durRange = document.getElementById('durRange');
   const durVal = document.getElementById('durVal');
-  const itemSeg = document.getElementById('itemSeg');
   const stageSeg = document.getElementById('stageSeg');
   const diffSeg = document.getElementById('diffSeg');
   const slotList = document.getElementById('slotList');
@@ -93,6 +92,13 @@
   function toast(message) {
     if (typeof window.showToast === 'function') window.showToast(message);
   }
+
+  // ---------------- 3D view ----------------
+  // The match is drawn in 3D; a screen without WebGL quietly gets the 2D art.
+  let view3d = null;
+  try {
+    if (window.RagdollRumbleRender3D) view3d = new window.RagdollRumbleRender3D.View3D(document.getElementById('arena3d'));
+  } catch (e) { console.warn('3D is not available here, drawing in 2D instead.', e); }
 
   // ---------------- Wake Lock ----------------
   let wakeLock = null;
@@ -195,7 +201,7 @@
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     return noiseBuf;
   }
-  /** Filtered noise burst — the backbone of every whack, thud and boom. */
+  /** Filtered noise burst — the backbone of every whack and thud. */
   function noise(dur, f0, f1, gain, type) {
     const c = getAudioCtx(); if (!c) return;
     const t = c.currentTime;
@@ -261,7 +267,8 @@
     sweep(1400, 260, 0.55, 'triangle', 0.08, b + 0.06);
   }
   function playPickup() { const c = getAudioCtx(); if (!c) return; const b = c.currentTime; [784, 988, 1319].forEach(function (f, i) { blip(f, 0.11, 'square', 0.1, b + i * 0.055); }); }
-  function playExplosion() { noise(0.7, 1400, 50, 0.5); sweep(150, 35, 0.4, 'sine', 0.32); }
+  // The spear's point landing: a bright steel ring on top of the thud.
+  function playSpearTip() { blip(2350, 0.16, 'triangle', 0.1); blip(3520, 0.1, 'sine', 0.06); noise(0.06, 5200, 2200, 0.16, 'highpass'); }
   function playCrack() { noise(0.12, 3000, 800, 0.14, 'highpass'); }
   function playCrumble() { noise(0.45, 900, 80, 0.3); }
   function playGustWarn() { noise(1.2, 300, 1600, 0.12, 'bandpass'); }
@@ -334,7 +341,7 @@
   }
 
   // ---------------- Lobby ----------------
-  let lobby = { players: [], total: 0, capacity: 6, minPlayers: 2, roundLengthSec: 90, roundsToWin: 3, items: true, stageSet: 'mixed', botDifficulty: 'normal', canStart: false };
+  let lobby = { players: [], total: 0, capacity: 4, minPlayers: 2, roundLengthSec: 90, roundsToWin: 3, stageSet: 'mixed', botDifficulty: 'normal', canStart: false };
   let lastHumanTotal = -1;
   let dragActive = false;
   let pendingLobby = null;
@@ -362,7 +369,6 @@
     playerCapEl.textContent = l.capacity;
     roundsRange.value = l.roundsToWin; roundsVal.textContent = l.roundsToWin;
     durRange.value = l.roundLengthSec; durVal.textContent = fmtDur(l.roundLengthSec);
-    setSeg(itemSeg, 'items', l.items ? '1' : '0');
     setSeg(stageSeg, 'stage', l.stageSet);
     setSeg(diffSeg, 'diff', l.botDifficulty);
 
@@ -387,6 +393,7 @@
     startBtn.disabled = !l.canStart;
     if (addBotBtn) addBotBtn.disabled = l.total >= l.capacity;
     configHint.textContent = l.canStart ? '' : ('Need at least ' + l.minPlayers + ' fighters (add a CPU to fill in).');
+    if (window.Stage3D) window.Stage3D.lobby('ragdollrumble', l);
   }
 
   function setSeg(seg, attr, value) {
@@ -519,11 +526,6 @@
     if (durTimer) clearTimeout(durTimer);
     durTimer = setTimeout(function () { socket.emit('host:setRoundLength', { roundLengthSec: Number(durRange.value) }); }, 120);
   });
-  itemSeg && itemSeg.addEventListener('click', function (e) {
-    const b = e.target.closest('.seg-btn'); if (!b) return;
-    setSeg(itemSeg, 'items', b.dataset.items);
-    socket.emit('host:setItems', { on: b.dataset.items === '1' });
-  });
   stageSeg && stageSeg.addEventListener('click', function (e) {
     const b = e.target.closest('.seg-btn'); if (!b) return;
     setSeg(stageSeg, 'stage', b.dataset.stage);
@@ -547,7 +549,7 @@
   let world = null, renderer = null, rafId = null, lastFrame = 0, acc = 0;
   let matchState = 'idle'; // idle | countdown | play | roundover | ended
   let roster = [];
-  let roundLengthSec = 90, roundsToWin = 3, items = true, stageSet = 'mixed', botDifficulty = 'normal';
+  let roundLengthSec = 90, roundsToWin = 3, stageSet = 'mixed', botDifficulty = 'normal';
   let round = 1;
   let stageOrder = [];
   let stageId = 'rooftop';
@@ -691,7 +693,6 @@
     roster = rost || [];
     roundLengthSec = (cfg && cfg.roundLengthSec) || 90;
     roundsToWin = (cfg && cfg.roundsToWin) || 3;
-    items = cfg && cfg.items !== undefined ? !!cfg.items : true;
     stageSet = (cfg && cfg.stageSet) || 'mixed';
     botDifficulty = (cfg && cfg.botDifficulty) || 'normal';
     gamePoints = {};
@@ -715,10 +716,10 @@
     round = r;
     const seed = (Math.random() * 2147483647) | 0;
     stageId = stageForRound(round);
-    world = new NM.World({ items: items, stage: stageId });
+    world = new NM.World({ stage: stageId });
     world.reset(seed, roster);
     world.frozen = true;
-    if (!renderer) renderer = new window.RagdollRumbleRender.Renderer(canvas, world);
+    if (!renderer) { renderer = new window.RagdollRumbleRender.Renderer(canvas, world); renderer.view3d = view3d; }
     else { renderer.setWorld(world); renderer.clearFx(); }
     bots = roster.filter(function (x) { return x.isBot; })
       .map(function (x) { return new window.RagdollRumbleBot.Bot(x.id, botDifficulty); });
@@ -833,8 +834,8 @@
           if (ev.kind === 'throw') break;   // the 'throw' event plays the fling
           if (ev.kind === 'slam') { playSlam(); break; }
           if (ev.spike) { playSpike(); break; }
-          playHit(ev.kb || 0); if (ev.kind === 'lava') playSizzle(); break;
-        case 'swing': if (ev.kind === 'smash' || ev.kind === 'bat') playWhoosh(); else playSwish(); break;
+          playHit(ev.kb || 0); if (ev.tip) playSpearTip(); if (ev.kind === 'lava') playSizzle(); break;
+        case 'swing': if (ev.kind === 'smash' || NM.MELEE[ev.kind]) playWhoosh(); else playSwish(); break;
         case 'throwStart': playWhoosh(); break;
         case 'ko':
           playKO();
@@ -844,7 +845,6 @@
         case 'spikeBounce': playSlam(); break;
         case 'throw': case 'toss': playThrow(); break;
         case 'pickup': playPickup(); break;
-        case 'explode': playExplosion(); break;
         case 'crack': playCrack(); break;
         case 'crumble': playCrumble(); break;
         case 'gustWarn': playGustWarn(); break;
@@ -1094,7 +1094,6 @@
       renderLobby(res.lobby);
       roundsToWin = res.lobby.roundsToWin;
       roundLengthSec = res.lobby.roundLengthSec;
-      items = res.lobby.items;
       stageSet = res.lobby.stageSet;
       botDifficulty = res.lobby.botDifficulty;
       if (res.phase === 'LOBBY') {

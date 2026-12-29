@@ -46,7 +46,7 @@
     ov.hidden = true;
     ov.innerHTML =
       '<div class="host-absent-card">' +
-        '<div class="icon">🥊</div>' +
+        '<div class="icon"><img class="game-icon" src="/shared/icons/ragdollrumble.webp" alt="" /></div>' +
         '<div class="title">' + title + '</div>' +
         '<div class="sub"><span class="pulse-dot"></span>' + sub + '</div>' +
       '</div>';
@@ -63,7 +63,7 @@
     const roundOv = ensureOverlay('roundLockedOverlay', 'Game in progress',
       'You can\'t hop in mid-game. This page will unlock as soon as the host starts a new game.');
     const fullOv = ensureOverlay('gameFullOverlay', 'Game is full',
-      'All six fighters are taken right now. This page will unlock if a spot opens up.');
+      'All four fighters are taken right now. This page will unlock if a spot opens up.');
     hostOv.hidden = hostPresent;
     roundOv.hidden = !(hostPresent && roundLocked);
     fullOv.hidden = !(hostPresent && !roundLocked && gameFull);

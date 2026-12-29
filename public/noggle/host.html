@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/noggle/css/base.css" />
   <link rel="stylesheet" href="/noggle/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
+  <link rel="stylesheet" href="/noggle/css/scene3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +24,7 @@
 <body class="host">
   <div class="host-container">
     <div class="game-topbar">
-      <span class="gtb-brand"><span class="brand-bg">🔠</span> Noggle</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/noggle.webp" alt="" /> Noggle</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -51,7 +54,7 @@
 
         <div class="lobby-right">
           <div class="lobby-header">
-            <div class="brand"><span class="brand-bg">🔠</span> Noggle</div>
+            <div class="brand"><img class="game-icon" src="/shared/icons/noggle.webp" alt="" /> Noggle</div>
             <div class="player-count"><span id="playerCount">0</span> players</div>
           </div>
           <div class="player-grid" id="playerGrid">
@@ -115,7 +118,7 @@
 
     <!-- ============ FINAL ============ -->
     <section class="view final" id="view-final">
-      <h1>🏆 Results 🏆</h1>
+      <h1>Results</h1>
       <div class="podium" id="podium"></div>
       <div class="final-lower">
         <div class="leaderboard-full" id="leaderboardFull">
@@ -160,13 +163,19 @@
   <audio id="sfx-applause" src="/noggle/assets/sounds/applause.mp3" preload="auto"></audio>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/noggle/js/scene3d.js"></script>
   <script src="/noggle/js/host.js"></script>
 
   <!-- Help modal -->
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2><span class="brand-bg">🔠</span> Noggle</h2>
+      <h2><img class="game-icon" src="/shared/icons/noggle.webp" alt="" /> Noggle</h2>
       <p>Everyone gets the <strong>same shaken letter grid</strong>. Race the clock to find as many words as you can — the player with the highest score wins.</p>
       <ol>
         <li>Players scan the QR code to join from their phone</li>

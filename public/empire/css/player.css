@@ -92,7 +92,7 @@ body.pink-theme::before {
     margin-top: 8px;
     margin-bottom: 0;
     align-self: stretch;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: space-around;
     gap: 4px;
@@ -105,14 +105,8 @@ body.pink-theme::before {
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
     box-sizing: border-box;
     z-index: 5;
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.2s ease;
 }
-.empire-reaction-bar.is-visible {
-    visibility: visible;
-    opacity: 1;
-}
+.empire-reaction-bar.is-visible { display: flex; }
 .empire-reaction-bar .reaction-btn {
     appearance: none;
     -webkit-appearance: none;

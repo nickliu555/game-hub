@@ -14,7 +14,7 @@ const http = require('http');
 const express = require('express');
 const { io: Client } = require('socket.io-client');
 const mountHearts = require('../server/hearts');
-const { Game, PHASES } = require('../server/hearts/game');
+const { Game, PHASES, SHOW_MS } = require('../server/hearts/game');
 
 const app = express();
 const server = http.createServer(app);
@@ -53,7 +53,7 @@ const publicCards = [];
 function watchPublic(sock) {
   ['state:lobby', 'state:deal', 'state:pass', 'state:exchange', 'state:table',
    'state:trickEnd', 'state:handEnd', 'state:final'].forEach((ev) => {
-    sock.on(ev, (p) => { publicCards.push({ ev, payload: JSON.parse(JSON.stringify(p || {})) }); });
+    sock.on(ev, (p) => { publicCards.push({ ev, at: Date.now(), payload: JSON.parse(JSON.stringify(p || {})) }); });
   });
 }
 const CARD_RE = /^(2|3|4|5|6|7|8|9|10|J|Q|K|A)[CDHS]$/;
@@ -534,6 +534,28 @@ async function rematchSuite() {
       && JSON.stringify(lt.cards) === JSON.stringify(truth.cards);
   }), 'every later trick carries exactly the previous trick, as it was resolved');
   check(deal2.lastTrick === undefined, 'a new deal does not carry the old hand\'s last trick');
+
+  // ═══════════ Big moments hold the turn ═══════════
+  section('Big moments');
+
+  // The first snapshot showing each landmark card, and when play was next possible.
+  const waits = [];
+  publicCards.forEach((r, i) => {
+    if (r.ev !== 'state:table' || !r.payload.trick.length) return;
+    const p = r.payload;
+    const prev = publicCards[i - 1].payload;
+    const card = p.trick[p.trick.length - 1].card;
+    const isNew = !prev.trick || prev.trick.length !== p.trick.length;
+    const broke = p.heartsBroken && prev.heartsBroken === false && card.slice(-1) === 'H';
+    const need = !isNew ? 0 : broke ? SHOW_MS.hearts : card === 'QS' ? SHOW_MS.queen : card === 'JD' ? SHOW_MS.jack : 0;
+    if (!need) return;
+    const next = publicCards.slice(i).find((q) => q.ev !== 'state:table' || q.payload.turnPlayerId);
+    if (next && next.ev === 'state:table') waits.push({ card, need, took: next.at - r.at });
+  });
+  check(waits.length > 0 && waits.every((w) => w.took >= w.need - 60),
+    'nobody gets the turn until a big moment has played out (' + waits.length + ' seen)');
+  check(publicCards.filter((r) => r.ev === 'state:trickEnd').every((r) => typeof r.payload.showMs === 'number'),
+    'a finished trick says how long its last card needs');
 
   // ═══════════ Secrecy ═══════════
   section('Secrecy');

@@ -186,18 +186,25 @@
         document.querySelectorAll('.empire-reaction-bar').forEach(fn);
     }
 
+    let reactionBarWanted = false;
+    function applyReactionBar() {
+        const bar = document.getElementById('globalReactionBar');
+        if (!bar) return;
+        const on = reactionBarWanted && !reactionsMutedByHost;
+        bar.classList.toggle('is-visible', on);
+        document.body.classList.toggle('has-reaction-bar', on);
+    }
+
     function updateReactionButtonState() {
         const now = Date.now();
         const onCooldown = now < reactionUntilMs;
-        const disabled = onCooldown || reactionsMutedByHost;
+        // Muted by the host: take the bar away rather than leave it there greyed out.
+        applyReactionBar();
         eachReactionBar(function (bar) {
-            bar.querySelectorAll('.reaction-btn').forEach(function (b) { b.disabled = disabled; });
+            bar.querySelectorAll('.reaction-btn').forEach(function (b) { b.disabled = onCooldown; });
             const cd = bar.querySelector('.empire-reaction-cooldown');
             if (!cd) return;
-            if (reactionsMutedByHost) {
-                cd.hidden = false;
-                cd.textContent = 'Reactions paused by host';
-            } else if (onCooldown) {
+            if (onCooldown) {
                 cd.hidden = false;
                 cd.textContent = Math.ceil((reactionUntilMs - now) / 1000) + 's';
             } else {
@@ -272,10 +279,8 @@
     };
 
     Empire.setReactionBarVisible = function (visible) {
-        const bar = document.getElementById('globalReactionBar');
-        if (!bar) return;
-        bar.classList.toggle('is-visible', !!visible);
-        document.body.classList.toggle('has-reaction-bar', !!visible);
+        reactionBarWanted = !!visible;
+        applyReactionBar();
     };
 
     // Attribution credit visibility. Shown only during the "submission"

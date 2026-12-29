@@ -2,7 +2,9 @@
   'use strict';
 
   // Nockey host renderer — draws the whole rink fitted to the canvas
-  // (no camera follow: everyone watches the same TV).
+  // (no camera follow: everyone watches the same TV). The rink, skaters and puck
+  // are normally 3D models on a canvas underneath (render3d.js), with aim lines,
+  // rings and names drawn here on top; without WebGL this draws all of it.
 
   var COLORS = {
     ice: '#EEF6FC',
@@ -40,6 +42,7 @@
     this.flashTeam = null;
     this.trail = [];
     this.particles = [];
+    this.view3d = window.Kit3D ? window.Kit3D.mount(canvas, window.Nockey3D) : null;
     this.resize();
   }
 
@@ -127,15 +130,24 @@
     this._fit();
 
     ctx.clearRect(0, 0, this.cw, this.ch);
-    ctx.fillStyle = COLORS.out;
-    ctx.fillRect(0, 0, this.cw, this.ch);
+    var v = this.view3d;
+    var in3d = this._in3d = !!v && !v.lost;
+    if (v) v.show(in3d);
+    if (in3d) {
+      v.draw(this, { x0: -this.ox / this.scale, x1: (this.cw - this.ox) / this.scale, y0: -this.oy / this.scale, y1: (this.ch - this.oy) / this.scale }, alpha, dt);
+    } else {
+      ctx.fillStyle = COLORS.out;
+      ctx.fillRect(0, 0, this.cw, this.ch);
+    }
 
     ctx.save();
     ctx.translate(this.ox, this.oy);
     ctx.scale(this.scale, this.scale);
 
-    this._drawPitch(ctx, S);
-    this._drawGoals(ctx, S);
+    if (!in3d) {
+      this._drawPitch(ctx, S);
+      this._drawGoals(ctx, S);
+    }
 
     var ball = this.world.ball;
     var bx = lerp(ball.px, ball.x, alpha);
@@ -147,7 +159,7 @@
       this._drawPlayer(ctx, players[i], alpha);
     }
     this._drawAimLines(ctx, players, bx, by, ball.r, alpha);
-    this._drawBall(ctx, bx, by);
+    if (!in3d) this._drawBall(ctx, bx, by);
 
     if (this.particles.length) {
       this._updateParticles(dt);
@@ -183,7 +195,7 @@
     ctx.closePath();
   };
 
-  Renderer.prototype._drawPitch = function (ctx, S) {
+  Renderer.prototype._drawPitch = function (ctx, S, iceOnly) {
     var w = S.halfW * 2;
     var h = S.halfH * 2;
 
@@ -269,7 +281,7 @@
 
     ctx.restore();
 
-    this._drawBoards(ctx, S);
+    if (!iceOnly) this._drawBoards(ctx, S);
   };
 
   // A face-off circle with its spot at the centre, optionally with the four
@@ -521,18 +533,20 @@
 
     ctx.globalAlpha = p.connected ? 1 : 0.45;
 
-    ctx.beginPath();
-    ctx.arc(x, y + 3, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(20,52,82,0.22)';
-    ctx.fill();
+    if (!this._in3d) {
+      ctx.beginPath();
+      ctx.arc(x, y + 3, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20,52,82,0.22)';
+      ctx.fill();
 
-    ctx.beginPath();
-    ctx.arc(x, y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = p.inKick ? '#FFFFFF' : edge;
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = p.inKick ? '#FFFFFF' : edge;
+      ctx.stroke();
+    }
 
     if (p.kickFlash > 0) {
       ctx.beginPath();
@@ -590,7 +604,7 @@
     if (p.emote && p.emote.until > Date.now()) {
       ctx.font = '22px Inter, system-ui, sans-serif';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(p.emote.e, x, y - p.r - 6);
+      ctx.fillText(p.emote.e, x, y - p.r - (this._in3d ? 14 : 6));
     }
 
     ctx.globalAlpha = 1;

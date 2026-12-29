@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/chompman/css/base.css" />
   <link rel="stylesheet" href="/chompman/css/player.css" />
 </head>
@@ -19,7 +20,7 @@
 
     <!-- Lobby waiting -->
     <div class="view-wait" id="view-lobby">
-      <div class="pulse">👻</div>
+      <div class="pulse"><img class="game-icon" src="/shared/icons/chompman.webp" alt="" /></div>
       <div class="wait-title" id="lobbyName">You're in!</div>
       <div class="wait-sub">Waiting for the host to start the game…</div>
     </div>
@@ -132,7 +133,7 @@
   <!-- Host absent overlay -->
   <div class="host-absent-overlay" id="hostAbsentOverlay" hidden>
     <div class="host-absent-card">
-      <div class="icon">👻</div>
+      <div class="icon"><img class="game-icon" src="/shared/icons/chompman.webp" alt="" /></div>
       <div class="title">No game in progress</div>
       <div class="sub">
         <span class="pulse-dot"></span>

@@ -2,9 +2,10 @@
 // Headless end-to-end smoke test for Chomp-Man: lobby, start gating,
 // CPU bots, input-relay gating, round-meta rebroadcast, elimination, reconnect,
 // downtime-only reactions.
-// Not a unit test — a socket-flow probe against a running server on :3000.
+// Not a unit test — a socket-flow probe against a running server on :3000
+// (set CHOMPMAN_URL to point it somewhere else).
 const { io } = require('socket.io-client');
-const URL = 'http://localhost:3000/chompman';
+const URL = process.env.CHOMPMAN_URL || 'http://localhost:3000/chompman';
 
 function mk(opts) { return io(URL, Object.assign({ transports: ['websocket'], forceNew: true }, opts)); }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

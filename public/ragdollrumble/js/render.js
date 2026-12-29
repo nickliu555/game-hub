@@ -1,5 +1,9 @@
 /* Ragdoll Rumble — canvas renderer.
  *
+ * Owns the camera, effects, name tags and overlays. The scene itself is normally
+ * drawn in 3D underneath (render3d.js); on a screen without WebGL this file
+ * draws all of it in 2D.
+ *
  * Draws a RagdollRumble.World: a stage-themed backdrop, the stage itself, its
  * hazards, items, the ragdoll fighters and their effects, plus off-screen
  * markers for anyone flying past the camera. A smoothed camera zooms to frame
@@ -18,7 +22,6 @@
   // every frame is what drags the frame rate down on laptops and TVs.
   var MAX_PIXELS = 1920 * 1080 * 1.1;
   var QUALITY_MIN = 0.6;
-  var BOMB_FUSE = 1.3;               // matches the engine's fuse, for the burning-fuse art
 
   var THEMES = {
     rooftop: { sky: ['#1b1838', '#3d2b5e'], far: '#2a2348', mid: '#231d3d', solid: '#4a4466', top: '#7d76a3', plat: '#9a8a64', platTop: '#c7b78a', windows: '#ffd36b' },
@@ -173,6 +176,7 @@
         if (kb >= 20) { this.hitStop = Math.max(this.hitStop, this.reduced ? 0 : (kb >= 32 ? HITSTOP_HUGE : HITSTOP_BIG)); this.addShake(Math.min(0.9, kb * 0.02)); }
         else if (!this.reduced) this.hitStop = Math.max(this.hitStop, 0.03 + Math.min(0.04, kb * 0.003));
         if (kb >= 26) this._label(ev.x, ev.y - 1, BIG_WORDS[(Math.random() * BIG_WORDS.length) | 0], '#ffe14f', true);
+        if (ev.tip) { this._burst(ev.x, ev.y, 10, '#dff1ff', 10, 0.3, 0.1, 0); this._ring(ev.x, ev.y, 0.1, 1.3, '#dff1ff', 0.22, 0.1); }
         if (ev.kind === 'spike') this._burst(ev.x, ev.y, 10, '#ff4d4d', 6, 0.4, 0.1, 10);
         if (ev.kind === 'lava') this._burst(ev.x, ev.y, 18, '#ff6a1a', 8, 0.6, 0.16, -4);
         break;
@@ -189,14 +193,6 @@
         this._label(ev.x, ev.y, 'KO!', col, true);
         break;
       }
-      case 'explode':
-        this._ring(ev.x, ev.y, 0.3, ev.r, '#ffb23f', 0.4, 0.4);
-        this._ring(ev.x, ev.y, 0.2, ev.r * 0.7, '#ffffff', 0.25, 0.25);
-        this._burst(ev.x, ev.y, 34, '#ff7a18', 12, 0.7, 0.24, 6);
-        this._burst(ev.x, ev.y, 16, '#444444', 5, 1.1, 0.4, -3);
-        this.addShake(0.9);
-        this.hitStop = Math.max(this.hitStop, this.reduced ? 0 : HITSTOP_BIG);
-        break;
       case 'grab': this._ring(ev.x, ev.y, 0.2, 1.2, '#ffffff', 0.25, 0.1); break;
       case 'throwStart': {
         var tp = this.world.playerById(ev.id);
@@ -285,14 +281,29 @@
     this.view = { x0: cam.x - cam.w / 2, x1: cam.x + cam.w / 2, y0: cam.y - (H / scale) / 2, y1: cam.y + (H / scale) / 2, scale: scale };
     var theme = THEMES[this.world.stageId] || THEMES.rooftop;
 
+    // The 3D view draws the scene on its own canvas underneath; effects, tags and
+    // overlays are the same either way. Without WebGL the 2D art below fills in.
+    var in3d = this._in3d = !!this.view3d && this.view3d.supports(this.world.stageId);
+    if (this.view3d) this.view3d.canvas.hidden = !in3d;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this._drawSky(ctx, W, H, theme, this.world.stageId);
+    if (in3d) {
+      this.view3d.draw(this, sx, sy);
+      if (this._skyId) { this._skyId = null; this.canvas.style.background = 'none'; }
+      ctx.clearRect(0, 0, W, H);
+    } else this._drawSky(ctx, W, H, theme, this.world.stageId);
     ctx.setTransform(scale, 0, 0, scale, W / 2 - (cam.x + sx) * scale, H / 2 - (cam.y + sy) * scale);
-    this._drawBackdrop(ctx, theme);
-    this._drawStage(ctx, theme);
-    this._drawHazards(ctx, theme);
-    this._drawItems(ctx);
-    this._drawFighters(ctx);
+    if (in3d) {
+      if (this.world.wind) this._drawWindStreaks(ctx, this.view);
+      if (this.world.roller && this.world.roller.state === 'warn') this._drawHazards(ctx);
+      this._drawFighterCues(ctx);
+    }
+    else {
+      this._drawBackdrop(ctx, theme);
+      this._drawStage(ctx, theme);
+      this._drawHazards(ctx, theme);
+      this._drawItems(ctx);
+      this._drawFighters(ctx);
+    }
     this._drawFx(ctx);
     this._drawBlast(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -676,57 +687,36 @@
   }
 
   /**
-   * A cartoon bomb: glossy black ball, metal cap, rope fuse. `lit` (0..1) is
-   * how much fuse is left — it visibly burns down, sparking at the tip.
+   * A spear along the y axis, front hand at y = 0: leaf-shaped steel point at
+   * y = -SPEAR_LEN, wooden shaft, and a red tassel under the head.
    */
-  function drawBomb(ctx, R, lit, t) {
-    var danger = lit !== null && lit < 0.45;
-    if (danger && Math.floor(t * 14) % 2 === 0) {
-      ctx.fillStyle = 'rgba(255,59,48,0.45)';
-      ctx.beginPath(); ctx.arc(0, 0, R * 1.55, 0, Math.PI * 2); ctx.fill();
-    }
-    var g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05);
-    g.addColorStop(0, '#6b6f78'); g.addColorStop(0.45, '#2a2c33'); g.addColorStop(1, '#0d0d10');
-    ctx.fillStyle = g; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.055;
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // Shine.
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath(); ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.2, R * 0.11, -0.7, 0, Math.PI * 2); ctx.fill();
-    // Cap (tilted to the upper right).
-    ctx.save();
-    ctx.rotate(0.55);
-    ctx.fillStyle = '#9aa1ab'; ctx.lineWidth = 0.045;
-    rr(ctx, -R * 0.3, -R - 0.08, R * 0.6, 0.13, 0.03); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-R * 0.22, -R - 0.06, R * 0.4, 0.025);
-    // Fuse: a curling rope from the cap; burns down when lit.
-    var full = [{ x: 0, y: -R - 0.08 }, { x: 0.05, y: -R - 0.2 }, { x: 0.17, y: -R - 0.24 }, { x: 0.22, y: -R - 0.34 }];
-    var keep = lit === null ? 1 : Math.max(0.05, lit);
-    var pts = [full[0]];
-    var segs = full.length - 1, upto = keep * segs;
-    for (var i = 1; i <= segs; i++) {
-      if (i <= upto) pts.push(full[i]);
-      else { var f = upto - (i - 1); if (f > 0) pts.push({ x: full[i - 1].x + (full[i].x - full[i - 1].x) * f, y: full[i - 1].y + (full[i].y - full[i - 1].y) * f }); break; }
-    }
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.075;
-    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.stroke();
-    ctx.strokeStyle = '#d8b47a'; ctx.lineWidth = 0.04;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(90,60,20,0.6)'; ctx.lineWidth = 0.04; ctx.setLineDash([0.025, 0.03]);
-    ctx.stroke(); ctx.setLineDash([]);
-    if (lit !== null) {
-      // Spark: a flickering star at the burning tip.
-      var tip = pts[pts.length - 1], fl = 0.75 + 0.35 * Math.sin(t * 47) * Math.sin(t * 31);
-      ctx.translate(tip.x, tip.y);
-      ctx.rotate(t * 9);
-      ctx.fillStyle = '#ff8a1e';
-      starPath(ctx, 8, 0.15 * fl, 0.05); ctx.fill();
-      ctx.fillStyle = '#ffe14f';
-      starPath(ctx, 8, 0.1 * fl, 0.035); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(0, 0, 0.03, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
+  function drawSpear(ctx) {
+    var tip = -NM.SPEAR_LEN, neck = tip + 0.5, butt = NM.SPEAR_BUTT;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.05;
+    var g = ctx.createLinearGradient(-0.05, 0, 0.05, 0);
+    g.addColorStop(0, '#8a5a28'); g.addColorStop(0.45, '#d9a05c'); g.addColorStop(1, '#8a5a28');
+    ctx.fillStyle = g;
+    rr(ctx, -0.045, neck - 0.05, 0.09, butt - neck + 0.05, 0.04); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b2b33';
+    ctx.fillRect(-0.045, -0.12, 0.09, 0.24);
+    ctx.fillRect(-0.045, 0.32, 0.09, 0.2);
+    // Tassel.
+    ctx.fillStyle = '#e23b3b';
+    ctx.beginPath();
+    ctx.moveTo(-0.06, neck); ctx.lineTo(-0.15, neck + 0.27); ctx.lineTo(-0.05, neck + 0.2);
+    ctx.lineTo(0, neck + 0.32); ctx.lineTo(0.05, neck + 0.2); ctx.lineTo(0.15, neck + 0.27); ctx.lineTo(0.06, neck);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Steel point.
+    var s = ctx.createLinearGradient(-0.15, 0, 0.15, 0);
+    s.addColorStop(0, '#f4f8ff'); s.addColorStop(0.5, '#c3ccd8'); s.addColorStop(0.51, '#8b96a5'); s.addColorStop(1, '#aab4c2');
+    ctx.fillStyle = s;
+    ctx.beginPath();
+    ctx.moveTo(0, tip);
+    ctx.quadraticCurveTo(0.17, tip + 0.25, 0.14, tip + 0.36);
+    ctx.lineTo(0.055, neck + 0.02); ctx.lineTo(-0.055, neck + 0.02); ctx.lineTo(-0.14, tip + 0.36);
+    ctx.quadraticCurveTo(-0.17, tip + 0.25, 0, tip);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   function starPath(ctx, n, ro, ri) {
     ctx.beginPath();
@@ -772,7 +762,7 @@
     ctx.restore();
   }
 
-  Renderer.prototype._itemShape = function (ctx, type, x, y, ang, t, fuse) {
+  Renderer.prototype._itemShape = function (ctx, type, x, y, ang) {
     var R = NM.ITEM_R;
     ctx.save();
     ctx.translate(x, y);
@@ -782,8 +772,11 @@
       ctx.rotate(1.15);
       ctx.scale(0.78, 0.78);
       drawBat(ctx);
-    } else if (type === 'bomb') {
-      drawBomb(ctx, R, fuse === undefined ? null : Math.max(0, fuse / BOMB_FUSE), t);
+    } else if (type === 'spear') {
+      ctx.rotate(1.15);
+      ctx.scale(0.62, 0.62);
+      ctx.translate(0, (NM.SPEAR_LEN - NM.SPEAR_BUTT) / 2);
+      drawSpear(ctx);
     } else if (type === 'glove') {
       drawGlove(ctx, 0, 0, -0.75, 1, '#ffffff', false);
     } else if (type === 'rock') {
@@ -800,6 +793,14 @@
     ctx.scale(1, Math.max(0.12, b.len) * NM.BAT_LEN / 1.1);
     ctx.translate(0, -0.55);
     drawBat(ctx);
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawSpear = function (ctx, s) {
+    ctx.save();
+    ctx.translate(s.gx, s.gy);
+    ctx.rotate(Math.atan2(s.dx, -s.dy));
+    drawSpear(ctx);
     ctx.restore();
   };
 
@@ -829,7 +830,7 @@
         }
         ctx.restore();
       }
-      this._itemShape(ctx, it.type, p.x, p.y + bob, it.body.getAngle(), t, it.state === 'thrown' && it.type === 'bomb' ? it.fuse : undefined);
+      this._itemShape(ctx, it.type, p.x, p.y + bob, it.body.getAngle());
     }
   };
 
@@ -864,6 +865,33 @@
     }
   };
 
+  /** The effects _drawFighters paints around a fighter, for when its body is drawn in 3D. */
+  Renderer.prototype._drawFighterCues = function (ctx) {
+    var ps = this.world.players, grabbable = this.world.grabbableIds();
+    this.chargeFull = this.chargeFull || {};
+    this._drawTrails(ctx);
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (!p.alive || !p.parts) continue;
+      if (p.charge >= 0) {
+        var k = Math.min(1, p.charge / NM.CHARGE_FULL), tip = chargeTip(p), r = 0.35 + 0.5 * k + 0.08 * Math.sin(this.t * (14 + 22 * k));
+        this._chargeFx(p, k);
+        var g = ctx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, r);
+        g.addColorStop(0, k >= 1 ? 'rgba(255,255,255,0.9)' : 'rgba(255,205,79,0.75)'); g.addColorStop(1, 'rgba(255,170,61,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, r, 0, Math.PI * 2); ctx.fill();
+      } else this.chargeFull[p.id] = false;
+      // Only the near half of the star ring: the far half is behind the head.
+      if (grabbable[p.id]) this._dizzy(ctx, p, true);
+      if (p.grabbedBy) this._grabbedMark(ctx, p.parts.head.getPosition());
+    }
+  };
+  Renderer.prototype._grabbedMark = function (ctx, h) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 0.5px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('!!', h.x + 0.6, h.y - 0.5);
+  };
+
   /**
    * "Open to a grab" cue: gold stars circling the head (the eyes also turn
    * to spirals, in _face). Drawn in two passes so the stars orbit behind the
@@ -891,7 +919,7 @@
   };
 
   /**
-   * Motion smears: a fading streak behind a punching fist and a swept ribbon
+   * Motion smears: a fading streak behind a punching fist or spear tip and a swept ribbon
    * behind a swinging bat, so fast strikes read as one motion.
    */
   Renderer.prototype._drawTrails = function (ctx) {
@@ -903,7 +931,10 @@
       var a = p.alive && p.parts && p.attack && p.anim ? p.anim : null;
       if (a && a.bat && a.active) {
         var r = NM.BAT_LEN * a.bat.len;
-        tr.push({ t: now, bat: true, gx: a.bat.gx, gy: a.bat.gy, x: a.bat.gx + a.bat.dx * r, y: a.bat.gy + a.bat.dy * r });
+        var end = this._in3d ? this.view3d.batTip(a.bat) : { x: a.bat.gx + a.bat.dx * r, y: a.bat.gy + a.bat.dy * r };
+        tr.push({ t: now, bat: true, gx: a.bat.gx, gy: a.bat.gy, x: end.x, y: end.y });
+      } else if (a && a.spear && a.active) {
+        tr.push({ t: now, x: a.spear.gx + a.spear.dx * NM.SPEAR_LEN, y: a.spear.gy + a.spear.dy * NM.SPEAR_LEN });
       } else if (a && a.fist && a.ext > 0.05 && p.attack.t >= p.attack.spec.t0 && p.attack.t <= p.attack.spec.t1 + 0.05) {
         tr.push({ t: now, x: a.fist.x, y: a.fist.y });
       }
@@ -1295,6 +1326,7 @@
     ctx.restore();
 
     if (p.bat) this._drawBat(ctx, p.bat);
+    if (p.spear) this._drawSpear(ctx, p.spear);
     arm(uaF, faF, wood, gear, 1);
     if (!p.gloveT) hand(faF, wood);
 
@@ -1304,12 +1336,8 @@
         drawGlove(ctx, fa[2] + dx / l * 0.2, fa[3] + dy / l * 0.2, Math.atan2(dy, dx), 0.95, team, dx < 0);
       });
     }
-    if (p.item && p.item.type !== 'bat') this._itemShape(ctx, p.item.type, faF[2], faF[3] + 0.1, 0, this.t);
-    if (p.grabbedBy) {
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.font = 'bold 0.5px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('!!', hc.x + 0.6, hc.y - 0.5);
-    }
+    if (p.item && !NM.MELEE[p.item.type]) this._itemShape(ctx, p.item.type, faF[2], faF[3] + 0.1, 0);
+    if (p.grabbedBy) this._grabbedMark(ctx, hc);
   };
 
   /**

@@ -354,6 +354,7 @@
       else if (blue === 0) configHint.textContent = 'Team Blue needs at least one player.';
       else configHint.textContent = '';
     }
+    if (window.Stage3D) window.Stage3D.lobby('shootball', l);
   }
 
   // ---- Smooth pointer-drag for lobby chips ---------------------------------

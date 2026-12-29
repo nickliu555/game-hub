@@ -39,6 +39,19 @@ Reuse these patterns verbatim:
   one-line pitch, and the numbered how-to-play steps, matching the format of the existing
   entries.
 
+- **Every game is 3D**, lobby included, and falls back to its plain 2D page without WebGL:
+  - The lobby comes from `public/shared/3d/stage3d.js`. Keep the standard `.lobby-grid` markup
+    (QR panel, then players panel, each player row with `data-pid`), start `renderLobby()` with
+    `Stage3D.lobby(id, state)` (before any early return for an empty list), and also call it on
+    connect so a mid-game refresh has its players. `npm run test:3d` checks every game's lobby.
+  - Turn-based games: copy `public/camo/js/scene3d.js` + `css/scene3d.css`. The scene draws the
+    world and `host.js` only tells it what's on screen (`scene('vote', payload)`).
+  - Real-time games draw with `public/shared/3d/kit3d.js` (copy `public/nong/js/render3d.js`), add
+    a lobby world in `worlds3d.js`, and expose `figure()` so the lobby shows the **same**
+    characters as the match.
+  - Logos are 3D icons, never emojis: add a model in `models3d.js` and run
+    `npm run assets:icons <id>`.
+
 ---
 
 ## ✅ Roster is locked once the game starts — never punish an inactive player
@@ -255,7 +268,7 @@ The iris loading cover shows **where you are going, never where you are leaving*
 source page passes the destination's theme into `Iris.transitionTo`, which stashes it in
 `sessionStorage` so the destination's preload script can paint it before first paint.
 
-- **Hub → game** is driven by the game's `emoji` and `color` in `games.js`. A new game
+- **Hub → game** is driven by the game's `icon` and `color` in `games.js`. A new game
   **must** add both, or it inherits the default grey cover.
 - **Game → hub** must always pass `window.Iris.HUB`:
   ```js
@@ -265,7 +278,7 @@ source page passes the destination's theme into `Iris.transitionTo`, which stash
   ```
   **Never hand-copy the theme literal, and never pass your own game's theme here** — that
   is the bug this rule exists to prevent: leaving the game looks exactly like entering it,
-  because the cover comes up in the game's own colour and emoji. Keep the
+  because the cover comes up in the game's own colour and icon. Keep the
   `else window.location.href = …` fallback so navigation still works if `iris.js` fails to
   load.
 - **Every page that can navigate away needs all three includes** in `<head>` — not just

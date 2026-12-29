@@ -1,0 +1,20 @@
+/* The 3D stage (see /shared/3d/stage3d.css): the blocks replace the tiles and bars. */
+.tv-ans { color: #fff; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4); }
+.tv-count { color: #fff; font-size: clamp(22px, 2.7vw, 54px); font-weight: 900; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
+.tv-say { color: #fff; font-size: clamp(22px, 2.9vw, 58px); font-weight: 900; white-space: nowrap; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(0, 0, 0, 0.6); }
+body.s3-game .question-view .answer-grid { display: none; }
+body.s3-game .question-view .category-chip { margin: 2px 0 4px; padding: 0; border: 0; background: none; box-shadow: none; color: #6c6678; font-size: clamp(12px, 1.05vw, 20px); font-weight: 700; }
+body.s3-game .question-view .category-chip * { color: inherit; }
+body.s3-game .question-view .category-chip[hidden] { display: none; }
+body.s3-game .final-view .full-lb:not(.visible) { opacity: 0; }
+body.s3-game .final-view .full-lb.visible { transition: opacity 0.5s; }
+body.s3-game .reveal-view:has(.reveal-grid.solo) > .question-prompt { width: 95.2%; }
+body.s3-game .reveal-view:has(.reveal-grid.solo) .reveal-actions { left: 50%; }
+/* Next sits under the scores, clear of whoever didn't answer. */
+body.s3-game #view-reveal .reveal-actions { left: auto; right: 2.4%; bottom: 3.2%; transform: none; width: 25vw; min-width: 200px; } body.s3-game #view-reveal .reveal-actions button { width: 100%; }
+/* The right answer's sign */
+.tv-right { padding: 5px 20px 7px; border: 3px solid #fff; border-radius: 16px; background: #1f9d4d; color: #fff; font-size: clamp(16px, 1.75vw, 36px); font-weight: 900; white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+/* Reading the question: the whole card comes closer, so the words stay inside it. */
+body.s3-game .question-view { transition: transform 0.85s cubic-bezier(.2, .9, .25, 1), opacity 0.6s ease; }
+body.host.host-prompt-only.s3-game #view-question .question-prompt { transform: none; }
+body.host.host-prompt-only.s3-game #view-question .question-view { transform: translateY(9vh) scale(1.1); }

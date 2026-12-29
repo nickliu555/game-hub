@@ -1,0 +1,32 @@
+/* The 3D arena (see /shared/3d/stage3d.css): solid boards replace the drawn ones, which stay in
+   place unseen so the page still knows them. */
+.sr-plate b { font-weight: 900; } .sr-plate small { margin-top: 0.1em; color: #fff; font-size: max(0.55em, 11px); }
+body.s3 { --gtb-panel-bg: #2b1760; }
+body.s3 .game-topbar { background: linear-gradient(180deg, #2b1760, #21104d); }
+body.s3-game :is(#view-match, #view-final):not([hidden]) { position: absolute; inset: 0; z-index: 1; box-sizing: border-box; width: auto; max-width: none; height: auto; margin: 0; padding: 0; background: none; }
+body.s3-game .featured-boards { opacity: 0; pointer-events: none; }
+body.s3-game .battle-layout { position: absolute; left: 2.4%; right: 2.4%; top: calc(3.2% + 88px); bottom: 3.2%; }
+body.s3-game .match-heading { position: absolute; left: 2.4%; top: 3.2%; box-sizing: border-box; width: 66%; margin: 0; padding: 10px 20px 14px; border-radius: 20px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 40, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .match-heading :is(h1, .match-clock) { margin: 0; color: #262230; font-size: clamp(20px, 2vw, 40px); font-weight: 900; } body.s3-game .match-heading .eyebrow { color: #7c3aed; letter-spacing: 0; text-transform: none; font-size: clamp(12px, 0.95vw, 18px); font-weight: 700; }
+body.s3-game .match-heading .icon-btn { border: 0; background: #ece9f1; color: #262230; }
+body.s3-game .battle-sidebar { position: fixed; right: 2.4%; box-sizing: border-box; width: 25vw; min-width: 200px; max-height: calc(100vh - 110px); padding: 12px 18px 16px; border: 0; border-radius: 22px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 40, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .battle-sidebar { position: absolute; right: 0; top: -88px; max-height: calc(100% + 88px); }
+body.s3-game .battle-sidebar :is(.roster-head, .watch-row) { border-color: #ece9f1; } body.s3-game .roster-head { padding: 0 0 8px; } body.s3-game .roster-head h2 { color: #262230; font-size: clamp(16px, 1.45vw, 28px); } body.s3-game .roster-head > span { color: #8b8499; }
+body.s3-game .battle-roster { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body.s3-game .watch-row { min-height: 0; padding: 7px 4px; font-size: clamp(13px, 1.1vw, 21px); } body.s3-game .watch-row.featured { border-left: 0; background: none; } body.s3-game .watch-row.out { background: none; opacity: 0.5; }
+body.s3-game .watch-row .pname { color: #262230 !important; font-size: inherit; font-weight: 700; } body.s3-game .watch-row .watch-details { flex: none; color: #262230; font-size: inherit; font-weight: 800; }
+body.s3-game .battle-feed { max-height: 118px; color: #6c6678; font-size: clamp(12px, 0.92vw, 17px); } body.s3-game .battle-feed p { border: 0; margin: 2px 0; padding: 2px 0; } body.s3-game .battle-feed .pname { color: #262230 !important; }
+body.s3-game .featured-stage { overflow: hidden; }
+body.s3-game .match-overlay { background: none; text-shadow: 0 5px 0 rgba(0, 0, 0, 0.4), 0 12px 34px rgba(0, 0, 0, 0.7); } body.s3-game .match-overlay span { font-size: clamp(20px, 2.2vw, 42px); font-weight: 800; } body.s3-game .match-overlay strong { color: #ffe066; font-size: clamp(80px, 12vw, 230px); font-weight: 900; line-height: 1; }
+/* Final */
+body.s3-game #view-final:not([hidden]) { align-self: stretch; display: grid; grid-template-columns: 66% minmax(200px, 25vw); grid-template-rows: auto fit-content(100%) auto; align-content: start; justify-content: space-between; padding: 1.8% 2.4%; }
+body.s3-game .final-header { position: absolute; left: 2.4%; top: 3%; width: 66%; gap: 2px; padding: 0; color: #fff; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.6); }
+body.s3-game .final-header > svg { display: none; } body.s3-game .final-header .eyebrow { color: #ffe066; letter-spacing: 0; text-transform: none; font-size: clamp(14px, 1.3vw, 25px); font-weight: 800; }
+body.s3-game .final-header h1 { max-height: none; color: #fff; font-size: clamp(28px, 3.5vw, 70px); font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; overflow-wrap: anywhere; } body.s3-game .final-header .muted { color: #fff; font-size: clamp(13px, 1.2vw, 23px); font-weight: 700; }
+body.s3-game :is(.final-columns, .final-roster) { grid-column: 2; background: #fff; color: #262230; padding: 0 18px; } body.s3-game .final-columns { grid-row: 1; border-radius: 22px 22px 0 0; padding: 14px 18px 8px; border-bottom: 1px solid #ece9f1; color: #8b8499; }
+body.s3-game .final-roster { grid-row: 2; align-self: start; max-height: calc(100vh - 230px); min-height: 0; overflow-y: auto; box-sizing: border-box; border-radius: 0 0 22px 22px; padding-bottom: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game :is(.final-columns, .final-row) { grid-template-columns: minmax(0, 1fr) 3em 4.6em; gap: 8px; font-size: clamp(12px, 1vw, 19px); } body.s3-game .final-row { min-height: 0; padding: 7px 0; border-color: #ece9f1; font-size: clamp(13px, 1.08vw, 21px); } body.s3-game .final-row > :first-child { gap: 8px; min-width: 0; } body.s3-game .final-row .place { color: #8b8499; font-weight: 800; flex-basis: 2.2em; } body.s3-game .final-row .pname { color: #262230 !important; font-weight: 700; }
+body.s3-game #view-final .final-actions { position: static; grid-column: 2; grid-row: 3; width: auto; flex-wrap: nowrap; padding: 14px 0 6px; } body.s3-game #view-final .final-actions button { padding: 12px 10px 14px; border-radius: 16px; white-space: nowrap; }
+body.s3-game #view-final .final-actions .secondary { background: rgba(16, 10, 34, 0.86); box-shadow: none; color: #fff; }
+/* Lobby */
+body.s3-lobby .cpu-config > span { color: #262230; } body.s3-lobby .cpu-badge svg { width: 16px; height: 16px; }

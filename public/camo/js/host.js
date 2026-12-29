@@ -28,6 +28,8 @@
   };
   var showTimer = null;
   var pendingView = null;
+  /** The 3D jungle behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('camo', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name, ['lobby', 'reveal', 'final']);
     if (name !== 'final') {
@@ -181,6 +183,7 @@
       return '<div class="' + cls + '" data-pid="' + escapeHtml(p.id) + '" title="Click to remove">' + escapeHtml(p.name) + '</div>';
     }).join('');
     startBtn.disabled = players.length < MIN_PLAYERS;
+    if (window.Stage3D) window.Stage3D.lobby('camo', s);
   }
   playerList.addEventListener('click', function (e) {
     var chip = e.target.closest('.player-chip');
@@ -217,6 +220,7 @@
   function renderIntro(p) {
     syncClock(p);
     show('intro');
+    scene('intro', p);
     var el = document.getElementById('introCountdown');
     var endsAt = (p && p.endsAt) || (serverNow() + 4000);
     function tick() {
@@ -234,6 +238,7 @@
   function renderRole(r) {
     if (!r) return;
     show('role');
+    scene('role', r);
     stopIntroTimer();
     document.getElementById('roleRound').textContent = r.round || 1;
     document.getElementById('roleTarget').textContent = r.target || 5;
@@ -248,6 +253,7 @@
   }
   socket.on('host:roleAckCount', function (p) {
     if (!p) return;
+    scene('ready', p);
     document.getElementById('roleAcked').textContent = p.acked || 0;
     document.getElementById('roleTotal').textContent = p.total || 0;
   });
@@ -258,6 +264,7 @@
   function renderClues(c) {
     if (!c) return;
     show('clues');
+    scene('clues', c);
     document.getElementById('cluesRound').textContent = c.round || 1;
     document.getElementById('cluesTopic').textContent = (c.grid && c.grid.topic) || '';
     document.getElementById('cluesSpeaker').innerHTML = c.currentName
@@ -284,6 +291,7 @@
   function renderVote(v) {
     if (!v) return;
     show('vote');
+    scene('vote', v);
     document.getElementById('voteRound').textContent = v.round || 1;
     renderGrid(document.getElementById('voteGrid'), v.grid, {});
     renderOrder(document.getElementById('voteOrder'), v.order);
@@ -294,6 +302,7 @@
   }
   socket.on('host:voteCount', function (p) {
     if (!p) return;
+    scene('ready', p);
     document.getElementById('voteCount').textContent = p.voted || 0;
     document.getElementById('voteTotal').textContent = p.total || 0;
     if (typeof p.voted === 'number' && p.voted > lastVoted) playVoteTick();
@@ -307,6 +316,7 @@
   function renderGuess(g) {
     if (!g) return;
     show('guess');
+    scene('guess', g);
     document.getElementById('guessRound').textContent = g.round || 1;
     document.getElementById('guessName').textContent = g.chameleonName || 'The Chameleon';
     document.getElementById('guessTieChip').hidden = !g.caughtOnTie;
@@ -366,6 +376,7 @@
     if (!r) return;
     syncClock(r);
     show('reveal');
+    scene('reveal', r);
     document.getElementById('revealRound').textContent = r.round || 1;
     document.getElementById('revealTarget').textContent = r.target || 5;
 
@@ -451,15 +462,16 @@
   }
   function renderFinal(f) {
     show('final');
+    scene('final', f);
     stopRevealTimer();
     var title = document.getElementById('finalTitle');
     var intro = document.getElementById('resultsIntro');
     if (f && f.winnerName) {
-      title.innerHTML = '🏆 <span class="pname">' + escapeHtml(f.winnerName) + '</span> wins!';
+      title.innerHTML = '<span class="pname">' + escapeHtml(f.winnerName) + '</span> wins!';
       title.classList.add('with-name');
       intro.textContent = 'First to ' + (f.target || 5) + ' points.';
     } else {
-      title.textContent = '🦎 It\'s a tie!';
+      title.textContent = 'It\'s a tie!';
       title.classList.remove('with-name');
       intro.textContent = 'Nobody could be separated at the top.';
     }
@@ -487,6 +499,7 @@
       if (typeof res.minPlayers === 'number') MIN_PLAYERS = res.minPlayers;
       if (typeof res.maxPlayers === 'number') { MAX_PLAYERS = res.maxPlayers; playerMax.textContent = MAX_PLAYERS; }
       if (typeof res.target === 'number' && targetSelect) targetSelect.value = String(res.target);
+      if (window.Stage3D) window.Stage3D.lobby('camo', { players: res.players || [] });
       if (res.phase === 'LOBBY') { show('lobby'); renderLobby({ players: res.players }); }
       if (window.Iris && typeof window.Iris.ready === 'function') window.Iris.ready();
     });

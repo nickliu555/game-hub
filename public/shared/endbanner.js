@@ -1,19 +1,17 @@
-/* Round-end banner for the arcade host screens (Snek, Chomp-Man).
+/* Round-end banner for Chomp-Man's host screen.
  *
  * Turns a plain `.reason-overlay > .reason-text` into a short sequence:
  * the banner slams in on a ribbon (with a shine sweep and a shockwave ring),
  * the board shakes once on impact (the banner itself stays still), the board
  * dims behind it, plus a flourish per ending:
- *   win  — ribbon in the winner's colour, a spotlight + 👑 + confetti on them
+ *   win  — ribbon in the winner's colour, a spotlight + confetti on them
  *   time — the board drains of colour and the clock flashes (lighter shake)
  *   down — strongest shake + a red flash at the edges
  *   over — solo game over: a medium shake
  * Respects prefers-reduced-motion (no slam / shake / confetti).
  *
  *   EndBanner.show({ overlay, board, clock, text, kind, color, spot, sound })
- *     spot: { x, y, rot?, lift?, size? } in px relative to the overlay (win only);
- *       rot (deg) turns the crown to the winner's heading, lift (CSS length)
- *       moves it along its own "up", size (px) is its font size.
+ *     spot: { x, y } in px relative to the overlay (win only)
  *   EndBanner.reset(overlay, board, clock)
  */
 (function (global) {
@@ -35,17 +33,15 @@
     const ribbon = document.createElement('div'); ribbon.className = 'eb-ribbon';
     const ring = document.createElement('div'); ring.className = 'eb-ring';
     const shine = document.createElement('div'); shine.className = 'eb-shine';
-    const crown = document.createElement('div'); crown.className = 'eb-crown'; crown.textContent = '👑';
     const burst = document.createElement('div'); burst.className = 'eb-burst';
     overlay.insertBefore(vignette, overlay.firstChild);
     overlay.appendChild(ring);
     ribbon.appendChild(text);
     ribbon.appendChild(shine);
     overlay.appendChild(ribbon);
-    overlay.appendChild(crown);
     overlay.appendChild(burst);
     overlay.classList.add('eb');
-    overlay._eb = { text: text, vignette: vignette, ribbon: ribbon, ring: ring, crown: crown, burst: burst, timers: [] };
+    overlay._eb = { text: text, vignette: vignette, ribbon: ribbon, ring: ring, burst: burst, timers: [] };
     return overlay._eb;
   }
 
@@ -92,14 +88,9 @@
       overlay.style.setProperty('--eb-x', o.spot.x + 'px');
       overlay.style.setProperty('--eb-y', o.spot.y + 'px');
       overlay.classList.add('eb-spot');
-      e.crown.style.left = o.spot.x + 'px';
-      e.crown.style.top = o.spot.y + 'px';
-      e.crown.style.setProperty('--eb-rot', (o.spot.rot || 0) + 'deg');
-      if (o.spot.lift != null) e.crown.style.setProperty('--eb-lift', o.spot.lift); else e.crown.style.removeProperty('--eb-lift');
-      e.crown.style.fontSize = o.spot.size ? o.spot.size + 'px' : '';
     }
     overlay.hidden = false;
-    [e.vignette, e.ribbon, e.text, e.ring, e.crown].forEach(restart);
+    [e.vignette, e.ribbon, e.text, e.ring].forEach(restart);
     e.ribbon.querySelector('.eb-shine') && restart(e.ribbon.querySelector('.eb-shine'));
     if (kind === 'time') {
       if (o.board) o.board.classList.add('eb-freeze');

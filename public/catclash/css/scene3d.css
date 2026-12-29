@@ -1,0 +1,33 @@
+/* The 3D desk (see /shared/3d/stage3d.css): note cards and paper piles replace the lists. */
+.cc-word { color: #2a2030; }
+body.s3-game .intro-view .intro-letter { display: none; }
+body.s3-game .intro-view .intro-round { color: #fff; font-size: clamp(28px, 3.7vw, 72px); font-weight: 900; letter-spacing: -0.02em; text-transform: none; }
+body.s3-game .intro-view .intro-countdown { position: absolute; right: 12%; top: 27%; font-size: clamp(60px, 9vw, 170px); }
+body.s3-game .round-view { position: absolute; inset: 0; display: block; width: auto; max-width: none; height: auto; margin: 0; padding: 0; }
+body.s3-game .round-view .cat-board, body.s3-game .round-head .letter-tile { display: none; }
+body.s3-game :is(.round-head, .round-foot) { position: absolute; top: 3.2%; box-sizing: border-box; display: flex; align-items: center; margin: 0; padding: 12px 24px 16px; border-radius: 22px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(60, 20, 10, 0.1), 0 18px 44px rgba(90, 40, 20, 0.3); height: clamp(84px, 8.2vw, 156px); }
+body.s3-game .round-head { left: 2.4%; width: 66%; gap: 22px; justify-content: flex-start; }
+body.s3-game .round-head .round-meta { flex: 1; min-width: 0; text-align: left; }
+body.s3-game .round-head .round-label { color: #6c6678; font-size: clamp(12px, 1.05vw, 20px); font-weight: 700; letter-spacing: 0; text-transform: none; }
+body.s3-game .round-head .round-title { margin: 0; color: #262230; font-size: clamp(20px, 2.5vw, 50px); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
+body.s3-game .round-head .round-title span { color: #d8431c; }
+body.s3-game .round-head .timer-ring { order: -1; width: clamp(60px, 5.6vw, 108px); height: clamp(60px, 5.6vw, 108px); background: conic-gradient(var(--s3-accent) calc(var(--pct) * 1%), #ece6e2 0); }
+body.s3-game .round-head .timer-ring::before { background: #fff; } body.s3-game .round-head .timer-ring span { color: #262230; font-size: clamp(17px, 1.65vw, 32px); font-weight: 900; }
+body.s3-game .round-head .timer-ring.urgent { background: conic-gradient(#e0304c calc(var(--pct) * 1%), #ece6e2 0); } body.s3-game .round-head .timer-ring.urgent span { color: #e0304c; }
+body.s3-game .round-foot { right: 2.4%; width: 27%; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+body.s3-game .round-foot .done-pill { padding: 0; background: none; color: #262230; font-size: clamp(17px, 1.7vw, 33px); font-weight: 900; white-space: nowrap; }
+body.s3-game .round-foot .btn-ghost { padding: 9px 14px; border: 0; border-radius: 12px; background: #f1ebe7; color: #262230; font-size: clamp(12px, 1vw, 19px); font-weight: 800; }
+body.s3-game .reviewing-view { padding-top: 5vh; text-shadow: 0 3px 14px rgba(90, 30, 10, 0.6); }
+body.s3-game #view-reviewing .spinner-lg { display: none; }
+body.s3-game .reviewing-view h2 { margin: 0 0 4px; color: #fff; font-size: clamp(34px, 5vw, 96px); font-weight: 900; } body.s3-game .reviewing-view p { color: #fff; font-size: clamp(16px, 1.6vw, 30px); font-weight: 700; }
+/* Scores after a round */
+body.s3-game .reveal-view .reveal-head { position: absolute; left: 2.4%; top: 3.2%; width: 66%; display: block; margin: 0; text-align: center; color: #fff; text-shadow: 0 3px 14px rgba(90, 30, 10, 0.7); }
+body.s3-game .reveal-head .letter-tile { display: none; }
+body.s3-game .reveal-head .reveal-title { margin: 0; color: #fff; font-size: clamp(28px, 3.7vw, 72px); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; } body.s3-game .reveal-head .reveal-sub { margin: 2px 0 0; color: #fff; font-size: clamp(14px, 1.35vw, 26px); font-weight: 700; }
+body.s3-game .reveal-view .score-panel { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 200px; max-width: none; height: auto; max-height: calc(93.6% - 84px); margin: 0; padding: 16px 20px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(60, 20, 10, 0.1), 0 18px 44px rgba(90, 40, 20, 0.34); }
+body.s3-game .score-panel h3 { flex: none; margin: 0 0 6px; color: #262230; font-size: clamp(16px, 1.45vw, 28px); font-weight: 800; letter-spacing: 0; text-align: left; text-transform: none; }
+body.s3-game .score-panel .score-list { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+body.s3-game .score-panel .sb-row { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) auto auto; align-items: center; gap: 9px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid #f0eae6; border-radius: 0; background: none; color: #262230; font-size: clamp(13px, 1.1vw, 21px); }
+body.s3-game .sb-row .rank { color: #8b8499; font-size: inherit; font-weight: 800; } body.s3-game .sb-row .name { min-width: 0; font-weight: 700; white-space: normal; overflow: visible; overflow-wrap: anywhere; } body.s3-game .sb-row .score { min-width: 1.5em; font-size: inherit; font-weight: 900; text-align: right; }
+body.s3-game .sb-row .gain { font-size: 0.86em; }
+body.s3-game #view-reveal .reveal-actions { position: absolute; left: auto; right: 2.4%; bottom: 3.2%; transform: none; width: 25vw; min-width: 200px; } body.s3-game #view-reveal .reveal-actions button { width: 100%; }

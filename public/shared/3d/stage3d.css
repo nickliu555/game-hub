@@ -1,0 +1,191 @@
+/* The 3D stage and the lobby laid over it. Everything is scoped under body.s3, so
+   without WebGL the page keeps its own 2D styles. */
+.s3-layer { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; font-family: Inter, system-ui, sans-serif; }
+.s3-layer[hidden] { display: none; }
+.s3-over { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s3-labels { position: absolute; inset: 0; z-index: 1; }
+.s3-labels > * { position: absolute; left: 0; top: 0; }
+.s3-home { position: relative; }
+.s3-stage { display: contents; }
+body.s3 .s3-stage { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.s3-logo { display: none; }
+
+/* ---- Names ---- */
+.s3-tag { display: flex; align-items: center; gap: 6px; width: max-content; max-width: 10vw; padding: 3px 10px 3px 7px; border-radius: 12px; background: rgba(16, 14, 22, 0.78); color: #fff; font-size: clamp(11px, 0.95vw, 18px); font-weight: 700; line-height: 1.12; transition: opacity 0.25s; }
+.s3-tag i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.s3-tag span { min-width: 0; overflow-wrap: anywhere; }
+.s3-tag.one { gap: 4px; padding: 3px 7px 3px 6px; font-size: clamp(10px, 0.84vw, 16px); }
+.s3-tag.one i { width: 7px; height: 7px; }
+.s3-tag.one span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s3-tag.away { color: rgba(255, 255, 255, 0.55); }
+.s3-tag.away span::after { content: ' · away'; font-weight: 600; }
+.s3-lobby .s3-tag[data-for] { pointer-events: auto; cursor: pointer; }
+.s3-lobby .s3-tag[data-for]:hover { background: #d8324a; }
+.s3-pop { font-size: clamp(22px, 2.3vw, 44px); font-weight: 900; white-space: nowrap; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 14px rgba(0, 0, 0, 0.4); }
+
+/* ---- Lobby layout ---- */
+body.s3-lobby .s3-home { overflow: hidden; }
+body.s3-lobby #view-lobby, body.s3-lobby #viewHostSubmission { position: absolute; inset: 0; grid-area: auto; width: auto; height: auto; max-width: none; margin: 0; padding: 0; animation: none; pointer-events: none; z-index: 1; }
+body.s3-lobby .s3-layer { z-index: 0; }
+/* Where the lobby itself is the home, the world sits inside it, behind the panels. */
+body.s3-lobby #view-lobby.s3-home { position: relative; inset: auto; }
+body.s3-lobby .s3-grid:not(.s3-home), body.s3-lobby #view-lobby.s3-grid { display: grid; grid-template-columns: minmax(0, 27vw) minmax(0, 1fr) minmax(0, 27vw); grid-template-rows: minmax(0, 1fr); gap: 18px; align-items: start; align-content: stretch; }
+body.s3-lobby .s3-grid:not(.s3-home) { position: absolute; inset: 3.2% 2.4% 3.2%; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; z-index: 1; }
+body.s3-lobby #view-lobby.s3-grid { padding: 1.7% 2.4%; }
+body.s3-lobby :is(.s3-qr, .s3-side) { pointer-events: auto; position: relative; z-index: 1; min-width: 0; min-height: 0; margin: 0; }
+body.s3-lobby .s3-logo { display: block; position: relative; z-index: 1; min-width: 0; text-align: center; color: #fff; }
+.s3-logo h1, .s3-win h1 { margin: 0; font-size: clamp(30px, 4.8vw, 100px); font-weight: 900; letter-spacing: -0.03em; line-height: 1; text-wrap: balance; color: #fff; text-shadow: 0 1px 0 #ddd5e2, 0 2px 0 #cbc1d2, 0 3px 0 #b8adc0, 0 4px 0 #a499ad, 0 5px 0 #8f849a, 0 12px 22px rgba(0, 0, 0, 0.45); }
+.s3-logo span { display: inline-block; margin-top: 14px; padding: 5px 14px; border-radius: 12px; background: rgba(16, 14, 22, 0.72); font-size: clamp(13px, 1.1vw, 21px); font-weight: 700; }
+
+/* ---- Cards ---- */
+.s3-card, body.s3-lobby :is(.qr-panel, .qr-card, .panel-qr, .s3-side) {
+  box-sizing: border-box; border: 0; border-radius: 24px; background: #fff; color: #262230; backdrop-filter: none;
+  box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36);
+}
+body.s3-lobby :is(.qr-panel, .qr-card, .panel-qr) { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; height: min(56vh, 33vw); min-height: 0; padding: 18px; gap: 0; text-align: center; overflow: hidden; }
+body.s3-lobby .lobby-left.s3-qr { display: block; padding: 0; background: none; }
+body.s3-lobby .s3-qr :is(h2, .qr-title) { margin: 0; color: #262230; font-size: clamp(17px, 1.55vw, 30px); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+body.s3-lobby .s3-qr :is(p, .qr-sub) { margin: 3px 0 8px; color: #6c6678; font-size: clamp(12px, 0.95vw, 18px); line-height: 1.3; }
+body.s3-lobby .s3-qr :is(#qrSlot, #qrCode, .qr-slot, .qr-box) { flex: 1 1 0; display: grid; place-items: center; width: 100%; max-width: none; height: auto; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; aspect-ratio: auto; overflow: hidden; }
+body.s3-lobby .s3-qr :is(#qrSlot, #qrCode, .qr-slot, .qr-box) :is(svg, img, canvas) { width: 100% !important; height: 100% !important; max-width: none; max-height: none; min-height: 0; object-fit: contain; padding: 0; border-radius: 0; box-shadow: none; }
+body.s3-lobby .s3-qr > #qrImg { flex: 1 1 0; width: 100%; height: auto; min-height: 0; max-width: none; max-height: none; margin: 0; padding: 0; object-fit: contain; border-radius: 0; box-shadow: none; }
+body.s3-lobby .s3-qr :is(.join-url, .qr-url) { flex: none; margin: 8px 0 0; padding: 0; border: 0; background: none; color: #262230; font-family: inherit; font-size: clamp(13px, 1.1vw, 21px); font-weight: 700; letter-spacing: 0; line-height: 1.2; overflow-wrap: anywhere; text-decoration: none; }
+
+/* ---- Players and settings: the page's own controls in one shared look ---- */
+body.s3-lobby .s3-side { display: flex; flex-direction: column; gap: 12px; width: 100%; height: auto; min-height: min(56vh, 33vw); max-height: 100%; padding: 18px 20px 20px; overflow-y: auto; font-family: inherit; }
+body.s3-many.s3-lobby .s3-side { align-self: stretch; }
+body.s3-lobby .s3-side > * { flex: none; margin: 0; }
+body.s3-lobby .s3-side :is(.header, .seats-head, .lobby-header, .ph-header) { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0; border: 0; }
+body.s3-lobby .s3-side :is(.header, .seats-head, .lobby-header, .ph-header) > :first-child { font-size: 0; margin: 0; }
+body.s3-lobby .s3-side :is(.header, .seats-head, .lobby-header, .ph-header) > :first-child > * { display: none; }
+body.s3-lobby .s3-side :is(.header, .seats-head, .lobby-header, .ph-header) > :first-child::before { content: 'Game settings'; font-size: clamp(17px, 1.55vw, 30px); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: #262230; -webkit-text-fill-color: #262230; }
+body.s3-roster.s3-lobby .s3-side :is(.header, .seats-head, .lobby-header, .ph-header) > :first-child::before { content: 'Players'; }
+body.s3-lobby .s3-side :is(.count, .player-count, .ph-count) { padding: 3px 11px; border: 0; border-radius: 10px; background: #ece9f1; color: #4b4558; font-size: clamp(12px, 1vw, 18px); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+body.s3-lobby .s3-side :is(.count, .player-count, .ph-count) span { color: inherit; font: inherit; background: none; padding: 0; }
+body.s3-lobby:not(.s3-roster) .s3-side :is(.player-list, .player-grid, .cap-note) { display: none; }
+body.s3-lobby .s3-side :is(.seats-hint, .cap-note, .players-hint, .players-head, .config-note, .config-hint, .mode-desc, .pitch-note, .ct-sub, .category-label, .subtitle) { margin: 0; padding: 0; color: #6c6678; font-size: clamp(12px, 0.88vw, 16px); font-weight: 500; line-height: 1.35; letter-spacing: 0; text-transform: none; text-align: left; opacity: 1; }
+body.s3-lobby .s3-side .config-hint:empty { display: none; }
+body.s3-lobby .s3-side .players-head { font-size: 0; }
+/* Players first, then settings, then the buttons. */
+body.s3-lobby .s3-side > :is(.lobby-config, .config-block, .cpu-config) { order: 2; }
+body.s3-lobby .s3-side > :is(.lobby-actions, .lobby-foot, .start-row) { order: 3; }
+body.s3-lobby .lobby-attribution { display: none; }
+
+body.s3-lobby .s3-side :is(.lobby-config, .config-block, .cpu-config) { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.s3-lobby .s3-side :is(.config-row, .config-toggle-row, .cpu-config, .ai-bot-toggle-row) { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 5px 12px; width: 100%; margin: 0; padding: 0; border: 0; background: none; }
+body.s3-lobby .s3-side :is(.config-row, .config-toggle-row)[hidden] { display: none; }
+body.s3-lobby .s3-side :is(label, .ct-title, .ai-bot-toggle-label .title, #cpuDifficultyLabel) { width: auto; min-width: 0; margin: 0; color: #4b4558; font-size: clamp(12px, 0.98vw, 18px); font-weight: 700; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+body.s3-lobby .s3-side :is(.ct-text, .ai-bot-toggle-label) { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; text-align: left; }
+body.s3-lobby .s3-side select { flex: 1 1 110px; max-width: 58%; min-width: 0; margin: 0; padding: 8px 10px; border: 2px solid #e2deea; border-radius: 11px; background-color: #f7f5fa; color: #262230; font: 700 clamp(12px, 0.95vw, 17px) Inter, system-ui, sans-serif; }
+body.s3-lobby .s3-side input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--s3-accent); }
+body.s3-lobby .s3-side input[type="range"] { flex: 1 1 80px; min-width: 0; accent-color: var(--s3-accent); }
+body.s3-lobby .s3-side .dur-wrap { flex: 1 1 130px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+body.s3-lobby .s3-side .dur-val { min-width: 2.6em; padding: 0; background: none; color: #262230; font-size: clamp(13px, 1.02vw, 19px); font-weight: 800; text-align: right; }
+body.s3-lobby .s3-side :is(.seg, .mode-toggle, .size-toggle) { display: flex; flex: 1 1 auto; gap: 3px; max-width: 100%; min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: 12px; background: #ece9f1; box-shadow: none; }
+body.s3-lobby .s3-side :is(.seg, .mode-toggle, .size-toggle) button { flex: 1 1 auto; min-width: 0; min-height: 0; margin: 0; padding: 7px 8px; border: 0; border-radius: 9px; background: none; box-shadow: none; color: #5a5468; font-size: clamp(12px, 0.92vw, 17px); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+body.s3-lobby .s3-side :is(.seg, .mode-toggle, .size-toggle) button:is(.on, .active, [aria-pressed="true"]) { background: #fff; color: #262230; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18); }
+
+/* Player rows */
+body.s3-lobby .s3-side .players-panel:not(.s3-side) { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.s3-lobby .s3-side :is(.seat-list, .slot-list, .team-slots, .player-list, .player-grid) { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 5px; min-height: 0; max-height: none; margin: 0; padding: 0; overflow: visible; background: none; border: 0; }
+body.s3-lobby .s3-side :is(.player-list, .player-grid) { flex: 1 1 200px; flex-flow: row wrap; align-content: flex-start; min-height: 130px; max-height: 40vh; overflow-y: auto; }
+body.s3-lobby .s3-side :is(.seat-row, .player-chip, .chip, .seat-empty, .slot-empty) { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 36px; height: auto; margin: 0; padding: 4px 8px; border: 2px solid transparent; border-radius: 11px; background: #f2eff6; box-shadow: none; color: #262230; font-size: clamp(12px, 1vw, 18px); font-weight: 700; text-align: left; opacity: 1; }
+body.s3-lobby .s3-side :is(.player-list, .player-grid) .player-chip { width: auto; max-width: 100%; cursor: pointer; }
+body.s3-lobby .s3-side :is(.seat-empty, .slot-empty) { justify-content: center; border: 2px dashed #d3cddd; background: none; color: #8b8499; font-weight: 600; }
+body.s3-lobby .s3-side .seat-row .seat-meta { flex: none; min-width: 0; }
+body.s3-lobby .s3-side .seat-row .seat-vs { margin: 0; }
+body.s3-lobby .s3-side .disconnected { opacity: 0.55; }
+body.s3-lobby .s3-side :is(.seat-name, .chip-name, .pname) { flex: 1 1 auto; min-width: 0; color: #262230; font-size: inherit; font-weight: 700; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+body.s3-lobby .s3-side :is(.player-chip, .chip, .seat-row) > span:not(.chip-dot, .chip-icon, .chip-seat, .seat-dot, .seat-color, .seat-blob, .seat-badge) { color: #6c6678; }
+body.s3-lobby .s3-side :is(.player-chip, .chip, .seat-row) > :is(.seat-name, .chip-name, .pname):not(.x) { color: #262230; }
+body.s3-lobby .s3-side :is(.chip-dot, .seat-dot) { box-shadow: 0 0 0 1.5px rgba(20, 10, 30, 0.28); }
+body.s3-lobby .s3-side :is(.seat-grip, .chip-grip) { color: #a59eb3; }
+body.s3-lobby .s3-side .seat-tag { padding: 2px 7px; border-radius: 6px; background: #dcd7e4; color: #5a5468; font-size: 11px; }
+body.s3-lobby .s3-side :is(.seat-kick, .chip-kick, .kick) { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: #dcd7e4; color: #5a5468; font-size: 13px; line-height: 1; opacity: 1; }
+body.s3-lobby .s3-side :is(.seat-kick, .chip-kick, .kick):hover { background: #d8324a; color: #fff; }
+body.s3-lobby .s3-side :is(.teams-wrap, .team-cols) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-height: 0; margin: 0; padding: 0; }
+body.s3-lobby .s3-side .vs-badge { display: none; }
+body.s3-lobby .s3-side .team-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; margin: 0; padding: 8px; border: 2px solid var(--tc, #e2deea); border-radius: 14px; background: #fff; box-shadow: none; }
+body.s3-lobby .s3-side .team-col:is(.team-red, [data-team="red"]) { --tc: #ff8f86; }
+body.s3-lobby .s3-side .team-col:is(.team-blue, [data-team="blue"]) { --tc: #7fbcf5; }
+body.s3-lobby .s3-side .team-head { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; background: none; color: #262230; font-size: clamp(12px, 0.98vw, 17px); font-weight: 800; }
+/* Two teams side by side: leave the room to the names. */
+body.s3-lobby .s3-side .team-col :is(.seat-row, .player-chip, .chip) { gap: 6px; padding: 4px 6px; }
+body.s3-lobby .s3-side .team-col :is(.seat-grip, .chip-grip, .seat-tag) { display: none; }
+body.s3-lobby .s3-side .team-col .seat-badge { width: 24px; height: 24px; border-radius: 7px; font-size: 14px; }
+body.s3-lobby .s3-side .team-head .count { margin-left: auto; padding: 1px 7px; }
+
+/* Buttons */
+body.s3-lobby .s3-side :is(.lobby-actions, .lobby-foot, .start-row) { display: flex; flex-flow: row wrap; align-items: stretch; gap: 10px; margin: auto 0 0; padding: 4px 0 6px; border: 0; background: none; }
+body.s3-lobby .s3-side .config-hint { order: -1; flex: 1 1 100%; text-align: center; }
+body.s3-lobby .s3-side .start-error { flex: 1 1 100%; }
+body.s3-lobby .s3-side #startBtn, body.s3-lobby .s3-side #btnStartGame { flex: 1 1 45%; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 13px 12px; border: 0; border-radius: 16px; background: var(--s3-accent); box-shadow: 0 6px 0 var(--s3-deep); color: var(--s3-ink, #fff); font-size: clamp(15px, 1.35vw, 27px); font-weight: 900; line-height: 1.15; letter-spacing: 0; text-shadow: none; text-transform: none; opacity: 1; filter: none; transform: none; }
+body.s3-lobby .s3-side :is(#startBtn, #btnStartGame):not(:disabled):active { transform: translateY(4px); box-shadow: 0 2px 0 var(--s3-deep); }
+body.s3-lobby .s3-side :is(#startBtn, #btnStartGame):disabled { background: #dcd7e4; box-shadow: 0 6px 0 #c3bccd; color: #8b8499; cursor: default; }
+body.s3-lobby .s3-side #addBotBtn { flex: 1 1 30%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 0; margin: 0; padding: 11px 10px; border: 0; border-radius: 16px; background: #ece9f1; box-shadow: 0 6px 0 #cfc8da; color: #3d374a; font-size: clamp(13px, 1.05vw, 20px); font-weight: 800; line-height: 1.15; opacity: 1; }
+body.s3-lobby .s3-side #addBotBtn:disabled { color: #a59eb3; }
+
+@media (max-width: 1000px) { body.s3-lobby .s3-grid:not(.s3-home), body.s3-lobby #view-lobby.s3-grid { grid-template-columns: minmax(0, 32vw) minmax(0, 1fr) minmax(0, 34vw); gap: 12px; } }
+
+/* ================= Games played on the stage =================
+   The page's own screens float over the world; anything the world shows
+   itself (bars, tiles, medals) is hidden by the game's scene3d.css. */
+body.s3-game .s3-home { padding: 0; overflow: hidden; background: none; }
+body.s3-game .s3-home > .view.active, body.s3-game .view.active { position: absolute; inset: 0; grid-area: auto; z-index: 1; box-sizing: border-box; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; background: none; }
+body.s3-dim .s3-layer::after { content: ''; position: absolute; inset: 0; background: rgba(18, 12, 24, 0.62); }
+body.s3-dim .s3-labels { display: none; }
+body.s3-game.s3-dim .s3-home > .view.active { padding: 20px 28px 24px; }
+.s3-sheet { display: grid; place-items: center; text-align: center; overflow: hidden; }
+.s3-sheet > div { width: 100%; font-weight: 900; line-height: 1.08; }
+.s3-sheet small { display: block; margin-top: 0.25em; font-size: 0.55em; font-weight: 700; line-height: 1.15; opacity: 0.8; }
+.s3-score { padding: 2px 10px; border-radius: 9px; background: rgba(16, 14, 22, 0.62); color: #fff; font-size: clamp(12px, 1.15vw, 22px); font-weight: 800; white-space: nowrap; }
+.s3-tie { max-width: 15vw; text-align: center; }
+
+/* Get ready */
+body.s3-game #view-intro.view.active { display: grid; place-items: start center; padding-top: 5vh; }
+body.s3-game .intro-view { padding: 0; color: #fff; text-align: center; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.6); animation: none; }
+body.s3-game .intro-view .intro-hint, body.s3-game .intro-view .intro-sub { color: #fff; font-size: clamp(15px, 1.5vw, 28px); font-weight: 700; letter-spacing: 0; text-transform: none; }
+body.s3-game .intro-view .intro-title { margin: 4px 0; color: #fff; font-size: clamp(34px, 5vw, 96px); font-weight: 900; letter-spacing: -0.03em; }
+body.s3-game .intro-view .intro-countdown { font-family: inherit; color: var(--s3-accent); font-size: clamp(70px, 11vw, 210px); font-weight: 900; line-height: 1; text-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 12px 30px rgba(0, 0, 0, 0.5); }
+
+/* The question on a card across the top: timer, words, how many have answered */
+body.s3-game .question-view { position: absolute; left: 0; right: 0; top: 3.2%; box-sizing: border-box; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-auto-rows: auto; align-items: center; justify-items: center; gap: 0 26px; width: min(84vw, 1700px); max-height: 46%; padding: 16px 26px 20px; border-radius: 24px; background: #fff; color: #262230; text-align: center; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .question-view > * { grid-column: 2; margin: 0; }
+body.s3-game .question-view :is(.question-meta, .question-sub) { color: #6c6678; font-size: clamp(12px, 1.05vw, 20px); font-weight: 700; letter-spacing: 0; text-transform: none; }
+body.s3-game .question-view .question-prompt { max-width: none; padding: 0; color: #262230; font-size: clamp(22px, 3vw, 58px); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
+body.s3-game .question-view .timer-ring { grid-column: 1; grid-row: 1 / span 4; width: clamp(66px, 6.2vw, 120px); height: clamp(66px, 6.2vw, 120px); background: conic-gradient(var(--s3-accent) calc(var(--pct) * 1%), #e6e2ec 0); }
+body.s3-game .question-view .timer-ring::before { background: #fff; }
+body.s3-game .question-view .timer-ring span { color: #262230; font-size: clamp(24px, 2.4vw, 46px); font-weight: 900; }
+body.s3-game .question-view .timer-ring.urgent { background: conic-gradient(#e0304c calc(var(--pct) * 1%), #e6e2ec 0); }
+body.s3-game .question-view .timer-ring.urgent span { color: #e0304c; }
+body.s3-game .question-view .answers-received { grid-column: 3; grid-row: 1 / span 4; padding: 10px 16px; border-radius: 16px; background: #ece9f1; color: #262230; font-size: clamp(15px, 1.35vw, 27px); font-weight: 800; white-space: nowrap; }
+
+/* Results of a round: heading over the world, scores on the right */
+body.s3-game .reveal-view { position: absolute; inset: 0; display: block; height: auto; }
+body.s3-game .reveal-view > .question-meta { display: none; }
+body.s3-game .reveal-view > :is(.reveal-q, .question-prompt) { position: absolute; left: 2.4%; top: 3.2%; box-sizing: border-box; width: 66%; max-width: none; margin: 0; padding: 12px 24px 15px; border-radius: 20px; background: #fff; color: #262230; font-size: clamp(17px, 1.9vw, 38px); font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; text-align: center; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .reveal-view .reveal-grid { display: contents; }
+body.s3-game .reveal-view .bars { display: none; }
+body.s3-game .reveal-view .reveal-actions { position: absolute; left: 35.4%; bottom: 3%; transform: translateX(-50%); margin: 0; padding: 0; z-index: 2; }
+body.s3-game :is(.reveal-actions, .final-actions) button { padding: 12px 24px 14px; border: 0; border-radius: 16px; background: var(--s3-accent); box-shadow: 0 6px 0 var(--s3-deep), 0 14px 30px rgba(0, 0, 0, 0.35); color: var(--s3-ink, #fff); font-size: clamp(15px, 1.3vw, 25px); font-weight: 900; white-space: nowrap; }
+
+/* A score panel down the right side */
+body.s3-game :is(.leaderboard-panel, .full-lb, .s3-panel) { position: absolute; right: 2.4%; top: 3.2%; bottom: auto; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 200px; max-width: none; height: auto; max-height: 93.6%; min-height: 0; margin: 0; padding: 16px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; opacity: 1; overflow-y: auto; text-align: left; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game :is(.leaderboard-panel, .full-lb, .s3-panel) :is(h2, h3) { flex: none; margin: 0 0 6px; padding: 0; color: #262230; font-size: clamp(16px, 1.45vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; text-align: left; text-transform: none; }
+body.s3-game .leaderboard-panel > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body.s3-game .lb-row { box-sizing: border-box; display: grid; grid-template-columns: 2.1ch minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 7px 2px !important; border: 0; border-bottom: 1px solid #ece9f1; border-radius: 0; background: none; color: #262230; font-size: clamp(13px, 1.12vw, 21px) !important; line-height: 1.2; }
+body.s3-game .lb-row .rank { color: #8b8499; font-size: inherit; font-weight: 800; }
+body.s3-game .lb-row .name { display: block; min-width: 0; color: #262230; font-weight: 700; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+body.s3-game .lb-row .score { color: #262230; font-size: inherit; font-weight: 900; }
+
+/* The winner */
+body.s3-game .final-view { position: absolute; inset: 0; display: block; height: auto; }
+body.s3-game .final-view > :is(h1, h2) { position: absolute; left: 2.4%; width: 66%; top: 3%; margin: 0; padding: 0; color: #fff; font-size: clamp(28px, 3.9vw, 78px); font-weight: 900; line-height: 1.02; letter-spacing: -0.03em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 1px 0 #cbc1d2, 0 3px 0 #a499ad, 0 4px 0 #8f849a, 0 12px 22px rgba(0, 0, 0, 0.5); }
+body.s3-game .final-view > .results-intro { position: absolute; left: 2.4%; width: 66%; top: 15.5%; margin: 0; color: #fff; font-size: clamp(14px, 1.35vw, 26px); font-weight: 700; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+body.s3-game .final-view .podium { display: none; }
+
+/* Play again sits under the scores, clear of everyone standing round the podium. */
+body.s3-game #view-final .final-actions { position: absolute; left: auto; right: 2.4%; bottom: 3.2%; transform: none; display: flex; width: var(--s3-panel, 25vw); min-width: 200px; margin: 0; padding: 0; z-index: 2; }
+body.s3-game #view-final .final-actions button { flex: 1; margin: 0; }
+/* Nong and Blob Ball seats: label, then the name right beside it */
+body.s3-lobby .s3-side .seat-list > .seat { display: flex; align-items: center; gap: 10px; } body.s3-lobby .s3-side .seat-list > .seat .seat-meta { display: flex; flex: none; align-items: center; margin: 0; } body.s3-lobby .s3-side .seat-list > .seat .seat-name { flex: 1; min-width: 0; margin: 0; text-align: left; line-height: 1.2; }

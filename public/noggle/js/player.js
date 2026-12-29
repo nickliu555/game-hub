@@ -64,13 +64,17 @@
   let clockOffset = 0;
   function serverNow() { return Date.now() + clockOffset; }
 
+  // The emoji bar is only on screen when it works.
+  let reactionsOpen = false, reactionsMuted = false;
+  function updateReactionBar() { if (reactionBar) reactionBar.hidden = !(reactionsOpen && !reactionsMuted); }
+
   function showView(name) {
     Object.keys(views).forEach(function (k) {
       if (!views[k]) return;
       views[k].style.display = (k === name) ? '' : 'none';
     });
-    const social = (name === 'lobby' || name === 'final');
-    if (reactionBar) reactionBar.hidden = !social;
+    reactionsOpen = (name === 'lobby' || name === 'final');
+    updateReactionBar();
     // The credit is lobby-only — it must not come back on the final screen.
     if (playerAttribution) playerAttribution.hidden = (name !== 'lobby');
   }
@@ -87,6 +91,7 @@
         return;
       }
       setHostPresent(res.hostPresent !== false);
+      reactionsMuted = !!res.reactionsMuted;
       applyPhase(res);
     });
   });
@@ -468,9 +473,8 @@
   socket.on('state:hostPresence', function (p) { setHostPresent(!(p && p.present === false)); });
 
   // ---------------- Reactions ----------------
-  let reactionsMuted = false;
   const REACTION_COOLDOWN_MS = 5 * 1000;
-  socket.on('state:reactionsMuted', function (p) { reactionsMuted = !!(p && p.muted); });
+  socket.on('state:reactionsMuted', function (p) { reactionsMuted = !!(p && p.muted); updateReactionBar(); });
   if (reactionBar) {
     reactionBar.addEventListener('click', function (e) {
       const btn = e.target.closest('.reaction-btn');

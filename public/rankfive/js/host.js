@@ -27,6 +27,8 @@
     final: document.getElementById('view-final'),
   };
   var showTimer = null;
+  /** The 3D podium behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('rankfive', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name, ['lobby', 'reveal', 'final']);
     if (name !== 'final') {
@@ -163,6 +165,7 @@
       return '<div class="' + cls + '" data-pid="' + escapeHtml(p.id) + '" title="Click to remove">' + escapeHtml(p.name) + '</div>';
     }).join('');
     startBtn.disabled = players.length < MIN_PLAYERS;
+    if (window.Stage3D) window.Stage3D.lobby('rankfive', s);
   }
   playerList.addEventListener('click', function (e) {
     var chip = e.target.closest('.player-chip');
@@ -203,6 +206,7 @@
   var collectBarFill = document.getElementById('collectBarFill');
   function renderCollect(s) {
     show('collect');
+    scene('collect', s);
     var players = (s && s.players) || [];
     var done = (s && typeof s.submitted === 'number') ? s.submitted : players.filter(function (p) { return p.submitted; }).length;
     var total = (s && typeof s.total === 'number') ? s.total : players.length;
@@ -252,6 +256,7 @@
   function renderIntro(p) {
     syncClock(p);
     show('intro');
+    scene('intro', p);
     var el = document.getElementById('introCountdown');
     var endsAt = (p && p.endsAt) || (serverNow() + 4000);
     function tick() {
@@ -267,6 +272,7 @@
   // ---- Rank (waiting) ----
   function renderRank(p) {
     show('rank');
+    scene('rank', p);
     document.getElementById('rkRound').textContent = p.round;
     document.getElementById('rkTotal').textContent = p.totalRounds;
     document.getElementById('rkRanker').textContent = p.rankerName || 'Someone';
@@ -278,6 +284,7 @@
   var dsMap = {};
   function renderDiscuss(p) {
     show('discuss');
+    scene('discuss', p);
     dsMap = itemMap(p.items);
     document.getElementById('dsRound').textContent = p.round;
     document.getElementById('dsTotal').textContent = p.totalRounds;
@@ -289,11 +296,13 @@
   socket.on('state:consensus', function (p) {
     if (!p || !views.discuss.classList.contains('active')) return;
     renderBoard(p.consensusOrder, true);
+    scene('order', p.consensusOrder);
   });
 
   // ---- Reveal ----
   function renderRevealTransition(p) {
     show('revealTransition');
+    scene('hush', p);
     if (p) {
       document.getElementById('rtRound').textContent = p.round;
       document.getElementById('rtTotal').textContent = p.totalRounds;
@@ -331,6 +340,7 @@
     clearRevealZoom();
     syncClock(r);
     show('reveal');
+    scene('reveal', r);
     document.getElementById('rvRound').textContent = r.round;
     document.getElementById('rvTotal').textContent = r.totalRounds;
     document.getElementById('rvRanker').textContent = r.rankerName || 'the ranker';
@@ -374,6 +384,7 @@
   // ---- Final ----
   function renderFinal(f) {
     show('final');
+    scene('final', f);
     var win = !!f.playersWin;
     document.getElementById('finalBadge').textContent = win ? '🏆' : '🤖';
     var title = document.getElementById('finalTitle');
@@ -401,6 +412,7 @@
       reactionsMuted = !!res.reactionsMuted;
       updateMuteBtn();
       if (typeof res.customWords === 'boolean') setCustomWordsUI(res.customWords);
+      if (window.Stage3D) window.Stage3D.lobby('rankfive', { players: res.players || [] });
       if (res.phase === 'LOBBY') { show('lobby'); renderLobby({ players: res.players }); }
       if (window.Iris && typeof window.Iris.ready === 'function') window.Iris.ready();
     });

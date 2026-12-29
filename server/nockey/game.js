@@ -6,7 +6,7 @@
 // Like Soccer Head, the live match (disc physics, ball, scoring) is simulated
 // on the HOST browser so controller input travels player -> server -> host in a
 // single relay hop. This module owns:
-//   • the lobby: players (1v1 up to 4v4), team assignment, CPU bots
+//   • the lobby: players (1v1 up to 3v3), team assignment, CPU bots
 //     and the time limit
 //   • a CACHE of match meta (scores, clock, paused) pushed by the host, so
 //     reconnecting phones and a refreshed host land on the right screen
@@ -20,7 +20,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_PER_TEAM = 4;
+const MAX_PER_TEAM = 3;
 const CAPACITY = MAX_PER_TEAM * 2;
 
 const MAX_NAME_LEN = 20;

@@ -8,11 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/nong/css/base.css" />
   <link rel="stylesheet" href="/nong/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +23,7 @@
 <body class="host">
   <div class="host-container">
     <div class="game-topbar">
-      <span class="gtb-brand"><span class="brand-bg">🏓</span> Nong</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/nong.webp" alt="" /> Nong</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -51,7 +53,7 @@
 
         <div class="lobby-right">
           <div class="lobby-header">
-            <div class="brand"><span class="brand-bg">🏓</span> Nong</div>
+            <div class="brand"><img class="game-icon" src="/shared/icons/nong.webp" alt="" /> Nong</div>
             <div class="player-count"><span id="playerCount">0</span> / <span id="playerCap">4</span></div>
           </div>
 
@@ -123,7 +125,7 @@
   <!-- Another host screen took over the simulation -->
   <div class="superseded-overlay" id="supersededOverlay" hidden>
     <div class="so-card">
-      <div class="so-icon">🏓</div>
+      <div class="so-icon"><img class="game-icon" src="/shared/icons/nong.webp" alt="" /></div>
       <div class="so-title">Another host screen took over</div>
       <div class="so-sub">Nong can only run on one screen at a time. Close this tab, or reload it to take control back.</div>
     </div>
@@ -134,6 +136,13 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/nong/js/engine.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/nong/js/render3d.js"></script>
   <script src="/nong/js/render.js"></script>
   <script src="/nong/js/host.js"></script>
 
@@ -141,7 +150,7 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2><span class="brand-bg">🏓</span> Nong</h2>
+      <h2><img class="game-icon" src="/shared/icons/nong.webp" alt="" /> Nong</h2>
       <p>The arcade classic on <strong>this screen</strong>, with every player steering a paddle from their phone.</p>
       <ol>
         <li>Players scan the QR code to join from their phone (2–4 players)</li>

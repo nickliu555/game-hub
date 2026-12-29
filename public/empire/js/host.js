@@ -345,8 +345,10 @@ function render(state) {
             chip.textContent = p.name;
             chip.title = 'Click to remove';
             chip.addEventListener('click', () => kickPlayer(p.id, p.name));
+            chip.dataset.pid = p.id;
             namesInner.appendChild(chip);
         });
+        if (window.Stage3D) window.Stage3D.lobby('empire', { players: roster });
         const url = state.playerUrl || location.origin;
         document.getElementById('playerUrl').textContent = url;
         const qrContainer = document.getElementById('qrCode');
@@ -355,8 +357,8 @@ function render(state) {
                 text: url,
                 width: 420,
                 height: 420,
-                colorDark: '#d4a844',
-                colorLight: '#1c1c1c',
+                colorDark: '#3a1410',
+                colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
         }
@@ -389,6 +391,8 @@ function render(state) {
             document.getElementById('spinnerName').style.color = '';
         }
         show('viewHostGame');
+        if (window.Stage3D) window.Stage3D.lobby('empire', { players: state.players || [] });
+        scene('game', state);
         // Stage context chips (players, category)
         const ctxPlayers = document.getElementById('ctxPlayers');
         if (ctxPlayers) ctxPlayers.textContent = `${state.playerCount} player${state.playerCount === 1 ? '' : 's'}`;
@@ -401,6 +405,9 @@ function render(state) {
         return;
     }
 }
+
+/** The 3D castle behind the page (js/scene3d.js). Does nothing without WebGL. */
+function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('empire', kind, data); }
 
 function show(id) {
     document.getElementById(id).style.display = 'block';
@@ -670,6 +677,7 @@ async function chooseFirstPlayer() {
     function tick() {
         if (i < spin.length) {
             nameEl.textContent = spin[i];
+            scene('spin', spin[i]);
             i++;
             const progress = i / spin.length;
             const delay = 60 + 300 * Math.pow(progress, 2.5);
@@ -677,6 +685,7 @@ async function chooseFirstPlayer() {
         } else {
             // Final reveal: show the winner
             nameEl.textContent = winner;
+            scene('first', winner);
             nameEl.style.color = '#fff';
             resultEl.textContent = `${winner} starts first!`;
             resultEl.classList.add('visible');
@@ -689,6 +698,7 @@ async function chooseFirstPlayer() {
 
 function dismissSpinner() {
     if (!spinnerDone) return;
+    scene('rest');
     const overlay = document.getElementById('spinnerOverlay');
     overlay.classList.remove('show');
     document.getElementById('spinnerName').style.color = '';
@@ -883,6 +893,14 @@ function syncStage() {
     const active = STAGE_TOOLS.find(t => {
         const el = document.getElementById(t.id);
         return el && el.classList.contains('show');
+    });
+    const text = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent : ''; };
+    scene('tool', {
+        id: active ? active.id : '',
+        items: !active ? null
+            : active.id === 'wordsDisplay' ? Array.from(document.querySelectorAll('#wordsGrid .word-chip')).map(el => ({ word: el.textContent }))
+            : active.id === 'attributionDisplay' ? Array.from(document.querySelectorAll('#attributionContainer .attribution-item')).map(el => ({ word: text(el, '.attribution-word'), player: text(el, '.attribution-player'), bot: el.classList.contains('ai-bot') }))
+            : null,
     });
     if (active) {
         titleEl.textContent = active.title;

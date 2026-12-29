@@ -101,6 +101,13 @@ async function audioCount(page) {
   return page.evaluate(() => window.cpuAudioStarts.length);
 }
 
+/** These checks are about the plain page, which is what shows wherever WebGL isn't available (the 3D one: test-3d-browser.js). */
+function plainPages(browser) {
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async options => { const context = await open(options); await context.addInitScript(() => { delete window.WebGLRenderingContext; }); return context; };
+  return browser;
+}
+
 async function scenario(engine, browserType) {
   const server = await isolatedServer();
   const { game, ns } = server;
@@ -135,7 +142,7 @@ async function scenario(engine, browserType) {
     for (const level of ['novice', 'easy', 'medium', 'hard']) await check(host.locator(`#diffSeg [data-diff="${level}"]`)).toBeDisabled();
   }
   try {
-    browser = await browserType.launch({ headless: true });
+    browser = plainPages(await browserType.launch({ headless: true }));
     const hostContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     const phoneContext = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
     await hostContext.addInitScript(() => {

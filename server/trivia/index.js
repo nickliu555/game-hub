@@ -140,6 +140,7 @@ function mountTrivia(app, httpServer, opts) {
       total: game.questions.length,
       correctIndex: q.correctIndex,
       distribution: game.getAnswerDistribution(),
+      picks: game.getPicks(),
       leaderboardTop5: game.getLeaderboard(5),
       isLastQuestion: game.currentIndex === game.questions.length - 1,
       endReason: game.lastEndReason || 'host',
@@ -161,6 +162,7 @@ function mountTrivia(app, httpServer, opts) {
   function broadcastAnswerCount() {
     ns.to(HOST_ROOM).emit('host:answerCount', {
       answered: game.answeredCount(),
+      ids: game.answeredIds(),
       total: game.players.size,
     });
   }
@@ -309,6 +311,7 @@ function mountTrivia(app, httpServer, opts) {
         if (q) socket.emit('state:question', q);
         socket.emit('host:answerCount', {
           answered: game.answeredCount(),
+      ids: game.answeredIds(),
           total: game.players.size,
         });
       } else if (game.phase === PHASES.REVEAL) {
@@ -322,6 +325,7 @@ function mountTrivia(app, httpServer, opts) {
             total: game.questions.length,
             correctIndex: q.correctIndex,
             distribution: game.getAnswerDistribution(),
+      picks: game.getPicks(),
             leaderboardTop5: game.getLeaderboard(5),
             isLastQuestion: game.currentIndex === game.questions.length - 1,
             endReason: 'replay',

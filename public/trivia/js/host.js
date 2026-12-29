@@ -11,6 +11,8 @@
     reveal: document.getElementById('view-reveal'),
     final: document.getElementById('view-final'),
   };
+  /** The 3D quiz stage behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('trivia', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name, ['lobby', 'reveal', 'final']);
     if (name !== 'final') {
@@ -292,6 +294,7 @@
       return '<div class="' + cls + '" data-pid="' + p.id + '" title="Click to remove">' + escapeHtml(p.name) + '</div>';
     }).join('');
     startBtn.disabled = players.length === 0;
+    if (window.Stage3D) window.Stage3D.lobby('trivia', s);
   }
 
   playerList.addEventListener('click', function (e) {
@@ -575,7 +578,7 @@
   // currently on screen should be fully cleared. Used by the
   // visibilitychange watchdog below to force-clear a stuck overlay if
   // the tab was hidden through the entire show/hide window. Shared by
-  // playSting() ("Time's up!" / "Let's see the answers!") and
+  // playSting() ("Time's up!") and
   // showFinalQuestionSting() ("🏆 Final Question!") — these are mutually
   // exclusive in the game state machine, so a single deadline is safe.
   var stingClearAt = 0;
@@ -588,10 +591,9 @@
     }
     var copy =
       reason === 'timeout' ? "Time's up!" :
-      reason === 'all-answered' ? "Let's see the answers!" :
       'Results';
     textEl.textContent = copy;
-    overlay.classList.remove('timeout', 'all-answered');
+    overlay.classList.remove('timeout');
     overlay.classList.add(reason);
     // Add .visible SYNCHRONOUSLY. Previously this used requestAnimationFrame,
     // but rAF callbacks do NOT fire while the tab is hidden, whereas the
@@ -603,7 +605,6 @@
     // node, so toggling .visible is a clean 0→1 transition).
     overlay.classList.add('visible');
     stingClearAt = Date.now() + STING_VISIBLE_MS + STING_FADE_MS;
-    if (reason === 'all-answered') playRevealChime();
     if (typeof done === 'function') {
       setTimeout(done, STING_VISIBLE_MS - STING_FADE_MS);
     }
@@ -733,6 +734,7 @@
   function renderQuestion(q) {
     currentQ = q;
     lastTickSec = null;
+    scene('question', q);
     // Capture the client/server clock offset NOW, while the socket event is
     // still fresh. startQTimer below may be deferred via requestAnimationFrame,
     // which is paused on hidden tabs — if we let startQTimer recalc the offset
@@ -789,6 +791,7 @@
     stopQTimer();
     stopIntroTimer();
     show('intro');
+    scene('intro', payload);
     if (payload && typeof payload.serverNow === 'number') {
       clockOffset = payload.serverNow - Date.now();
     }
@@ -814,6 +817,7 @@
     // For the very last question, briefly show a "🏆 Final Question!" splash
     // before the prompt content becomes readable. The server has padded this
     // prompt phase with extra time so the regular cadence is preserved.
+    scene('prompt', p);
     if (p && p.isLastQuestion) {
       showFinalQuestionSting();
     }
@@ -891,7 +895,7 @@
     const txt = document.getElementById('stingText');
     if (!ov || !txt) return;
     txt.textContent = '🏆 Final Question!';
-    ov.classList.remove('timeout', 'all-answered');
+    ov.classList.remove('timeout');
     // Hide the question content underneath so the splash doesn't compete with it.
     document.body.classList.add('host-final-intro');
     document.body.classList.remove('host-final-intro-fading');
@@ -927,7 +931,7 @@
     if (Date.now() < stingClearAt + 500) return; // still inside expected window
     var overlay = document.getElementById('stingOverlay');
     if (overlay) {
-      overlay.classList.remove('visible', 'timeout', 'all-answered', 'final-question');
+      overlay.classList.remove('visible', 'timeout', 'final-question');
     }
     document.body.classList.remove('host-final-intro', 'host-final-intro-fading');
     stingClearAt = 0;
@@ -943,6 +947,7 @@
     rIndex.textContent = r.index + 1;
     rTotal.textContent = r.total;
     rPrompt.textContent = q.prompt;
+    scene('reveal', Object.assign({ choices: q.choices }, r));
 
     Array.from(answerGrid.children).forEach(function (card) {
       const idx = parseInt(card.dataset.idx, 10);
@@ -1034,6 +1039,7 @@
 
   function renderFinal(f) {
     show('final');
+    scene('final', f);
     var congratsEl = document.getElementById('finalCongrats');
     if (congratsEl) congratsEl.classList.remove('visible');
 
@@ -1127,12 +1133,14 @@
         : SUSPENSE_MS / 1000;
       setTimeout(function () {
         slot.el.classList.add('visible');
+        scene('suspense', slot.label);
         var stopRoll = playDrumroll(rollDur);
         setTimeout(function () {
           var namesList = slot.el.querySelector('.names-list');
           var scoreEl = slot.el.querySelector('.score');
           var finalScore = scoreEl ? parseInt(scoreEl.dataset.finalScore || '0', 10) : 0;
 
+          scene('place', slot.tier);
           function restoreNames() {
             if (!namesList) return;
             namesList.innerHTML = namesList.dataset.finalHtml || '';
@@ -1236,21 +1244,28 @@
     answersTotal.textContent = s.total;
   });
   socket.on('state:question', renderQuestion);
+  const ANSWERED_PAUSE_MS = 1200;   // keep in step with player.js and server/trivia/game.js
+  let answeredPause = null;
+  // Reset or moved on during that breath: the results are old news.
+  ['state:prompt', 'state:question', 'state:final', 'state:reset'].forEach(function (e) { socket.on(e, function () { clearTimeout(answeredPause); }); });
   socket.on('state:reveal', function (r) {
     var reason = r && r.endReason;
     stopQTimer();
-    // Sync the clock NOW, while r.serverNow is fresh. On the timeout/
-    // all-answered path renderReveal is delayed ~2.7s by the sting animation;
+    // Sync the clock NOW, while r.serverNow is fresh. On the timeout
+    // path renderReveal is delayed ~2.7s by the sting animation;
     // syncing inside that delayed call would skew the offset by the sting
-    // duration and throw off the auto-advance countdown (it would read ~12s
-    // and fire at ~3s instead of counting 10→0).
+    // duration and throw off the auto-advance countdown.
     if (r && typeof r.serverNow === 'number') clockOffset = r.serverNow - Date.now();
-    if (reason === 'timeout' || reason === 'all-answered') {
+    if (reason === 'timeout') {
       Object.keys(views).forEach(function (k) {
         views[k].classList.remove('active', 'fading-out');
       });
       setTimeout(function () { playSting(reason); }, 120);
       setTimeout(function () { renderReveal(r); }, 120 + STING_VISIBLE_MS + 350);
+    } else if (reason === 'all-answered') {
+      // Everyone's in: the chime, a breath, then the results.
+      playRevealChime();
+      answeredPause = setTimeout(function () { renderReveal(r); }, ANSWERED_PAUSE_MS);
     } else {
       renderReveal(r);
     }
@@ -1304,5 +1319,6 @@
   socket.on('host:answerCount', function (c) {
     answersReceived.textContent = c.answered;
     answersTotal.textContent = c.total;
+    scene('count', c);
   });
 })();

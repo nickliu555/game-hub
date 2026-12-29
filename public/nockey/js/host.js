@@ -264,7 +264,7 @@
   }
 
   // ---------------- Lobby ----------------
-  let lobby = { capacity: 8, perTeam: 4, total: 0, timeLimitSec: 180, tier: 'small', teams: { red: [], blue: [] }, canStart: false };
+  let lobby = { capacity: 6, perTeam: 3, total: 0, timeLimitSec: 180, tier: 'small', teams: { red: [], blue: [] }, canStart: false };
   let lastLobbyHumanTotal = -1;
   let suppressClick = false; // swallow the click that trails a real drag
   let dragActive = false;    // a chip is mid-drag; defer lobby rebuilds
@@ -314,7 +314,7 @@
       if (suppressClick) { suppressClick = false; return; }
       const to = team === 'red' ? 'blue' : 'red';
       socket.emit('host:assign', { playerId: p.id, team: to }, function (res) {
-        if (res && !res.ok && res.reason === 'team-full') showToast('That team is full (max ' + (lobby.perTeam || 4) + ').');
+        if (res && !res.ok && res.reason === 'team-full') showToast('That team is full (max ' + (lobby.perTeam || 3) + ').');
       });
     });
     return el;
@@ -360,6 +360,7 @@
     if (l.canStart) configHint.textContent = '';
     else if (l.total < 2) configHint.textContent = 'Waiting for players…';
     else configHint.textContent = 'Both teams need at least one player.';
+    if (window.Stage3D) window.Stage3D.lobby('nockey', l);
   }
 
   timeRange && timeRange.addEventListener('input', function () {
@@ -545,7 +546,7 @@
       if (pendingLobby) { const pl = pendingLobby; pendingLobby = null; renderLobby(pl); }
       socket.emit('host:assign', { playerId: cur.pid, team: team, beforeId: beforeId }, function (res) {
         if (res && !res.ok) {
-          if (res.reason === 'team-full') showToast('That team is full (max ' + (lobby.perTeam || 4) + ').');
+          if (res.reason === 'team-full') showToast('That team is full (max ' + (lobby.perTeam || 3) + ').');
           renderLobby(lobby);
         }
       });

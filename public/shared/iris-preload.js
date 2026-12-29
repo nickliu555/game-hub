@@ -5,7 +5,7 @@
  * If the previous page initiated a transition (sessionStorage flag), this
  * script:
  *   1) Adds `iris-incoming` to <html> (CSS pre-paint cover kicks in).
- *   2) Builds the actual overlay (cover + spinner + emoji) and appends it
+ *   2) Builds the actual overlay (cover + spinner + icon) and appends it
  *      to <html> already in the "covered" state. iris.js later finds this
  *      element and handles the collapse — no handoff between layers, so
  *      nothing flickers.
@@ -46,9 +46,9 @@
             '<circle class="iris-ring-track" cx="25" cy="25" r="22" />' +
             '<circle class="iris-ring-arc"   cx="25" cy="25" r="22" />' +
           '</svg>' +
-          '<div class="iris-emoji"></div>' +
+          '<img class="iris-icon" alt="">' +
         '</div>';
-    ov.querySelector('.iris-emoji').textContent = data.emoji || '🎮';
+    ov.querySelector('.iris-icon').src = data.icon || '/shared/icons/hub.webp';
 
     html.appendChild(ov);
     // Mark that the JS-built overlay exists so the CSS-only pre-paint

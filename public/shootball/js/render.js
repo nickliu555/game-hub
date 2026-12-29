@@ -5,6 +5,10 @@
  * active-token highlight, and the live slingshot aim: pull band, launch arrow,
  * dotted trajectory + power). World units come from the engine (1500x1000 plus
  * the goal pockets); the canvas is fit with letterboxing at device resolution.
+ *
+ * The pitch, tokens and ball are normally 3D models on a canvas underneath
+ * (render3d.js), with the aim and effects drawn here on top; without WebGL this
+ * draws all of it.
  */
 (function () {
   'use strict';
@@ -129,6 +133,7 @@
       // so the printed spots roll. `_ballPrev` tracks last position for the delta.
       this._ballRot = [1, 0, 0, 0, 1, 0, 0, 0, 1];
       this._ballPrev = null;
+      this.view3d = window.Kit3D ? window.Kit3D.mount(canvas, window.ShootBall3D) : null;
       this.resize();
     }
 
@@ -158,17 +163,28 @@
       opts = opts || {};
       // Clear to the stadium surround.
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = COL.surround;
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      const v = this.view3d, in3d = this._in3d = !!v && !v.lost;
+      if (v) v.show(in3d);
+      this._advanceBall();
+      if (in3d) {
+        const s = this.scale;
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        v.draw(this, { x0: -this.offX / s, x1: (this.canvas.width - this.offX) / s, y0: -this.offY / s, y1: (this.canvas.height - this.offY) / s }, opts.active);
+      } else {
+        ctx.fillStyle = COL.surround;
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      }
 
       this._applyTransform();
-      this._drawEndZones();
-      this._drawPitch();
-      this._drawBoundary();
-      this._drawGoals();
+      if (!in3d) {
+        this._drawEndZones();
+        this._drawPitch();
+        this._drawBoundary();
+        this._drawGoals();
+      }
       // Aim (drawn under the tokens so the disc + number stay crisp on top).
       if (opts.aim) this._drawAim(opts.aim);
-      this._drawBall();
+      if (!in3d) this._drawBall();
       this._drawTokens(opts.active);
       this._updateParticles(opts.dt || 0.016);
       this._drawParticles();
@@ -362,6 +378,7 @@
       for (const t of this.world.tokens) {
         const isRed = t.team === 'red';
         const isActive = active && active.team === t.team && active.idx === t.idx;
+        if (this._in3d) continue;   // the 3D view draws the token and its selection hoop
         // Shadow.
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.beginPath(); ctx.ellipse(t.x + 3, t.y + 5, t.r, t.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
@@ -382,13 +399,14 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(String(t.idx + 1), t.x, t.y + 1);
         // Active highlight ring (pulsing).
-        if (isActive) {
-          const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 140);
-          ctx.strokeStyle = COL.aim;
-          ctx.lineWidth = 4 + pulse * 3;
-          ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 8 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
-        }
+        if (isActive) this._drawHighlight(t);
       }
+    }
+    _drawHighlight(t) {
+      const ctx = this.ctx, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 140);
+      ctx.strokeStyle = COL.aim;
+      ctx.lineWidth = 4 + pulse * 3;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 8 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
     }
 
     // Rotate the ball's orientation matrix by rolling it `ang` radians about the
@@ -409,10 +427,10 @@
       this._ballRot = O;
     }
 
-    _drawBall() {
-      const ctx = this.ctx, b = this.world.ball, r = b.r;
-      // Advance the ball's spin from how far it moved since last frame. Rolling
-      // without slipping => angle = distance / radius, about an axis ⟂ to travel.
+    // Advance the ball's spin from how far it moved since last frame. Rolling
+    // without slipping => angle = distance / radius, about an axis ⟂ to travel.
+    _advanceBall() {
+      const b = this.world.ball, r = b.r;
       const prev = this._ballPrev;
       if (prev) {
         const dx = b.x - prev.x, dy = b.y - prev.y;
@@ -423,7 +441,10 @@
         if (dist > 0.01 && dist < r * 4) this._rollBall(dy / dist, -dx / dist, -dist / r);
       }
       this._ballPrev = { x: b.x, y: b.y };
+    }
 
+    _drawBall() {
+      const ctx = this.ctx, b = this.world.ball, r = b.r;
       // Drop shadow + white body.
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 4, r, r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
@@ -505,7 +526,8 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.55)';
       ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.moveTo(t.x, t.y);
+      const from = this._in3d ? Math.min(pullLen, t.r + 10) : 0;   // the 3D token can't hide the band's inner end
+      ctx.moveTo(t.x - lx * from, t.y - ly * from);
       ctx.lineTo(t.x - lx * pullLen, t.y - ly * pullLen);
       ctx.stroke();
       // Projected-aim bar: as WIDE as the puck; its length GROWS with power up
@@ -513,7 +535,7 @@
       const diameter = t.r * 2;
       const barLen = diameter * (0.5 + power * 2.5);  // ~0.5 → 3 puck lengths
       const halfW = t.r;           // as wide as the token
-      const gap = t.r + 3;
+      const gap = t.r + (this._in3d ? 12 : 3);   // clear of the selection hoop
       ctx.save();
       ctx.translate(t.x, t.y);
       ctx.rotate(ang);
@@ -577,5 +599,5 @@
     }
   }
 
-  window.ShootBallRender = { Renderer };
+  window.ShootBallRender = { Renderer, BALL_GEO };
 })();

@@ -26,6 +26,7 @@ const {
   suitOf,
   isHeart,
   pointsOf,
+  isPointCard,
   makeRng,
   deal,
   sortHand,
@@ -68,6 +69,13 @@ const EXCHANGE_DURATION_MS = 7000;
 // The host holds the finished trick for 2.5 s, then plays a 0.62 s sweep
 // (public/hearts/js/host.js); this leaves a short beat of clear table after it.
 const TRICK_END_DURATION_MS = 3500;
+// Points flying to whoever took them land a little after the sweep.
+const POINTS_FLY_MS = 400;
+// The big moments on the host screen, from the card being played until the
+// table is clear again. Nobody gets the turn before then (see hold()).
+const SHOW_MS = { hearts: 2400, queen: 2300, jack: 1600 };
+// An ordinary card has landed by now, which TRICK_END_DURATION_MS allows for.
+const LAND_MS = 950;
 const AUTO_ADVANCE_MS = 15000;
 
 function makePlayer(id, name, socketId) {
@@ -107,6 +115,7 @@ class Game {
     // Time-based transitions. The transport layer supplies these.
     this.onDealEnd = null;
     this.onExchangeEnd = null;
+    this.onHoldEnd = null;
     this.onTrickEnd = null;
     this.onAutoAdvance = null;
   }
@@ -120,6 +129,8 @@ class Game {
     this.heartsBroken = false;
     this.lastTrick = null;         // { cards, winnerId, points } during TRICK_END
     this.lastHand = null;          // per-player deltas during HAND_END
+    this.holding = false;          // the last card's big moment is still playing out
+    this.showMs = 0;               // how long the last card's big moment takes
     this.moonShooterId = null;
     this.winnerIds = [];
     this.phaseEndsAt = 0;
@@ -393,6 +404,7 @@ class Game {
     this._seq++;
     this.phase = PHASES.TRICK;
     this.phaseEndsAt = 0;
+    this.holding = false;
     this.trick = [];
     this.trickNumber += 1;
     if (this.trickNumber === 1) {
@@ -405,6 +417,16 @@ class Game {
   currentPlayer() {
     const order = this.seatOrder();
     return order[this.turnIndex % order.length] || null;
+  }
+
+  /** Keep the turn from passing on until the host has shown what just happened. */
+  hold(ms) {
+    if (this.phase !== PHASES.TRICK || !ms) return;
+    this.holding = true;
+    this._arm('hold', ms, () => {
+      this.holding = false;
+      if (this.onHoldEnd) this.onHoldEnd();
+    });
   }
 
   isFirstTrick() { return this.trickNumber === 1; }
@@ -429,6 +451,7 @@ class Game {
     if (!p) return { ok: false, reason: 'unknown-player' };
     const current = this.currentPlayer();
     if (!current || current.id !== playerId) return { ok: false, reason: 'not-your-turn' };
+    if (this.holding) return { ok: false, reason: 'holding' };
     if (typeof card !== 'string' || p.hand.indexOf(card) < 0) return { ok: false, reason: 'not-in-hand' };
     if (this.legalFor(playerId).indexOf(card) < 0) return { ok: false, reason: 'illegal-card' };
 
@@ -441,9 +464,10 @@ class Game {
     const brokeHearts = isHeart(card) && !this.heartsBroken;
     if (brokeHearts) this.heartsBroken = true;
 
+    this.showMs = brokeHearts ? SHOW_MS.hearts : card === QUEEN_OF_SPADES ? SHOW_MS.queen : card === JACK_OF_DIAMONDS ? SHOW_MS.jack : 0;
     if (this.trick.length === PLAYER_COUNT) this._endTrick();
     else this.turnIndex = (this.turnIndex + 1) % PLAYER_COUNT;
-    return { ok: true, card, brokeHearts };
+    return { ok: true, card, brokeHearts, showMs: this.showMs };
   }
 
   _endTrick() {
@@ -470,8 +494,9 @@ class Game {
     // The winner leads the next trick.
     this.turnIndex = this.seatOrder().findIndex((p) => p.id === winner.id);
 
-    this.phaseEndsAt = Date.now() + TRICK_END_DURATION_MS;
-    this._arm('trickEnd', TRICK_END_DURATION_MS, () => {
+    const ms = TRICK_END_DURATION_MS + Math.max(0, this.showMs - LAND_MS) + (cards.some((c) => pointsOf(c)) ? POINTS_FLY_MS : 0);
+    this.phaseEndsAt = Date.now() + ms;
+    this._arm('trickEnd', ms, () => {
       if (this.phase !== PHASES.TRICK_END) return;
       if (this.trickNumber >= TRICKS_PER_HAND) this._enterHandEnd();
       else this._enterTrick();
@@ -588,7 +613,7 @@ class Game {
       const players = this.seatOrder().filter((p) => p.isBot && !p.passed);
       return players.length ? { phase: PHASES.PASS, players } : null;
     }
-    if (this.phase === PHASES.TRICK) {
+    if (this.phase === PHASES.TRICK && !this.holding) {
       const current = this.currentPlayer();
       if (current && current.isBot) return { phase: PHASES.TRICK, players: [current] };
     }
@@ -675,6 +700,7 @@ class Game {
       handPoints: p.handPoints,
       total: p.total,
       cardsLeft: p.hand.length,
+      pointCards: p.taken.filter(isPointCard),
     }));
   }
 
@@ -712,7 +738,7 @@ class Game {
   }
 
   getTablePublic() {
-    const current = this.currentPlayer();
+    const current = this.holding ? null : this.currentPlayer();
     const waitingOn = current && !current.isBot && !current.connected ? current.name : null;
     return Object.assign(this._handMeta(), {
       trickNumber: Math.max(1, this.trickNumber),
@@ -730,6 +756,7 @@ class Game {
   getTrickEndPublic() {
     return Object.assign(this.getTablePublic(), {
       result: this.lastTrick,
+      showMs: this.showMs,
       endsAt: this.phaseEndsAt,
       lastTrickOfHand: this.trickNumber >= TRICKS_PER_HAND,
     });
@@ -777,8 +804,8 @@ class Game {
   getPrivateHand(playerId) {
     const p = this.players.get(playerId);
     if (!p) return null;
-    const isTurn = this.phase === PHASES.TRICK && this.currentPlayer() === p;
-    const cur = this.phase === PHASES.TRICK ? this.currentPlayer() : null;
+    const cur = this.phase === PHASES.TRICK && !this.holding ? this.currentPlayer() : null;
+    const isTurn = cur === p;
     return {
       phase: this.phase,
       hand: p.hand.slice(),
@@ -843,6 +870,7 @@ module.exports = {
   DEAL_DURATION_MS,
   EXCHANGE_DURATION_MS,
   TRICK_END_DURATION_MS,
+  SHOW_MS,
   AUTO_ADVANCE_MS,
   MAX_NAME_LEN,
 };

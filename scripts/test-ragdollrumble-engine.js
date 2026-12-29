@@ -524,6 +524,23 @@ section('Attack animation');
   check('a held bat has a pose for the renderer', a.bat && Math.abs(Math.hypot(a.bat.dx, a.bat.dy) - 1) < 1e-6);
 }
 {
+  // The swing starts behind the batter, but must not hit anyone back there.
+  const swing = (dx, dy, x, y) => {
+    const w = world('rooftop', 2);
+    const [a, b] = w.players;
+    place(a, 0); place(b, 8); run(w, 0.3);
+    a.facing = 1; a.item = { type: 'bat', uses: 4 };
+    const P = pad();
+    P.press(w, 'p0', 'act', x, y); P.release(w, 'p0', x, y);
+    return run(w, 0.4, () => place(b, pos(w, a).x + dx, pos(w, a).y + dy)).some((e) => e.type === 'hit' && e.id === 'p1');
+  };
+  const behind = [-0.4, -0.6, -0.9];
+  check('the bat never hits someone right behind', !behind.some((dx) => swing(dx, 0, 1, 0)));
+  check('…on an upward or downward swing either', !behind.some((dx) => swing(dx, 0, 0, -1) || swing(dx, 0, 0, 1)));
+  check('…but still hits someone overlapping', swing(0, 0, 1, 0) && swing(0.2, 0, 1, 0));
+  check('…and someone overhead', swing(0, -1.8, 0, -1) && swing(-0.5, -1.8, 0, -1));
+}
+{
   const { w, a, P } = duel();
   place(w.players[1], 8); run(w, 0.3);
   P.press(w, 'p0', 'act');
@@ -754,17 +771,17 @@ section('Items');
   const [a, b] = w.players;
   place(a, -2); place(b, 4); run(w, 0.3);
   const P = pad();
-  const it = w._spawnItem('bomb', -1.6, -1, 0, 0, 'ground', null);
+  w._spawnItem('rock', -1.6, -1, 0, 0, 'ground', null);
   run(w, 0.6);
   P.press(w, 'p0', 'act'); P.release(w, 'p0');
   const pe = run(w, 0.05);
-  check('tapping ACTION over an item picks it up', pe.some((e) => e.type === 'pickup' && e.item === 'bomb') && a.item && a.item.type === 'bomb');
-  check('hud reports the held item', w.hudOf(a).item === 'bomb');
+  check('tapping ACTION over an item picks it up', pe.some((e) => e.type === 'pickup' && e.item === 'rock') && a.item && a.item.type === 'rock');
+  check('hud reports the held item', w.hudOf(a).item === 'rock');
+  a.item.uses = 1;
   P.press(w, 'p0', 'act', 1, 0); P.release(w, 'p0', 1, 0);
   const te = run(w, 2);
   check('tapping again throws it', te.some((e) => e.type === 'toss') && !a.item);
-  check('the bomb explodes and launches the target', te.some((e) => e.type === 'explode') && te.some((e) => e.type === 'hit' && e.id === 'p1' && e.kind === 'bomb'));
-  void it;
+  check('the thrown rock hits the target', te.some((e) => e.type === 'hit' && e.id === 'p1' && e.kind === 'rock'));
 }
 {
   const { w, a, b, P } = duel();
@@ -784,7 +801,7 @@ section('Items');
 }
 
 {
-  // A rock is good for two throws.
+  // A rock is good for three throws.
   const w = world('rooftop', 1, { items: true });
   const p = w.players[0];
   place(p, -2); run(w, 0.3);
@@ -799,9 +816,12 @@ section('Items');
   check('the first throw leaves a rock in hand', e1.filter((e) => e.type === 'toss').length === 1 && p.item && p.item.type === 'rock');
   P.press(w, 'p0', 'act', 1, 0); P.release(w, 'p0', 1, 0);
   const e2 = run(w, 0.5);
-  check('…the second throw uses it up', e2.filter((e) => e.type === 'toss').length === 1 && !p.item);
-  const thrown = w.itemList.filter((it) => it.type === 'rock');
-  check('…and each thrown rock is a single throw if picked back up', thrown.length > 0 && thrown.every((it) => it.uses === 1));
+  check('…so does the second', e2.filter((e) => e.type === 'toss').length === 1 && p.item && p.item.type === 'rock');
+  P.press(w, 'p0', 'act', 1, 0); P.release(w, 'p0', 1, 0);
+  const e3 = run(w, 0.5);
+  check('…the third throw uses it up', e3.filter((e) => e.type === 'toss').length === 1 && !p.item);
+  run(w, 3);
+  check('…and rocks that miss never become pickups', !w.itemList.some((it) => it.type === 'rock'));
 }
 
 {
@@ -819,15 +839,20 @@ section('Items');
   p.item = { type: 'rock', uses: 1 };
   const P = pad();
   P.press(w, 'p0', 'act', 0, -1); P.release(w, 'p0', 0, -1);
-  let midAirGround = false;
-  const ev = run(w, 2.5, () => { const r = w.itemList.find((it) => it.type === 'rock'); if (r && r.state === 'ground' && r.body && r.body.getPosition().y < -1.5) midAirGround = true; });
-  check('…it never turns into a pickup at the top of its arc', !midAirGround);
+  let pickup = false;
+  const ev = run(w, 2.5, () => { if (w.itemList.some((it) => it.type === 'rock' && it.state === 'ground')) pickup = true; });
+  const crumbled = ev.filter((e) => e.type === 'shatter');
   check('…your own throw never hits you', !ev.some((e) => e.type === 'hit' && e.id === p.id));
-  check('…and once it comes to rest it is a pickup again', w.itemList.some((it) => it.type === 'rock' && it.state === 'ground'));
+  check('…a miss crumbles on the ground, not at the top of its arc', crumbled.length === 1 && crumbled[0].y > -1.5, crumbled);
+  check('…without ever being a pickup', !pickup && !w.itemList.some((it) => it.type === 'rock'));
+  p.item = { type: 'rock', uses: 2 };
+  w._dropItem(p);
+  run(w, 1);
+  check('a rock knocked out of your hands is still a pickup, with its throws left', w.itemList.some((it) => it.type === 'rock' && it.state === 'ground' && it.uses === 2));
 }
 
 {
-  // One thing at a time: gloves on means no bat, bomb or rock.
+  // One thing at a time: gloves on means no bat, spear or rock.
   const w = world('rooftop', 1, { items: true });
   const p = w.players[0];
   place(p, -2); run(w, 0.3);
@@ -866,6 +891,45 @@ section('Items');
   b.gloveT = 6;
   w._hit(a, b, NM.HITS.jab, 1, 1, 0, [], { kind: 'jab' });
   check('a light hit leaves the gloves on', b.gloveT > 5 && !w.itemList.some((it) => it.type === 'glove'));
+}
+
+section('Spear');
+{
+  // p0 holds a spear facing right; p1 stands dx away. Returns p1's hit (if any).
+  const thrust = (dx, o = {}) => {
+    const w = world('rooftop', 2);
+    const [a, b] = w.players;
+    place(a, 0); place(b, 8); run(w, 0.3);
+    a.facing = 1; a.item = { type: 'spear', uses: o.uses || NM.SPEAR_USES };
+    const P = pad();
+    if (o.duck) { P.stick(w, 'p1', 0, 1); run(w, 0.3); }
+    place(b, dx);
+    if (o.y) place(b, dx, pos(w, a).y + o.y);
+    const [x, y] = o.aim || [1, 0];
+    P.press(w, 'p0', 'act', x, y); P.release(w, 'p0', x, y);
+    const evs = run(w, 0.5);
+    return { a, b, evs, hit: evs.find((e) => e.type === 'hit' && e.id === 'p1') };
+  };
+  const tip = thrust(2.5), shaft = thrust(1.3);
+  check('the tip hits hard', tip.hit && tip.hit.kind === 'spear' && tip.hit.tip && tip.hit.d === NM.HITS.spear.d, tip.hit);
+  check('…enough to knock a fresh fighter limp', tip.hit && tip.hit.kb >= NM.TUMBLE_KB, tip.hit && tip.hit.kb);
+  check('…the shaft less so', shaft.hit && !shaft.hit.tip && shaft.hit.d === NM.HITS.spearShaft.d && shaft.hit.kb < tip.hit.kb, shaft.hit);
+  check('…and someone right up close is inside the point', [0, 0.2, 0.4, 0.6].every((dx) => !thrust(dx).hit));
+  check('nobody behind is hit', [-0.6, -1.5, -2.5].every((dx) => !thrust(dx).hit));
+  check('a duck slips under a level poke', !thrust(2.3, { duck: true }).hit);
+  check('…but not a low one (stick down)', !!thrust(2.3, { duck: true, aim: [0, 1] }).hit);
+  check('it pokes overhead too', !!thrust(0, { y: -2.8, aim: [0, -1] }).hit);
+  check('a hit spends one use', tip.a.item && tip.a.item.uses === NM.SPEAR_USES - 1);
+  const last = thrust(2.5, { uses: 1 });
+  check('…and the last one breaks it', !last.a.item && last.evs.some((e) => e.type === 'break'));
+}
+{
+  const w = world('rooftop', 1);
+  const p = w.players[0];
+  p.item = { type: 'spear', uses: 2 };
+  w._dropItem(p);
+  const it = w.itemList[0];
+  check('a dropped spear keeps its remaining uses', !p.item && it && it.type === 'spear' && it.uses === 2);
 }
 
 section('Item spawns are safe');

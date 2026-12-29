@@ -141,7 +141,7 @@
         let navigated = false;
         const go = function () {
           if (navigated) return; navigated = true;
-          if (window.Iris && typeof window.Iris.transitionTo === 'function') window.Iris.transitionTo('/', origin, { emoji: '💣', name: 'Game Hub', color: '#171233' });
+          if (window.Iris && typeof window.Iris.transitionTo === 'function') window.Iris.transitionTo('/', origin, window.Iris.HUB);
           else window.location.href = '/';
         };
         socket.emit('host:leave', {}, go);
@@ -309,6 +309,7 @@
     }
     startBtn.disabled = !l.canStart;    if (addBotBtn) addBotBtn.disabled = l.total >= l.capacity;
     configHint.textContent = l.canStart ? '' : ('Need at least ' + l.minPlayers + ' bombers (add a CPU to fill in).');
+    if (window.Stage3D) window.Stage3D.lobby('bombbrawl', l);
   }
 
   function setSeg(seg, attr, value) {

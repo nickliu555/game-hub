@@ -509,6 +509,7 @@
   function playError(reason) {
     return {
       'not-your-turn': "It's not your turn yet.",
+      'holding': 'One moment…',
       'illegal-card': "You can't play that card right now.",
       'not-in-hand': 'That card is no longer in your hand.',
       'not-playing': 'The trick has already moved on.',

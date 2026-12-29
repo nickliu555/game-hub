@@ -82,11 +82,13 @@
   socket.on('host:reaction', function (event) { if (event && typeof event.index === 'number') spawnReaction(event.index); });
   socket.on('state:reactionsMuted', function (event) { if (state) { state.reactionsMuted = !!(event && event.muted); updateMuteBtn(); } });
   ui.activate(el('pauseBtn'), function () { if (state) command(state.paused ? 'host:resume' : 'host:pause'); });
+  /** The 3D arena behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('stackingroyale', kind, data); }
   function lobbyRoster() {
     el('lobbyRoster').replaceChildren();
     if (!state.players.length) { const empty = document.createElement('p'); empty.className = 'player-empty'; empty.textContent = 'Waiting for players to join...'; el('lobbyRoster').append(empty); }
     state.players.forEach(function (player) {
-      const row = document.createElement('div'); row.className = 'player-chip' + (player.connected ? '' : ' disconnected') + (player.isBot ? ' is-bot' : '');
+      const row = document.createElement('div'); row.dataset.pid = player.id; row.className = 'player-chip' + (player.connected ? '' : ' disconnected') + (player.isBot ? ' is-bot' : '');
       const kick = document.createElement('button'); kick.type = 'button'; kick.className = 'kick'; kick.title = 'Remove ' + player.name; kick.setAttribute('aria-label', kick.title); kick.innerHTML = ui.icon('x');
       ui.activate(kick, function () {
         if (state.phase !== 'LOBBY') return;
@@ -166,7 +168,7 @@
     updateMuteBtn();
     fillSelection();
     const signature = JSON.stringify(state.players.map(function (player) { return [player.id, player.name, player.color, player.connected, player.alive, player.placement, player.lines, player.sent]; })) + state.phase + selected.join('|');
-    if (signature !== rosterSignature) { rosterSignature = signature; if (lobby) lobbyRoster(); else if (final) finalRoster(); else battleRoster(); }
+    if (signature !== rosterSignature) { rosterSignature = signature; if (lobby) lobbyRoster(); else if (final) finalRoster(); else battleRoster(); if (window.Stage3D) window.Stage3D.lobby('stackingroyale', state); }
     el('lobbyRoster').querySelectorAll('.kick').forEach(function (button) { button.disabled = !authorized || !socket.connected || !lobby; });
     if (!lobby && !final) {
       const alive = state.players.filter(function (player) { return player.alive; }).length;
@@ -185,6 +187,7 @@
       if (over) el('aliveCount').textContent = 'Game over';
       featured();
     }
+    if (!lobby) scene(final ? 'final' : 'match', { state: state, selected: selected });
   }
   function applyState(next) {
     if (!next || !Array.isArray(next.players)) return;
@@ -220,7 +223,7 @@
     } else if (event.type === 'attack') {
       const from = state.players.find(function (item) { return item.id === event.from; });
       const to = state.players.find(function (item) { return item.id === event.to; });
-      line.append(ui.name(from), ' sent ' + (event.rows || 0) + ' to ', ui.name(to)); ui.sound('attack');
+      line.append(ui.name(from), ' sent ' + (event.rows || 0) + ' to ', ui.name(to)); ui.sound('attack'); scene('attack', event);
     } else return;
     el('battleFeed').prepend(line); while (el('battleFeed').children.length > 8) el('battleFeed').lastChild.remove();
   });

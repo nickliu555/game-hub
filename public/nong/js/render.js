@@ -3,7 +3,9 @@
 
   // Retro neon renderer for Nong. Draws the arena outline, the goal mouths in
   // each seat's colour, the paddles, a trailing ball and a name tag outside
-  // every side. Purely a view over a Nong.World.
+  // every side. Purely a view over a Nong.World. The arena, paddles and ball are
+  // normally 3D models on a canvas underneath (render3d.js), with the rest drawn
+  // here on top; without WebGL this draws all of it.
 
   var BG = '#07060F';
   var FLOOR = '#0D0B1E';
@@ -41,6 +43,7 @@
       var padBottom = (world.n === 2 ? 24 : 84) * u;
       return { minX: minX - padX, maxX: maxX + padX, minY: minY - padTop, maxY: maxY + padBottom };
     }());
+    this.view3d = window.Kit3D ? window.Kit3D.mount(canvas, window.Nong3D) : null;
     self.resize();
   }
 
@@ -93,16 +96,26 @@
     dt = dt || 0;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, c.width, c.height);
+    var view = this.view3d;
+    var in3d = !!view && !view.lost;
+    if (view) view.show(in3d);
+    if (in3d) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      view.draw(this, { x0: -this.ox / S, x1: (c.width - this.ox) / S, y0: -this.oy / S, y1: (c.height - this.oy) / S }, alpha, dt);
+    } else {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
     ctx.setTransform(S, 0, 0, S, this.ox, this.oy);
 
     // Floor.
-    ctx.beginPath();
-    w.verts.forEach(function (v, i) { if (i) ctx.lineTo(v[0], v[1]); else ctx.moveTo(v[0], v[1]); });
-    ctx.closePath();
-    ctx.fillStyle = FLOOR;
-    ctx.fill();
+    if (!in3d) {
+      ctx.beginPath();
+      w.verts.forEach(function (v, i) { if (i) ctx.lineTo(v[0], v[1]); else ctx.moveTo(v[0], v[1]); });
+      ctx.closePath();
+      ctx.fillStyle = FLOOR;
+      ctx.fill();
+    }
 
     // Centre line (2P) / centre spot.
     ctx.save();
@@ -142,7 +155,9 @@
       var live = !!(p && p.alive);
       ctx.save();
       ctx.lineCap = 'round';
-      if (!p) {
+      if (in3d) {
+        if (live) { ctx.setLineDash([10 * U, 12 * U]); goalLine(ctx, side, w.goalLine, hexA(p.color, 0.55), 3 * U, 0); }
+      } else if (!p) {
         line(ctx, side, 0, side.len, WALL, 8 * U, 10 * U);
       } else if (!live) {
         line(ctx, side, 0, side.len, DEAD, 12 * U, 0);
@@ -172,7 +187,7 @@
 
     // Paddles.
     w.paddles.forEach(function (p) {
-      if (!p.alive) return;
+      if (!p.alive || in3d) return;
       var side = w.sides[p.side];
       var s = p.prevS + (p.s - p.prevS) * alpha;
       var cpos = w.paddleCenter(p, s);
@@ -199,7 +214,7 @@
       this.trail.length = 0;
     }
     var R = w.ballR;
-    for (var ti = 0; ti < this.trail.length; ti++) {
+    for (var ti = 0; ti < this.trail.length && !in3d; ti++) {
       var tp = this.trail[ti];
       var a = (ti + 1) / (this.trail.length + 1);
       ctx.fillStyle = 'rgba(233,230,255,' + (a * 0.28).toFixed(3) + ')';
@@ -210,7 +225,7 @@
     ctx.shadowColor = '#ffffff';
     ctx.shadowBlur = 20;
     ctx.fillStyle = '#ffffff';
-    if (!b.hidden && !(b.speed === 0 && w.frozen && Math.floor(performance.now() / 300) % 2)) {
+    if (!in3d && !b.hidden && !(b.speed === 0 && w.frozen && Math.floor(performance.now() / 300) % 2)) {
       ctx.fillRect(bx - R, by - R, R * 2, R * 2);
     }
     ctx.restore();

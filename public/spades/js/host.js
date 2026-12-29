@@ -101,6 +101,7 @@
 
   // ---------------- View stack ----------------
   let currentView = 'lobby';
+  let t3 = null;   // the 3D table; stays null where it can't run
   let showTimer = null;
   function forceSingle(name) {
     if (name !== 'table') clearSeatBubbles();
@@ -109,6 +110,7 @@
       views[k].classList.remove('fading-out');
     });
     currentView = name;
+    if (t3) t3.view(name);
     // The seats had no size to measure while the table was hidden; fit them now it's up.
     if (name === 'table') { fitSeatNames(); placeBubbles(); }
   }
@@ -124,6 +126,7 @@
     if (showTimer) { clearTimeout(showTimer); showTimer = null; forceSingle(currentView); }
     const from = views[currentView];
     currentView = name;
+    if (t3) t3.view(name);
     if (!from) { forceSingle(name); if (done) done(); return; }
     from.classList.add('fading-out');
     showTimer = setTimeout(function () {
@@ -425,6 +428,7 @@
 
   socket.on('host:emote', function (p) {
     if (!p || typeof p.id !== 'string' || typeof p.e !== 'string') return;
+    if (t3 && t3.say(p.id, p.e)) return;
     if (p.kind === 'bubble' && currentView === 'table' && seatByPlayer[p.id]) showSeatEmote(p.id, p.e);
     else spawnReaction(p.e);
   });
@@ -572,6 +576,7 @@
 
     startBtn.disabled = !l.canStart;
     addBotBtn.disabled = l.total >= l.capacity;
+    if (window.Stage3D) window.Stage3D.lobby('spades', l);
   }
 
   // ---- Pointer-drag between / within teams ----
@@ -817,6 +822,8 @@
   // Paired with TRICK_END_DURATION_MS in server/spades/game.js (3.5 s): the hold
   // plus the 0.62 s sweep must finish before the server starts the next trick.
   const TRICK_HOLD_MS = 2500;
+  let badgeTimer = null;
+  let calledAt = 0;
   let collectTimer = null;
   let collectKey = null;
 
@@ -1011,6 +1018,7 @@
   function renderBidTable(s) {
     indexSeats(s.seats);
     renderHeader(s, true);
+    clearTimeout(badgeTimer);
     if (collectTimer) { clearTimeout(collectTimer); collectTimer = null; }
     renderSeats(s.seats, { bidding: true, turnPlayerId: s.bidTurnPlayerId });
     renderTrickCards([], {});
@@ -1031,6 +1039,7 @@
     sub.textContent = 'Hand ' + s.handNumber;
     trickBadge.appendChild(nameEl);
     trickBadge.appendChild(sub);
+    trickBadge.classList.remove('takes');
     trickBadge.hidden = false;
 
     if (s.bidTurnPlayerId && s.bidTurnPlayerId !== lastBidTurnId) {
@@ -1044,6 +1053,7 @@
   function renderTable(s) {
     indexSeats(s.seats);
     renderHeader(s, false);
+    clearTimeout(badgeTimer);
     if (collectTimer) { clearTimeout(collectTimer); collectTimer = null; }
     renderSeats(s.seats, { turnPlayerId: s.turnPlayerId });
     renderTrickCards(s.trick, {});
@@ -1080,7 +1090,7 @@
     adoptFx(s);
     if (s.spadesBroken && !spadesWereBroken) {
       spadesWereBroken = true;
-      playGlassBreak();
+      onLanding(1600, playGlassBreak);
       shatter();
     }
   }
@@ -1129,23 +1139,32 @@
       ptsEl.textContent = 'Team ' + team.label + ' · ' + team.tricks + ' / ' + team.bid;
     }
     trickBadge.appendChild(nameEl); trickBadge.appendChild(ptsEl);
-    trickBadge.hidden = false;
+    trickBadge.classList.add('takes');
 
     // Let the winning card sit lit for a beat, then sweep the pile to its
     // owner. Keyed so a re-render mid-pause doesn't restart the sweep.
     const key = s.handNumber + ':' + s.trickNumber;
+    // If the last card broke spades, that gets the table to itself first; only
+    // then is the winner called.
+    const extra = Math.max(0, (s.showMs || 0) - 950);
     if (key !== collectKey) {
       collectKey = key;
+      calledAt = Date.now() + (extra ? extra + 950 : 0);
       if (collectTimer) clearTimeout(collectTimer);
       collectTimer = setTimeout(function () {
         collectTimer = null;
         collectTrick(seatByPlayer[r.winnerId]);
-      }, TRICK_HOLD_MS);
-      if (currentView === 'table') {
+      }, TRICK_HOLD_MS + extra);
+      const call = function () {
+        trickBadge.hidden = false;
+        if (currentView !== 'table') return;
         if (r.bustedNil && key !== bustedKey) { bustedKey = key; playNilBusted(); }
         else playTrickWin();
-      }
+      };
+      clearTimeout(badgeTimer);
+      if (extra) badgeTimer = setTimeout(call, calledAt - Date.now()); else call();
     }
+    trickBadge.hidden = Date.now() < calledAt;
 
     checkCardFx(s);
     show('table');
@@ -1532,6 +1551,7 @@
     lastTurnId = null; lastTrickNumber = 0; lastBidTurnId = null;
     fxHandKey = null;
     collectKey = null; bustedKey = '';
+    clearTimeout(badgeTimer);
     if (collectTimer) { clearTimeout(collectTimer); collectTimer = null; }
     spadesWereBroken = false;
     shatterLayer.innerHTML = '';
@@ -1548,6 +1568,20 @@
     lastHumanTotal = -1;
     show('lobby');
   });
+
+  // ---------------- 3D table ----------------
+  // Follows the same snapshots, underneath this page's own labels (after the
+  // handlers above, so the right screen is already up).
+  if (window.SpadesTable3D) {
+    t3 = window.Table3D.start({
+      socket: socket, director: window.SpadesTable3D, views: ['deal', 'table'], back: ['handend', 'final'],
+      table: { mark: '\u2660', marks: ['\u2660', '\u2663'], felt: ['#34508f', '#22376b', '#121f42'], rug: '#2a2f55', wood: 0x4a3626, src: function (c) { return c === 'back' ? '/spades/assets/back.svg' : cardSrc(c); } },
+      events: { 'state:bid': 'bid', 'state:deal': 'deal', 'state:table': 'table', 'state:trickEnd': 'trickEnd', 'state:handEnd': 'handEnd', 'state:final': 'final', 'state:reset': 'reset' },
+      plates: function () { return SEATS.map(function (l) { return [l, document.getElementById('seat-' + l)]; }).concat([[{ x: 0, z: -0.12 }, trickBadge], [{ x: 0, z: trickBadge.hidden ? 0 : 1 }, waitingNote]]); },
+    });
+  }
+  /** Sound for something the 3D table is still throwing: wait for it to land. */
+  function onLanding(ms, fn) { if (t3) t3.lag(ms, fn); else fn(); }
 
   // ---------------- Boot ----------------
   renderQR();

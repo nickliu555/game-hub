@@ -1,7 +1,10 @@
 /* Chomp-Man — host canvas renderer. Draws the maze, pellets, fruit,
  * chompers (with mouth animation, power growth + end-of-power flash) and ghosts
  * (frightened / eyes states), plus per-player name tags.
- * Purely presentational — never mutates the world.
+ *
+ * Purely presentational — never mutates the world. The scene is normally
+ * drawn in 3D on a canvas underneath (render3d.js), with effects and names drawn
+ * here on top; without WebGL this draws all of it in 2D.
  */
 (function (global) {
   'use strict';
@@ -20,6 +23,7 @@
     this.ctx = canvas.getContext('2d');
     this.world = world;
     this.dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    this.view3d = global.Kit3D ? global.Kit3D.mount(canvas, global.ChompMan3D) : null;
     this.resize();
   }
 
@@ -42,22 +46,31 @@
     return { ts, ox, oy, gw, gh };
   };
 
-  Renderer.prototype.render = function () {
+  Renderer.prototype.render = function (dt) {
     const ctx = this.ctx, b = this.world.board;
     if (!b) return;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cssW, this.cssH);
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
     const m = this._metrics();
-    ctx.translate(m.ox, m.oy);
     const ts = m.ts;
+    const v = this.view3d, in3d = this._in3d = !!v && !v.lost;
+    if (v) v.show(in3d);
+    if (in3d) {
+      const x0 = -m.ox / ts, y0 = -m.oy / ts;
+      v.draw(this, { x0: x0, y0: y0, x1: x0 + this.cssW / ts, y1: y0 + this.cssH / ts }, Math.min(0.1, dt || 0));
+    } else {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, this.cssW, this.cssH);
+    }
+    ctx.translate(m.ox, m.oy);
 
-    this._drawMaze(ctx, b, ts);
-    this._drawPellets(ctx, b, ts);
-    this._drawFruit(ctx, ts);
-    this._drawGhosts(ctx, ts);
+    if (!in3d) {
+      this._drawMaze(ctx, b, ts);
+      this._drawPellets(ctx, b, ts);
+      this._drawFruit(ctx, ts);
+      this._drawGhosts(ctx, ts);
+    }
     this._drawChompers(ctx, ts);
 
     ctx.restore();
@@ -187,6 +200,13 @@
     ctx.stroke();
   };
 
+  /** Where a tile's middle is on the canvas, `up` tiles off the floor in 3D, and how big a tile is there. */
+  Renderer.prototype._spot = function (x, y, up, ts) {
+    if (!this._in3d) return { x: x * ts + ts / 2, y: y * ts + ts / 2, k: ts };
+    const m = this._metrics(), p = this.view3d.pixel(x + 0.5, up, y + 0.5);
+    return { x: p.x - m.ox, y: p.y - m.oy, k: p.k };
+  };
+
   Renderer.prototype._drawChompers = function (ctx, ts) {
     const w = this.world;
     const DEATH = (window.ChompMan && window.ChompMan.DEATH_ANIM_SEC) || 0.9;
@@ -202,14 +222,14 @@
         }
         continue;
       }
-      const cx = p.x * ts + ts / 2, cy = p.y * ts + ts / 2;
-      const r = ts * (p.powered ? 0.66 : 0.44);
+      const size = p.powered ? 0.66 : 0.44, at = this._spot(p.x, p.y, size * 0.9, ts), cx = at.x, cy = at.y;
+      const r = at.k * size;
       const face = (p.facing != null) ? p.facing : (p.dirIdx >= 0 ? p.dirIdx : 3);
       const ang = [Math.PI * 1.5, Math.PI * 0.5, Math.PI, 0][face];
       const open = 0.14 + 0.20 * Math.abs(Math.sin(p.mouth || 0));
       // End-of-power blink: only in the final POWER_FLASH_SEC, ramping up.
       // Never while the board is frozen at round end: the blink would stick on
-      // its faded beat and leave the (crowned) winner dimmed.
+      // its faded beat and leave the winner dimmed.
       let alpha = 1, ending = false;
       if (p.powered && !w.settleFreeze) {
         const flash = (typeof this.world.flashSec === 'function') ? this.world.flashSec() : ((window.ChompMan && window.ChompMan.POWER_FLASH_SEC) || 2);
@@ -222,47 +242,51 @@
       }
       // Unmistakable POWER aura (glow + smooth rings + orbiting sparkles).
       ctx.globalAlpha = alpha;
-      if (p.powered) this._drawPowerAura(ctx, cx, cy, r, ts, ac, ending, p.color);
-      ctx.fillStyle = p.color;
+      if (p.powered) this._drawPowerAura(ctx, cx, cy, r, at.k, ac, ending, p.color);
+      if (!this._in3d) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, ang + open * Math.PI, ang - open * Math.PI + Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        // Eye.
+        ctx.fillStyle = '#1a1a2e';
+        // Perpendicular to facing, but keep it on TOP when moving horizontally.
+        let eyeAng = ang - Math.PI / 2;
+        if (face === 2) eyeAng = -Math.PI / 2; // left: eye on top (matches right)
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(eyeAng) * r * 0.35, cy + Math.sin(eyeAng) * r * 0.35, Math.max(1.5, r * 0.13), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Name tag.
+      this._nameTag(ctx, p, cx, Math.max(ts * 0.75 - this._metrics().oy, cy - r - at.k * (this._in3d ? 0.22 : 0.32)), at.k);
+    }
+  };
+
+  // Chomper death: the wedge opens wider until it closes into nothing, then a
+  // burst of sparks.
+  Renderer.prototype._drawDyingChomper = function (ctx, p, ts, t) {
+    const at = this._spot(p.x, p.y, 0.4, ts), cx = at.x, cy = at.y;
+    ts = at.k;
+    const r = ts * 0.44;
+    const face = (p.facing != null) ? p.facing : (p.dirIdx >= 0 ? p.dirIdx : 3);
+    const ang = [Math.PI * 1.5, Math.PI * 0.5, Math.PI, 0][face];
+    const open = 0.05 + 0.95 * gone(t); // mouth opens to a full circle → vanishes
+    ctx.save();
+    ctx.fillStyle = p.color;
+    if (!this._in3d && open < 1) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, ang + open * Math.PI, ang - open * Math.PI + Math.PI * 2);
       ctx.closePath();
       ctx.fill();
-      // Eye.
-      ctx.fillStyle = '#1a1a2e';
-      // Perpendicular to facing, but keep it on TOP when moving horizontally.
-      let eyeAng = ang - Math.PI / 2;
-      if (face === 2) eyeAng = -Math.PI / 2; // left: eye on top (matches right)
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(eyeAng) * r * 0.35, cy + Math.sin(eyeAng) * r * 0.35, Math.max(1.5, r * 0.13), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      // Name tag.
-      this._nameTag(ctx, p, cx, cy - r - ts * 0.32, ts);
     }
-  };
-
-  // Chomper death: the wedge opens wider until it closes into nothing,
-  // with a small shrink + fade + a burst of sparks at the end.
-  Renderer.prototype._drawDyingChomper = function (ctx, p, ts, t) {
-    const cx = p.x * ts + ts / 2, cy = p.y * ts + ts / 2;
-    const r = ts * 0.44 * (1 - t * 0.35);
-    const face = (p.facing != null) ? p.facing : (p.dirIdx >= 0 ? p.dirIdx : 3);
-    const ang = [Math.PI * 1.5, Math.PI * 0.5, Math.PI, 0][face];
-    const open = 0.14 + t * 0.86; // mouth opens to a full circle → vanishes
-    ctx.save();
-    ctx.globalAlpha = 1 - t * 0.25;
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, ang + open * Math.PI, ang - open * Math.PI + Math.PI * 2);
-    ctx.closePath();
-    ctx.fill();
-    // Sparks in the final third.
-    if (t > 0.6) {
-      const st = (t - 0.6) / 0.4;
+    // A pop of sparks once there's nothing left.
+    if (t > 0.74) {
+      const st = (t - 0.74) / 0.26;
       ctx.globalAlpha = (1 - st) * 0.9;
       ctx.fillStyle = p.color;
       const spread = ts * (0.5 + st * 1.1);
@@ -278,6 +302,9 @@
 
   // A loud but SMOOTH "I have the power pellet" aura: soft glow + gold ring +
   // a gently-pulsing outer ring + sparkles orbiting smoothly around the body.
+  /** How gone a dying chomper is, 0 to 1: a beat of shock, then the mouth opens all the way round. */
+  const gone = function (t) { const k = Math.max(0, Math.min(1, (t - 0.12) / 0.66)); return k * (0.55 + 0.45 * k); };
+
   Renderer.prototype._drawPowerAura = function (ctx, cx, cy, r, ts, now, ending, color) {
     const col = color || '#FFE100';
     const pulse = 0.5 + 0.5 * Math.sin(now * 4);       // smooth, unhurried
@@ -285,6 +312,9 @@
     ctx.save();
     ctx.shadowColor = ending ? '#FFFFFF' : col;
     ctx.shadowBlur = ts * (0.9 + 0.4 * pulse);
+    if (this._in3d) {   // drawn on top of the 3D body, so keep it off their face
+      ctx.beginPath(); ctx.rect(cx - ts * 4, cy - ts * 4, ts * 8, ts * 8); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip('evenodd');
+    }
     // Soft radial glow tinted with the player's colour.
     const grd = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 1.95);
     grd.addColorStop(0, col + '4D');
@@ -335,5 +365,5 @@
     ctx.closePath();
   }
 
-  global.ChompManRender = { Renderer };
+  global.ChompManRender = { Renderer, gone };
 })(typeof window !== 'undefined' ? window : globalThis);

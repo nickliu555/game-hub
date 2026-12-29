@@ -8,10 +8,16 @@
     <link rel="stylesheet" href="hub.css">
     <link rel="stylesheet" href="/shared/iris.css">
     <script src="/shared/iris.js" defer></script>
+    <script src="/shared/3d/three.min.js" defer></script>
+    <script src="/shared/3d/kit3d.js" defer></script>
+    <script src="/shared/3d/models3d.js" defer></script>
+    <script src="/shared/3d/hub3d.js" defer></script>
 </head>
 <body>
+    <canvas id="shelf3d" aria-hidden="true" hidden></canvas>
+
     <header class="hub-header">
-        <h1>🎮 <span class="accent">Game</span> Hub</h1>
+        <h1><img class="hub-mark" src="/shared/icons/hub.webp" alt=""> <span class="accent">Game</span> Hub</h1>
         <p>Pick a game and start playing</p>
     </header>
 
@@ -26,23 +32,35 @@
     <button class="fullscreen-btn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
 
     <script>
+        let gameList = [];
         async function loadGames() {
             try {
                 const res = await fetch('/api/games');
-                const games = await res.json();
-                render(games);
+                gameList = await res.json();
+                render(gameList);
             } catch (e) {
                 document.getElementById('gameSections').innerHTML =
                     '<p style="color:#8f98a0;">Failed to load games.</p>';
-            } finally {
-                if (window.Iris && typeof window.Iris.ready === 'function') {
-                    window.Iris.ready();
-                }
             }
+            // The loading cover opens on the finished shelf, but never waits long for it.
+            await Promise.race([buildShelf(), new Promise(done => setTimeout(done, 1500))]);
+            if (window.Iris && typeof window.Iris.ready === 'function') window.Iris.ready();
+        }
+
+        let shelf = null;
+        const scriptsIn = new Promise(done => document.addEventListener('DOMContentLoaded', done));
+        const cardOf = {};
+        async function buildShelf() {
+            await scriptsIn;
+            if (!window.Hub3D || !gameList.length) return;
+            shelf = window.Hub3D.start(document.getElementById('shelf3d'), document.getElementById('gameSections'), gameList, cardOf);
+            if (shelf && shelf.on && !shelf.shown) await new Promise(done => { shelf.onready = done; });
         }
 
         // Fixed display order for the category sections. Games without a known
         // category fall into a trailing "More" group so nothing is ever hidden.
+        const PEOPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2-7 5v2h14v-2c0-3-3-5-7-5Zm8-2a3.4 3.4 0 1 0-1.6-6.4A6 6 0 0 1 15 10.4c.6.4 1.3.6 2 .6Zm1 2.2c1.3 1.2 2 2.8 2 4.8v2h3v-2c0-2.6-2-4.4-5-4.8Z"/></svg>';
+        const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h-5v-2h3V6h2v7Z"/></svg>';
         const CATEGORY_ORDER = ['Social', 'Arcade', 'Strategy'];
 
         function render(games) {
@@ -61,15 +79,20 @@
             groups.forEach((list, category) => {
                 if (!list.length) return;
 
-                const label = document.createElement('div');
+                const section = document.createElement('section');
+                section.className = 'shelf';
+                section.dataset.category = category;
+                const label = document.createElement('h2');
                 label.className = 'section-label';
                 label.textContent = category;
-                container.appendChild(label);
+                section.appendChild(label);
 
                 const cards = document.createElement('div');
                 cards.className = 'game-cards';
+                cards.style.setProperty('--n', list.length);
                 list.forEach(game => cards.appendChild(buildCard(game)));
-                container.appendChild(cards);
+                section.appendChild(cards);
+                container.appendChild(section);
             });
         }
 
@@ -81,19 +104,25 @@
 
             card.innerHTML = `
                 <div class="game-card-header">
-                    <span class="game-emoji">${emojiHtml(game)}</span>
+                    ${iconHtml(game)}
                     <div class="game-info">
                         <div class="game-name">${esc(game.name)}</div>
                         <div class="game-tagline">${esc(game.tagline)}</div>
                         <div class="game-meta">
-                            <span>👥 ${esc(game.playerCount)}</span>
-                            <span>⏱ ${esc(game.duration)}</span>
+                            <span>${PEOPLE}${esc(game.playerCount)}</span>
+                            <span>${CLOCK}${esc(game.duration)}</span>
                         </div>
                     </div>
-                    <span class="game-details-hint" aria-hidden="true">ⓘ</span>
                 </div>
             `;
 
+            cardOf[game.id] = card;
+            card.style.setProperty('--c', game.color || '#666');
+            const point = (on) => { if (shelf) shelf.point(on ? game.id : null); };
+            card.addEventListener('mouseenter', () => point(true));
+            card.addEventListener('mouseleave', () => point(false));
+            card.addEventListener('focus', () => point(true));
+            card.addEventListener('blur', () => point(false));
             card.addEventListener('click', () => openDetails(game));
             card.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -105,14 +134,13 @@
             return card;
         }
 
-        function emojiHtml(game) {
-            return game.badgeText
-                ? `<span class="game-badge" style="background:${esc(game.color || '#666')}">${esc(game.badgeText)}</span>`
-                : esc(game.emoji);
+        function iconHtml(game) {
+            return `<span class="game-tile" style="--c:${esc(game.color || '#666')}"><img src="${esc(game.icon)}" alt=""></span>`;
         }
 
         // ─── Details modal ───────────────────────────────
         let modalOverlay = null;
+        let opener = null;
 
         function ensureModal() {
             if (modalOverlay) return;
@@ -123,7 +151,7 @@
                 <div class="hub-modal" role="dialog" aria-modal="true" aria-labelledby="hubModalName">
                     <button type="button" class="hub-modal-close" aria-label="Close">✕</button>
                     <div class="hub-modal-header">
-                        <span class="game-emoji"></span>
+                        <span class="modal-tile"></span>
                         <div class="game-info">
                             <div class="game-name" id="hubModalName"></div>
                             <div class="game-tagline"></div>
@@ -148,12 +176,12 @@
         function openDetails(game) {
             ensureModal();
 
-            modalOverlay.querySelector('.hub-modal-header .game-emoji').innerHTML = emojiHtml(game);
+            modalOverlay.querySelector('.modal-tile').innerHTML = iconHtml(game);
             modalOverlay.querySelector('.hub-modal-header .game-name').textContent = game.name || '';
             modalOverlay.querySelector('.hub-modal-header .game-tagline').textContent = game.tagline || '';
             modalOverlay.querySelector('.hub-modal-header .game-meta').innerHTML = `
-                <span>👥 ${esc(game.playerCount)}</span>
-                <span>⏱ ${esc(game.duration)}</span>
+                <span>${PEOPLE}${esc(game.playerCount)}</span>
+                <span>${CLOCK}${esc(game.duration)}</span>
             `;
 
             const rulesHtml = game.rules && game.rules.length
@@ -178,7 +206,10 @@
                 startIrisTransition(e, game);
             });
 
+            opener = document.activeElement;
             modalOverlay.hidden = false;
+            document.body.classList.add('is-picked');
+            if (shelf) shelf.open(game.id);
             document.body.style.overflow = 'hidden';
             modalOverlay.querySelector('.hub-modal-close').focus();
         }
@@ -187,6 +218,9 @@
             if (!modalOverlay || modalOverlay.hidden) return;
             modalOverlay.hidden = true;
             document.body.style.overflow = '';
+            document.body.classList.remove('is-picked');
+            if (shelf) shelf.open(null);
+            if (opener) opener.focus({ preventScroll: true });
         }
 
         function esc(str) {
@@ -199,7 +233,7 @@
             e.preventDefault();
             const href = e.currentTarget.getAttribute('href');
             window.Iris.transitionTo(href, e, {
-                emoji: game.emoji,
+                icon: game.icon,
                 name: game.name,
                 color: game.color,
             });

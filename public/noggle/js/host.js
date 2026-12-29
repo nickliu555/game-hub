@@ -10,6 +10,8 @@
     round: document.getElementById('view-round'),
     final: document.getElementById('view-final'),
   };
+  /** The 3D tray of dice behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('noggle', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name);
     if (name !== 'final') {
@@ -191,7 +193,7 @@
       renderLobby({ players: res.players });
       if (res.phase === 'LOBBY') show('lobby');
       else if (res.phase === 'INTRO') renderIntro(res.intro);
-      else if (res.phase === 'ROUND') { show('round'); applyRound(res.round); renderCounts(res.counts); }
+      else if (res.phase === 'ROUND') { show('round'); scene('round', res.round); applyRound(res.round); renderCounts(res.counts); }
       else if (res.phase === 'FINAL') { show('final'); renderFinal(res); }
       if (window.Iris && typeof window.Iris.ready === 'function') window.Iris.ready();
     });
@@ -214,6 +216,7 @@
   // ---------------- Lobby ----------------
   let lastLobbyPlayerCount = -1;
   function renderLobby(state) {
+    if (window.Stage3D) window.Stage3D.lobby('noggle', state);
     const players = (state && state.players) || [];
     if (lastLobbyPlayerCount >= 0 && players.length > lastLobbyPlayerCount) playDing();
     lastLobbyPlayerCount = players.length;
@@ -323,6 +326,7 @@
     stopIntroTimer();
     if (revealOverlay) revealOverlay.hidden = true;
     show('intro');
+    scene('intro', payload);
     if (payload && typeof payload.serverNow === 'number') clockOffset = payload.serverNow - Date.now();
     const endsAt = (payload && payload.endsAt) || (Date.now() + 4000);
     function tick() {
@@ -418,7 +422,7 @@
     const atFinal = t5 + 5;
     if (atFinal >= now - 0.03) playTick(0, Math.max(now, atFinal));
   }
-  socket.on('state:round', function (r) { stopIntroTimer(); show('round'); applyRound(r); });
+  socket.on('state:round', function (r) { stopIntroTimer(); show('round'); scene('round', r); applyRound(r); });
 
   function renderCounts(counts) {
     counts = counts || [];
@@ -439,7 +443,7 @@
       );
     }).join('');
   }
-  socket.on('state:counts', function (p) { if (p) renderCounts(p.counts); });
+  socket.on('state:counts', function (p) { if (p) { scene('counts', p.counts); renderCounts(p.counts); } });
 
   // ---------------- Final ----------------
   socket.on('state:final', function (f) {
@@ -469,6 +473,7 @@
   }
 
   function renderFinal(f) {
+    scene('final', f);
     const podium = (f && f.podium) || [];
     const fullLb = (f && f.fullLeaderboard) || [];
     const board = f && f.board;

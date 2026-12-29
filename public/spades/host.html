@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/spades/css/base.css" />
   <link rel="stylesheet" href="/spades/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/table3d.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +24,7 @@
 <body class="host">
   <div class="host-shell">
     <div class="game-topbar">
-      <span class="gtb-brand">♠️ Spades</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/spades.webp" alt="" /> Spades</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -106,7 +109,7 @@
 
           <div class="seats-panel">
             <div class="seats-head">
-              <h3>♠️ Spades</h3>
+              <h3><img class="game-icon" src="/shared/icons/spades.webp" alt="" /> Spades</h3>
               <div class="count"><span id="playerCount">0</span> / <span id="playerCap">4</span></div>
             </div>
             <p class="seats-hint" id="seatsHint">Drag players between teams · partners sit across from each other</p>
@@ -167,14 +170,14 @@
               <span class="strip-value"><span class="st-score">0</span><span class="st-bid"></span></span>
               <span class="st-bags">0 bags</span>
             </div>
-            <div class="strip-item"><span class="strip-label" id="tPhaseLabel">Trick</span><span class="strip-value" id="tPhaseValue"><span id="tTrick">1</span> / 13</span></div>
-            <div class="strip-item strip-spades" id="tSpadesItem">
-              <span class="strip-label">Spades</span><span class="strip-value" id="tSpades">Not broken</span>
-            </div>
             <div class="strip-item strip-team" id="tBlue" data-team="blue">
               <span class="strip-label">Team Blue</span>
               <span class="strip-value"><span class="st-score">0</span><span class="st-bid"></span></span>
               <span class="st-bags">0 bags</span>
+            </div>
+            <div class="strip-item"><span class="strip-label" id="tPhaseLabel">Trick</span><span class="strip-value" id="tPhaseValue"><span id="tTrick">1</span> / 13</span></div>
+            <div class="strip-item strip-spades" id="tSpadesItem">
+              <span class="strip-label">Spades</span><span class="strip-value" id="tSpades">Not broken</span>
             </div>
           </div>
 
@@ -260,7 +263,7 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2>♠️ Spades</h2>
+      <h2><img class="game-icon" src="/shared/icons/spades.webp" alt="" /> Spades</h2>
       <p>The classic partnership trick-taking game. Two teams of two — partners sit across from each other.</p>
       <ol>
         <li>It must be exactly <strong>2 v 2</strong> to start — drag players between <strong>Team Red</strong> and <strong>Team Blue</strong>, or add CPUs to fill open seats.</li>
@@ -280,6 +283,14 @@
   <audio id="sfx-applause" src="/hearts/assets/sounds/applause.mp3" preload="auto"></audio>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/shared/3d/table3d.js"></script>
+  <script src="/spades/js/table3d.js"></script>
   <script src="/spades/js/host.js"></script>
 </body>
 </html>

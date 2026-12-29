@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/holdempoker/css/base.css" />
   <link rel="stylesheet" href="/holdempoker/css/player.css" />
 </head>
@@ -29,9 +30,7 @@
     <!-- Waiting / lobby -->
     <section class="p-view active" id="pv-wait">
       <div class="wait-card">
-        <div class="wait-suits" aria-hidden="true">
-          <span>♣</span><span class="js-red">♥</span><span>♠</span><span class="js-red">♦</span>
-        </div>
+        <div class="wait-suits" aria-hidden="true"><img class="game-icon" src="/shared/icons/holdempoker.webp" alt="" /></div>
         <h2 id="waitTitle">You're in!</h2>
         <p id="waitSub">Waiting for the host to deal…</p>
       </div>
@@ -114,7 +113,7 @@
 
   <div class="host-absent-overlay" id="pConnOverlay" hidden>
     <div class="host-absent-card">
-      <div class="icon">♣️</div>
+      <div class="icon"><img class="game-icon" src="/shared/icons/holdempoker.webp" alt="" /></div>
       <div class="title">Reconnecting…</div>
       <div class="sub"><span class="pulse-dot"></span>Your seat, your chips and your cards are safe.</div>
     </div>

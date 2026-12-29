@@ -4,6 +4,9 @@
 
   var socket = io('/herdmind', { transports: ['polling', 'websocket'] });
 
+  /** The 3D field behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('herdmind', kind, data); }
+
   // ---- Clock sync ----
   var clockOffset = 0;
   function serverNow() { return Date.now() + clockOffset; }
@@ -90,6 +93,7 @@
     if (typeof s.total === 'number') answersTotal.textContent = s.total;
     // Match the other games: just gray out Start until the minimum is met.
     startBtn.disabled = players.length < MIN_PLAYERS;
+    if (window.Stage3D) window.Stage3D.lobby('herdmind', { players: players });
   }
   playerList.addEventListener('click', function (e) {
     var chip = e.target.closest('.player-chip');
@@ -127,6 +131,7 @@
   function renderIntro(p) {
     syncClock(p);
     show('intro');
+    scene('intro', p);
     var el = document.getElementById('introCountdown');
     var endsAt = (p && p.endsAt) || (serverNow() + 4000);
     function tick() {
@@ -150,6 +155,7 @@
     qPrompt.textContent = q.text;
     answersReceived.textContent = '0';
     show('question');
+    scene('question', q);
     // Chime players to look up at the host screen for each new question after
     // the first (the first question follows the intro fanfare).
     if (q && Number(q.round) > 1) playNextQuestionCue();
@@ -176,6 +182,7 @@
     if (!p) return;
     answersReceived.textContent = p.answered;
     answersTotal.textContent = p.total;
+    scene('count', p);
   });
 
   // ---- Review (merge / split / rename) ----
@@ -446,6 +453,7 @@
     syncClock(r);
     stopAutoAdv();
     show('reveal');
+    scene('reveal', r);
     document.getElementById('rvRound').textContent = r.round;
     document.getElementById('rvQ').textContent = r.questionText || '';
     document.getElementById('rvTarget').textContent = r.target;
@@ -454,10 +462,10 @@
     var cowBanner = document.getElementById('cowBanner');
     if (r.cowMovedTo && r.cowHolderName) {
       cowBanner.hidden = false;
-      cowBanner.textContent = '🐄 ' + r.cowHolderName + ' takes the Pink Cow';
+      cowBanner.textContent = r.cowHolderName + ' takes the Pink Cow';
     } else if (r.cowHolderName) {
       cowBanner.hidden = false;
-      cowBanner.textContent = '🐄 ' + r.cowHolderName + ' is still holding the Pink Cow';
+      cowBanner.textContent = r.cowHolderName + ' is still holding the Pink Cow';
     } else {
       cowBanner.hidden = true;
     }
@@ -548,13 +556,14 @@
   }
   function renderFinal(f) {
     show('final');
+    scene('final', f);
     var title = document.getElementById('finalTitle');
     var intro = document.getElementById('resultsIntro');
     if (f && f.winnerName) {
-      title.textContent = '🏆 ' + f.winnerName + ' wins the herd!';
+      title.textContent = f.winnerName + ' wins the herd!';
       intro.textContent = 'First to ' + f.target + ' points — without the Pink Cow.';
     } else {
-      title.textContent = '🐄 Game over!';
+      title.textContent = 'Game over!';
       intro.textContent = '';
     }
     var g = (f && f.podiumGroups) || [];
@@ -571,6 +580,7 @@
     socket.emit('host:auth', {}, function (res) {
       if (!res || !res.ok) return;
       answersTotal.textContent = res.players ? res.players.length : 0;
+      if (window.Stage3D) window.Stage3D.lobby('herdmind', { players: res.players || [] });
       reactionsMuted = !!res.reactionsMuted;
       updateMuteBtn();
       if (res.phase === 'LOBBY') { show('lobby'); renderLobby({ players: res.players, total: res.players.length }); }

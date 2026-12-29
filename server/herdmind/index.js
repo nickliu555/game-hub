@@ -126,6 +126,7 @@ function mountHerdMind(app, httpServer, opts) {
   function broadcastAnswerCount() {
     ns.to(HOST_ROOM).emit('host:answerCount', {
       answered: game.answeredCount(),
+      ids: game.answeredIds(),
       total: game.players.size,
     });
   }
@@ -263,7 +264,7 @@ function mountHerdMind(app, httpServer, opts) {
       else if (game.phase === PHASES.QUESTION) {
         const q = game.getQuestionPublic();
         if (q) socket.emit('state:question', q);
-        socket.emit('host:answerCount', { answered: game.answeredCount(), total: game.players.size });
+        socket.emit('host:answerCount', { answered: game.answeredCount(), ids: game.answeredIds(), total: game.players.size });
       } else if (game.phase === PHASES.REVIEW) {
         if (game.currentGroups) sendReviewToHost(socket);
         else socket.emit('state:reviewing', { round: game.roundIndex });

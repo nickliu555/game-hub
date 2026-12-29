@@ -13,7 +13,6 @@ const mountSpades = require('./server/spades');
 const mountBigTwo = require('./server/bigtwo');
 const mountHoldemPoker = require('./server/holdempoker');
 const mountLiarsDice = require('./server/liarsdice');
-const mountRatscrew = require('./server/ratscrew');
 const mountCatClash = require('./server/catclash');
 const mountBoggle = require('./server/noggle');
 const mountShootBall = require('./server/shootball');
@@ -23,10 +22,10 @@ const mountBombBrawl = require('./server/bombbrawl');
 const mountCamo = require('./server/camo');
 const mountNockey = require('./server/nockey');
 const mountNong = require('./server/nong');
-const mountSnek = require('./server/snek');
 const mountBlobBall = require('./server/blobball');
 const mountStackingRoyale = require('./server/stackingroyale');
 const mountRagdollRumble = require('./server/ragdollrumble');
+const mountEndlessRun = require('./server/endlessrun');
 const app = express();
 
 app.set('trust proxy', 1);
@@ -114,9 +113,6 @@ mountHoldemPoker(app, httpServer, { getPublicBaseUrl });
 // Mount the Liar's Dice bluffing game (Socket.IO namespace + REST + page routes).
 mountLiarsDice(app, httpServer, { getPublicBaseUrl });
 
-// Mount the Egyptian Ratscrew slapping card game (Socket.IO namespace + REST + page routes).
-mountRatscrew(app, httpServer, { getPublicBaseUrl });
-
 // Mount the "Category Clash" Scattergories-style game (Socket.IO namespace + REST + page routes).
 mountCatClash(app, httpServer, { getPublicBaseUrl });
 
@@ -144,15 +140,15 @@ mountNockey(app, httpServer, { getPublicBaseUrl });
 // Mount the Nong 2–4 player paddle game (Socket.IO namespace + REST + page routes).
 mountNong(app, httpServer, { getPublicBaseUrl });
 
-// Mount the Snek 1–4 player snake game (Socket.IO namespace + REST + page routes).
-mountSnek(app, httpServer, { getPublicBaseUrl });
-
 // Mount the Blob Ball 1v1 blob volleyball game (Socket.IO namespace + REST + page routes).
 mountBlobBall(app, httpServer, { getPublicBaseUrl });
 mountStackingRoyale(app, httpServer, { getPublicBaseUrl });
 
 // Mount the Ragdoll Rumble ragdoll brawler (Socket.IO namespace + REST + page routes).
 mountRagdollRumble(app, httpServer, { getPublicBaseUrl });
+
+// Mount the Bean Run split-screen 3D runner (Socket.IO namespace + REST + page routes).
+mountEndlessRun(app, httpServer, { getPublicBaseUrl });
 
 httpServer.listen(PORT, '0.0.0.0', () => {
     console.log('');

@@ -27,7 +27,7 @@
     ov.hidden = true;
     ov.innerHTML =
       '<div class="host-absent-card">' +
-        '<div class="icon"><span class="brand-24">24</span></div>' +
+        '<div class="icon"><img class="game-icon" src="/shared/icons/twentyfour.webp" alt="24" /></div>' +
         '<div class="title">No game in progress</div>' +
         '<div class="sub">' +
           '<span class="pulse-dot"></span>' +
@@ -49,7 +49,7 @@
     ov.hidden = true;
     ov.innerHTML =
       '<div class="host-absent-card">' +
-        '<div class="icon"><span class="brand-24">24</span></div>' +
+        '<div class="icon"><img class="game-icon" src="/shared/icons/twentyfour.webp" alt="24" /></div>' +
         '<div class="title">Round in progress</div>' +
         '<div class="sub">' +
           '<span class="pulse-dot"></span>' +

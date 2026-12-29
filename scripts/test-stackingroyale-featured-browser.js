@@ -124,6 +124,13 @@ async function scrollRoster(page, selector, pinned) {
   await accessible(list.locator(':scope > *').first());
 }
 
+/** These checks are about the plain page, which is what shows wherever WebGL isn't available (the 3D one: test-3d-browser.js). */
+function plainPages(browser) {
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async options => { const context = await open(options); await context.addInitScript(() => { delete window.WebGLRenderingContext; }); return context; };
+  return browser;
+}
+
 async function scenario(engine, browserType, count) {
   const server = await isolatedServer();
   const { game, ns } = server;
@@ -153,7 +160,7 @@ async function scenario(engine, browserType, count) {
     assert.deepEqual([...game.players.values()], players, 'Rendering must not mutate join order');
   }
   try {
-    browser = await browserType.launch({ headless: true });
+    browser = plainPages(await browserType.launch({ headless: true }));
     const hostContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     const phoneContext = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
     await hostContext.addInitScript(() => {

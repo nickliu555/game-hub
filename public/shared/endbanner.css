@@ -17,7 +17,7 @@
 
 /* The ribbon the text sits on: slams in from above, overshoots, settles. */
 .eb .eb-ribbon {
-  position: relative; z-index: 4;   /* banner sits in front of the crown + confetti */
+  position: relative; z-index: 4;   /* banner sits in front of the confetti */
   width: 100%; padding: 16px 24px; overflow: hidden;
   background: linear-gradient(180deg, rgba(0,0,0,0.78), rgba(0,0,0,0.62));
   border-top: 3px solid var(--eb-color); border-bottom: 3px solid var(--eb-color);
@@ -48,17 +48,7 @@
   animation: eb-ring 0.7s ease-out 0.28s both;
 }
 .eb.eb-spot .eb-ring { left: var(--eb-x); top: var(--eb-y); }
-/* Winner's crown + confetti. */
-.eb .eb-crown {
-  /* --eb-rot turns the crown to match the winner's heading; --eb-lift moves it
-     along its own "up" (default: sitting just above the spot, upright). */
-  --eb-rot: 0deg; --eb-lift: -100%;
-  position: absolute; z-index: 3; display: none; font-size: 44px; line-height: 1;
-  transform: translate(-50%, -50%) rotate(var(--eb-rot)) translateY(var(--eb-lift)); pointer-events: none;
-  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
-  animation: eb-crown 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.3s both;
-}
-.eb.eb-spot .eb-crown { display: block; }
+/* Confetti for the winner. */
 .eb .eb-burst { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .eb .eb-burst i {
   position: absolute; width: 9px; height: 13px; border-radius: 2px; margin: -6px 0 0 -4px;
@@ -82,10 +72,6 @@
 }
 @keyframes eb-shine { from { left: -40%; } to { left: 120%; } }
 @keyframes eb-ring { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(4.2); opacity: 0; } }
-@keyframes eb-crown {
-  0% { transform: translate(-50%, -50%) rotate(var(--eb-rot)) translateY(calc(var(--eb-lift) - 90%)) scale(0.2); opacity: 0; }
-  100% { transform: translate(-50%, -50%) rotate(var(--eb-rot)) translateY(var(--eb-lift)) scale(1); opacity: 1; }
-}
 @keyframes eb-confetti {
   0% { transform: translate(0, 0) rotate(0); opacity: 1; }
   100% { transform: translate(var(--dx), calc(var(--dy) + 140px)) rotate(var(--rot)); opacity: 0; }
@@ -101,7 +87,7 @@
 @keyframes eb-clock { 0%, 100% { color: inherit; transform: scale(1); } 50% { color: #FBBF24; transform: scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .eb .eb-ribbon, .eb .eb-shine, .eb .eb-ring, .eb .eb-crown, .eb .eb-burst i, .eb-clock-flash { animation: none; }
+  .eb .eb-ribbon, .eb .eb-shine, .eb .eb-ring, .eb .eb-burst i, .eb-clock-flash { animation: none; }
   .eb-shake-sm, .eb-shake-md, .eb-shake-lg { animation: none; }
   .eb .eb-ring { display: none; }
 }

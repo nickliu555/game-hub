@@ -277,6 +277,7 @@ body.player.urgent .urgent-bar {
 html { touch-action: manipulation; }
 
 /* Reaction bar */
+.reaction-bar[hidden] { display: none; }
 .reaction-bar {
   position: sticky;
   bottom: calc(28px + env(safe-area-inset-bottom, 0px));

@@ -1,4 +1,4 @@
-/* Shared page transition: a flat color cover with a centered emoji wrapped
+/* Shared page transition: a flat color cover with a centered icon wrapped
  * in a spinning ring. Communicates "loading into <this game>" without the
  * theatrical iris-wipe.
  *
@@ -9,15 +9,15 @@
  *         <circle class="iris-ring-track" cx="25" cy="25" r="22" />
  *         <circle class="iris-ring-arc"   cx="25" cy="25" r="22" />
  *       </svg>
- *       <div class="iris-emoji"></div>
+ *       <img class="iris-icon">
  *     </div>
  *   </div>
  *
  * Trigger from JS:
- *   Iris.transitionTo(href, originEvent, { emoji, name, color });
+ *   Iris.transitionTo(href, originEvent, { icon, name, color });
  *   ('name' is accepted for back-compat but no longer rendered.)
  *
- * Or declaratively: <a data-iris href="..." data-iris-emoji="🧠"
+ * Or declaratively: <a data-iris href="..." data-iris-icon="/shared/icons/trivia.webp"
  *                      data-iris-color="#46178F">
  */
 
@@ -63,7 +63,7 @@ html.iris-incoming.iris-active::before {
     transition: none !important;
 }
 
-/* Loader: emoji centered inside a spinning ring. */
+/* Loader: icon centered inside a spinning ring. */
 .iris-loader {
     position: relative;
     width: 120px;
@@ -93,18 +93,19 @@ html.iris-incoming.iris-active::before {
     stroke-dashoffset: 0;
     transform-origin: 50% 50%;
 }
-.iris-emoji {
-    font-size: 56px;
-    line-height: 1;
+.iris-icon {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
     user-select: none;
     /* Subtle breathing pulse so the moment feels alive even on instant loads. */
-    animation: irisEmojiPulse 1.6s ease-in-out infinite;
+    animation: irisIconPulse 1.6s ease-in-out infinite;
 }
 
 @keyframes irisRingSpin {
     to { transform: rotate(360deg); }
 }
-@keyframes irisEmojiPulse {
+@keyframes irisIconPulse {
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(1.06); }
 }
@@ -112,5 +113,5 @@ html.iris-incoming.iris-active::before {
 @media (prefers-reduced-motion: reduce) {
     .iris-overlay { transition: none; }
     .iris-ring,
-    .iris-emoji { animation: none; }
+    .iris-icon { animation: none; }
 }

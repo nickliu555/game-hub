@@ -1,10 +1,10 @@
 /* Shared page transition.
  *
  * Public API:
- *   Iris.transitionTo(href, originEvent, { emoji, name, color })
+ *   Iris.transitionTo(href, originEvent, { icon, name, color })
  *     - href: URL to navigate to.
  *     - originEvent: kept for back-compat (unused by the new visuals).
- *     - opts.emoji: shown centered inside the spinner ring.
+ *     - opts.icon:  picture shown centered inside the spinner ring.
  *     - opts.name:  accepted for back-compat (no longer rendered).
  *     - opts.color: optional CSS color for the cover (defaults to #1b2838).
  *
@@ -18,7 +18,7 @@
  *     pass this when navigating back to `/` — never the game's own theme.
  *
  * Auto-binding:
- *   <a data-iris href="..." data-iris-emoji="🧠" data-iris-color="#46178F">
+ *   <a data-iris href="..." data-iris-icon="/shared/icons/trivia.webp" data-iris-color="#46178F">
  */
 (function () {
     var FALLBACK_MS = 1500;     // Source page: navigate even if no transitionend.
@@ -26,10 +26,12 @@
     var MAX_WAIT_MS = 2500;     // Destination: collapse no later than this.
     var DEFAULT_COLOR = '#1b2838';
     // Matches the hub's page background (public/hub.css).
-    var HUB_THEME = { emoji: '🎮', name: 'Game Hub', color: '#1b2838' };
+    var HUB_THEME = { icon: '/shared/icons/hub.webp', name: 'Game Hub', color: '#1b2838' };
+    // Have it ready, so the cover never comes up empty.
+    new Image().src = HUB_THEME.icon;
     var overlay = null;
 
-    function buildLoader(emojiText) {
+    function buildLoader() {
         var loader = document.createElement('div');
         loader.className = 'iris-loader';
         loader.innerHTML =
@@ -37,8 +39,8 @@
               '<circle class="iris-ring-track" cx="25" cy="25" r="22" />' +
               '<circle class="iris-ring-arc"   cx="25" cy="25" r="22" />' +
             '</svg>' +
-            '<div class="iris-emoji"></div>';
-        loader.querySelector('.iris-emoji').textContent = emojiText || '🎮';
+            '<img class="iris-icon" alt="">';
+        loader.querySelector('.iris-icon').src = HUB_THEME.icon;
         return loader;
     }
 
@@ -50,15 +52,15 @@
             overlay.className = 'iris-overlay';
             overlay.id = 'irisOverlay';
             overlay.setAttribute('aria-hidden', 'true');
-            overlay.appendChild(buildLoader(''));
+            overlay.appendChild(buildLoader());
             (document.documentElement || document.body).appendChild(overlay);
         }
         return overlay;
     }
 
-    function setEmoji(ov, emojiText) {
-        var em = ov.querySelector('.iris-emoji');
-        if (em) em.textContent = emojiText || '🎮';
+    function setIcon(ov, icon) {
+        var el = ov.querySelector('.iris-icon');
+        if (el) el.src = icon || HUB_THEME.icon;
     }
 
     function setColor(ov, color) {
@@ -79,14 +81,14 @@
         }
 
         var ov = ensureOverlay();
-        setEmoji(ov, opts.emoji);
+        setIcon(ov, opts.icon);
         setColor(ov, opts.color);
 
         // Stash for the destination's preload script so the cover stays
         // continuous across the navigation.
         try {
             sessionStorage.setItem('iris_entering', JSON.stringify({
-                emoji: opts.emoji || '',
+                icon: opts.icon || '',
                 color: opts.color || '',
             }));
         } catch (_) { /* sessionStorage may be unavailable */ }
@@ -149,7 +151,7 @@
             // Fallback path: preload script wasn't included or didn't run.
             var data = {};
             try { data = JSON.parse(raw) || {}; } catch (_) {}
-            setEmoji(ov, data.emoji);
+            setIcon(ov, data.icon);
             setColor(ov, data.color);
             ov.classList.add('no-transition');
             ov.classList.add('revealing');
@@ -185,7 +187,7 @@
         if (!href) return;
         e.preventDefault();
         transitionTo(href, e, {
-            emoji: link.getAttribute('data-iris-emoji') || '',
+            icon:  link.getAttribute('data-iris-icon')  || '',
             name:  link.getAttribute('data-iris-name')  || '',
             color: link.getAttribute('data-iris-color') || '',
         });

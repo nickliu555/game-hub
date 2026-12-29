@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/camo/css/base.css" />
   <link rel="stylesheet" href="/camo/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
+  <link rel="stylesheet" href="/camo/css/scene3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +24,7 @@
 <body class="host">
   <div class="host-shell">
     <div class="game-topbar">
-      <span class="gtb-brand">🦎 Camo</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/camo.webp" alt="" /> Camo</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -49,7 +52,7 @@
           </div>
           <div class="players-panel">
             <div class="header">
-              <h3>🦎 Camo</h3>
+              <h3><img class="game-icon" src="/shared/icons/camo.webp" alt="" /> Camo</h3>
               <div class="count"><span id="playerCount">0</span> / <span id="playerMax">8</span></div>
             </div>
             <div class="cap-note">3–8 players · tap a name to remove</div>
@@ -94,7 +97,7 @@
         <div class="round-view">
           <div class="round-meta">Round <span id="roleRound">1</span> · First to <span id="roleTarget">5</span></div>
           <div class="topic-pill" id="roleTopic">Topic</div>
-          <h1 class="round-title">Check your phone 👀</h1>
+          <h1 class="round-title">Check your phone</h1>
           <div class="grid-panel grow-region">
             <div class="word-grid" id="roleGrid"></div>
           </div>
@@ -127,7 +130,7 @@
       <section class="view" id="view-vote">
         <div class="round-view">
           <div class="round-meta">Round <span id="voteRound">1</span></div>
-          <h1 class="round-title">Talk it out — who is the Chameleon? 🦎</h1>
+          <h1 class="round-title">Talk it out — who is the Chameleon?</h1>
           <div class="grow-region">
             <div class="grid-panel">
               <div class="word-grid grid-small" id="voteGrid"></div>
@@ -151,7 +154,7 @@
           <div class="verdict caught">
             <div class="verdict-word">CHAMELEON FOUND</div>
             <div class="verdict-name" id="guessName">—</div>
-            <div class="verdict-chip guess-hint">🦎 One guess at the secret word</div>
+            <div class="verdict-chip guess-hint"><img class="game-icon" src="/shared/icons/camo.webp" alt="" /> One guess at the secret word</div>
           </div>
           <div class="grow-region">
             <div class="grid-panel">
@@ -179,7 +182,7 @@
           </div>
           <div class="fact-cards">
             <div class="fact-card fact-cham">
-              <div class="fact-label">🦎 The Chameleon</div>
+              <div class="fact-label"><img class="game-icon" src="/shared/icons/camo.webp" alt="" /> The Chameleon</div>
               <div class="fact-value" id="revealCham">—</div>
             </div>
             <div class="fact-card fact-word">
@@ -206,7 +209,7 @@
       <!-- Final -->
       <section class="view" id="view-final">
         <div class="final-view">
-          <h2 id="finalTitle">🏆 We have a winner!</h2>
+          <h2 id="finalTitle">We have a winner!</h2>
           <div class="results-intro" id="resultsIntro"></div>
           <div class="podium" id="podium"></div>
           <div class="full-lb" id="fullLb"></div>
@@ -219,13 +222,19 @@
   <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/camo/js/scene3d.js"></script>
   <script src="/camo/js/host.js"></script>
 
   <!-- Help modal -->
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2>🦎 Camo</h2>
+      <h2><img class="game-icon" src="/shared/icons/camo.webp" alt="" /> Camo</h2>
       <p>Sixteen words on this screen. Everyone shares one secret word from the grid — except the <strong>Chameleon</strong>, who has no idea which one it is.</p>
       <ol>
         <li><strong>Players join</strong> by scanning the QR code — 3 to 8 players</li>

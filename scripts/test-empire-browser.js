@@ -132,7 +132,7 @@ const visible = (page, sel) => page.locator(sel).isVisible().catch(() => false);
 
     // ── Kick ──────────────────────────────────────────────
     section('Kick');
-    await host.click('#playerNamesInner .player-chip:nth-child(2)');
+    await host.click('.s3-tag:has-text("Bob")');   // the 3D lobby: tap the character's name
     await confirmModal(host);
     await bob.page.waitForSelector('#viewPlayerKicked', { state: 'visible', timeout: 10000 });
     check(true, 'a kicked player sees the kicked view');

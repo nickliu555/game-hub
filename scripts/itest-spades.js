@@ -15,7 +15,7 @@ const http = require('http');
 const express = require('express');
 const { io: Client } = require('socket.io-client');
 const mountSpades = require('../server/spades');
-const { Game, PHASES } = require('../server/spades/game');
+const { Game, PHASES, BREAK_SHOW_MS } = require('../server/spades/game');
 const { scoreTeam } = require('../server/spades/deck');
 
 // Test-only handle on the live table, so the rematch section can force a
@@ -60,7 +60,7 @@ const publicEvents = [];
 function watchPublic(sock) {
   ['state:lobby', 'state:deal', 'state:bid', 'state:table', 'state:trickEnd',
    'state:handEnd', 'state:final', 'state:bidPlaced'].forEach((ev) => {
-    sock.on(ev, (p) => { publicEvents.push({ ev, payload: JSON.parse(JSON.stringify(p || {})) }); });
+    sock.on(ev, (p) => { publicEvents.push({ ev, at: Date.now(), payload: JSON.parse(JSON.stringify(p || {})) }); });
   });
 }
 const CARD_RE = /^(2|3|4|5|6|7|8|9|10|J|Q|K|A)[CDHS]$/;
@@ -363,6 +363,14 @@ function collectCardStrings(node, out) {
   }
   const bobRow = r.red.players.find((p) => p.playerId === players.Bob);
   check(bobRow && bobRow.blind && Math.abs(bobRow.nilPoints) === 200, 'Bob\'s Blind Nil was worth ±200');
+
+  // Spades breaking holds the turn until it has played out on the big screen.
+  const breakAt = publicEvents.findIndex((e) => e.ev === 'state:table' && e.payload.spadesBroken);
+  const brokeMidTrick = breakAt > 0 && publicEvents[breakAt].payload.trick.length > 0;
+  if (brokeMidTrick) {
+    const next = publicEvents.slice(breakAt).find((e) => e.ev === 'state:table' && e.payload.turnPlayerId);
+    check(next.at - publicEvents[breakAt].at >= BREAK_SHOW_MS - 60, 'nobody gets the turn until spades have finished breaking');
+  } else console.log('  · (spades broke on the last card of a trick — covered by the engine test)');
 
   // Secrecy: no public broadcast ever carried a card that wasn't already on the table.
   const playedSoFar = new Set();

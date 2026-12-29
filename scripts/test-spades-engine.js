@@ -8,7 +8,7 @@ const assert = require('assert');
 const path = require('path');
 
 const deck = require(path.join('..', 'server', 'spades', 'deck'));
-const { Game, PHASES, SEATS } = require(path.join('..', 'server', 'spades', 'game'));
+const { Game, PHASES, SEATS, BREAK_SHOW_MS, TRICK_END_DURATION_MS } = require(path.join('..', 'server', 'spades', 'game'));
 const bot = require(path.join('..', 'server', 'spades', 'bot'));
 
 let passed = 0;
@@ -379,6 +379,49 @@ test('CPU bids are sensible on average', () => {
   const rate = made / total;
   console.log('  (CPU contracts made: ' + Math.round(rate * 100) + '%)');
   assert.ok(rate > 0.5, 'CPU teams make too few contracts: ' + rate);
+});
+
+// ─────────────────── Spades breaking holds the turn ───────────────────
+
+/** Four players mid-hand with these cards, in the order they play. */
+function inPlay(hands) {
+  const g = lobbyGame(5);
+  toBidding(g);
+  bidAll(g, [3, 3, 3, 3]);
+  hands.forEach((h, i) => { g.seatOrder()[(g.turnIndex + i) % 4].hand = h.slice(); });
+  return g;
+}
+const playNext = (g, card) => g.playCard({ playerId: g.currentPlayer().id, card });
+
+test('breaking spades holds the turn until it has played out, then the same player is up', () => {
+  const g = inPlay([['2H', '3D'], ['2S', '4D'], ['4H', '5D'], ['5H', '6D']]);
+  let resumed = 0;
+  g.onHoldEnd = () => { resumed++; };
+  assert.strictEqual(playNext(g, '2H').showMs, 0, 'an ordinary card holds nothing');
+  const res = playNext(g, '2S'), next = g.currentPlayer().id;
+  assert.ok(res.brokeSpades && res.showMs > 0);
+  g.hold(res.showMs);
+  assert.strictEqual(g.playCard({ playerId: next, card: '4H' }).reason, 'holding');
+  assert.strictEqual(g.getTablePublic().turnPlayerId, null);
+  assert.strictEqual(g.getPrivateHand(next).yourTurn, false);
+  assert.strictEqual(g.pendingBots(), null);
+  g._timers.hold._onTimeout();
+  assert.strictEqual(resumed, 1);
+  assert.strictEqual(g.getPrivateHand(next).yourTurn, true);
+  assert.ok(playNext(g, '4H').ok);
+  g._clearTimers();
+});
+
+test('spades broken by the last card of a trick gives the trick longer instead', () => {
+  const g = inPlay([['2H', '3D'], ['3H', '4D'], ['4H', '5D'], ['2S', '6D']]);
+  playNext(g, '2H'); playNext(g, '3H'); playNext(g, '4H');
+  const t = Date.now(), res = playNext(g, '2S');
+  g.hold(res.showMs);
+  assert.strictEqual(g.phase, PHASES.TRICK_END);
+  assert.strictEqual(g.holding, false);
+  assert.ok(g.phaseEndsAt - t > TRICK_END_DURATION_MS + 1000);
+  assert.strictEqual(g.getTrickEndPublic().showMs, BREAK_SHOW_MS);
+  g._clearTimers();
 });
 
 // ─────────────────── Report ───────────────────

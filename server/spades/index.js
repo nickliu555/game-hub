@@ -218,6 +218,7 @@ function mountSpades(app, httpServer, opts) {
   /** Shared tail for a card hitting the table, whoever played it. */
   function afterPlay(res) {
     if (res.brokeSpades) ns.emit('state:spadesBroken', {});
+    game.hold(res.showMs);
     pushState();
   }
 
@@ -230,6 +231,7 @@ function mountSpades(app, httpServer, opts) {
   // ---------------- Game → transport hooks ----------------
   game.onDealEnd = pushState;
   game.onTrickEnd = pushState;
+  game.onHoldEnd = pushState;
   game.onAutoAdvance = pushState;
 
   // ---------------- Socket handlers ----------------

@@ -525,6 +525,24 @@ test('roster: a disconnect never skips the turn or shrinks the table', () => {
   assert.strictEqual(g.getTablePublic().waitingOn, null);
 });
 
+test('hold: nobody can play until a big moment is over, then the same player is up', () => {
+  const g = dealt([['2C', '3D'], ['3C', 'QS'], ['4C', '5D'], ['5C', '6D']]);
+  let resumed = 0;
+  g.onHoldEnd = () => { resumed++; };
+  g.playCard({ playerId: 'pN', card: '2C' });
+  g.hold(5000);
+  assert.strictEqual(g.playCard({ playerId: 'pE', card: '3C' }).reason, 'holding');
+  assert.strictEqual(g.getTablePublic().turnPlayerId, null);
+  assert.strictEqual(g.getPrivateHand('pE').yourTurn, false);
+  assert.strictEqual(g.pendingBots(), null);
+  assert.strictEqual(g.trick.length, 1, 'the refused card stays in hand');
+  g._timers.hold._onTimeout();
+  assert.strictEqual(resumed, 1);
+  assert.strictEqual(g.getPrivateHand('pE').yourTurn, true);
+  assert.ok(g.playCard({ playerId: 'pE', card: '3C' }).ok);
+  g._clearTimers();
+});
+
 // ───────────── Privacy of the public snapshots ─────────────
 
 test('privacy: no public snapshot ever contains an unplayed card', () => {

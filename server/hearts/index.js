@@ -220,6 +220,7 @@ function mountHearts(app, httpServer, opts) {
 
   /** Shared tail for a card hitting the table, whoever played it. */
   function afterPlay(res) {
+    game.hold(res.showMs);
     if (res.brokeHearts) ns.emit('state:heartsBroken', {});
     pushState();
   }
@@ -227,6 +228,7 @@ function mountHearts(app, httpServer, opts) {
   // ---------------- Game → transport hooks ----------------
   game.onDealEnd = pushState;
   game.onExchangeEnd = pushState;
+  game.onHoldEnd = pushState;
   game.onTrickEnd = pushState;
   game.onAutoAdvance = pushState;
 

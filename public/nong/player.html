@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/nong/css/base.css" />
   <link rel="stylesheet" href="/nong/css/player.css" />
 </head>
@@ -18,7 +19,7 @@
 
   <!-- Waiting in the lobby -->
   <section class="pview" id="view-lobby">
-    <div class="lobby-brand"><span class="brand-bg">🏓</span> Nong</div>
+    <div class="lobby-brand"><img class="game-icon" src="/shared/icons/nong.webp" alt="" /> Nong</div>
     <div class="lobby-card">
       <div class="lc-you">You're in!</div>
       <div class="lc-name" id="lobbyName">Player</div>
@@ -94,7 +95,7 @@
 
   <div class="host-absent-overlay" id="hostAbsentOverlay" hidden>
     <div class="host-absent-card">
-      <div class="icon">🏓</div>
+      <div class="icon"><img class="game-icon" src="/shared/icons/nong.webp" alt="" /></div>
       <div class="title">Host disconnected</div>
       <div class="sub"><span class="pulse-dot"></span> Hang tight — this unlocks when the host is back.</div>
     </div>

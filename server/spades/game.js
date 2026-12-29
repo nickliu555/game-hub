@@ -59,6 +59,11 @@ const DEAL_DURATION_MS = 2600;
 // (public/spades/js/host.js); this leaves a short beat of clear table after it.
 const TRICK_END_DURATION_MS = 3500;
 const AUTO_ADVANCE_MS = 20000;
+// Spades breaking on the host screen, from the card being played until the table is
+// clear again. Nobody gets the turn before then (see hold()).
+const BREAK_SHOW_MS = 2400;
+// An ordinary card has landed by now, which TRICK_END_DURATION_MS allows for.
+const LAND_MS = 950;
 
 function otherTeam(team) { return team === 'red' ? 'blue' : 'red'; }
 
@@ -96,6 +101,7 @@ class Game {
 
     // Time-based transitions. The transport layer supplies these.
     this.onDealEnd = null;
+    this.onHoldEnd = null;
     this.onTrickEnd = null;
     this.onAutoAdvance = null;
   }
@@ -109,6 +115,8 @@ class Game {
     this.turnIndex = 0;            // index into seatOrder() while playing
     this.bidTurn = 0;              // index into seatOrder() while bidding
     this.spadesBroken = false;
+    this.holding = false;          // spades have just broken and it's still playing out
+    this.showMs = 0;               // how long the last card's big moment takes
     this.played = [];              // every card played this hand, for the CPUs
     this.lastTrick = null;
     this.lastHand = null;
@@ -368,6 +376,8 @@ class Game {
     this.trick = [];
     this.trickNumber = 0;
     this.spadesBroken = false;
+    this.holding = false;
+    this.showMs = 0;
     this.played = [];
     this.lastTrick = null;
     this.lastHand = null;
@@ -467,6 +477,16 @@ class Game {
     return order[this.turnIndex % order.length] || null;
   }
 
+  /** Keep the turn from passing on until the host has shown what just happened. */
+  hold(ms) {
+    if (this.phase !== PHASES.TRICK || !ms) return;
+    this.holding = true;
+    this._arm('hold', ms, () => {
+      this.holding = false;
+      if (this.onHoldEnd) this.onHoldEnd();
+    });
+  }
+
   legalFor(playerId) {
     const p = this.players.get(playerId);
     if (!p) return [];
@@ -482,6 +502,7 @@ class Game {
 
   playCard({ playerId, card }) {
     if (this.phase !== PHASES.TRICK) return { ok: false, reason: 'not-playing' };
+    if (this.holding) return { ok: false, reason: 'holding' };
     const p = this.players.get(playerId);
     if (!p) return { ok: false, reason: 'unknown-player' };
     const current = this.currentPlayer();
@@ -498,10 +519,11 @@ class Game {
 
     const brokeSpades = isSpade(card) && !this.spadesBroken;
     if (brokeSpades) this.spadesBroken = true;
+    this.showMs = brokeSpades ? BREAK_SHOW_MS : 0;
 
     if (this.trick.length === PLAYER_COUNT) this._endTrick();
     else this.turnIndex = (this.turnIndex + 1) % PLAYER_COUNT;
-    return { ok: true, card, brokeSpades };
+    return { ok: true, card, brokeSpades, showMs: this.showMs };
   }
 
   _endTrick() {
@@ -524,8 +546,9 @@ class Game {
     };
     this.turnIndex = this.seatOrder().findIndex((p) => p.id === winner.id);
 
-    this.phaseEndsAt = Date.now() + TRICK_END_DURATION_MS;
-    this._arm('trickEnd', TRICK_END_DURATION_MS, () => {
+    const ms = TRICK_END_DURATION_MS + Math.max(0, this.showMs - LAND_MS);
+    this.phaseEndsAt = Date.now() + ms;
+    this._arm('trickEnd', ms, () => {
       if (this.phase !== PHASES.TRICK_END) return;
       if (this.trickNumber >= TRICKS_PER_HAND) this._enterHandEnd();
       else this._enterTrick();
@@ -641,7 +664,7 @@ class Game {
       const b = this.currentBidder();
       if (b && b.isBot) return { phase: PHASES.BID, players: [b] };
     }
-    if (this.phase === PHASES.TRICK) {
+    if (this.phase === PHASES.TRICK && !this.holding) {
       const current = this.currentPlayer();
       if (current && current.isBot) return { phase: PHASES.TRICK, players: [current] };
     }
@@ -793,7 +816,7 @@ class Game {
   }
 
   getTablePublic() {
-    const current = this.phase === PHASES.TRICK ? this.currentPlayer() : null;
+    const current = this.phase === PHASES.TRICK && !this.holding ? this.currentPlayer() : null;
     const waitingOn = current && !current.isBot && !current.connected ? current.name : null;
     return Object.assign(this._handMeta(), {
       trickNumber: Math.max(1, this.trickNumber),
@@ -811,6 +834,7 @@ class Game {
   getTrickEndPublic() {
     return Object.assign(this.getTablePublic(), {
       result: this.lastTrick,
+      showMs: this.showMs,
       endsAt: this.phaseEndsAt,
       lastTrickOfHand: this.trickNumber >= TRICKS_PER_HAND,
     });
@@ -868,8 +892,8 @@ class Game {
     const p = this.players.get(playerId);
     if (!p) return null;
     const order = this.seatOrder();
-    const isTurn = this.phase === PHASES.TRICK && this.currentPlayer() === p;
-    const cur = this.phase === PHASES.TRICK ? this.currentPlayer() : null;
+    const cur = this.phase === PHASES.TRICK && !this.holding ? this.currentPlayer() : null;
+    const isTurn = cur === p;
     const bidder = this.currentBidder();
     const isBidTurn = !!bidder && bidder.id === p.id;
     const partner = this.partnerOf(p);
@@ -927,6 +951,7 @@ module.exports = {
   DEAL_DURATION_MS,
   TRICK_END_DURATION_MS,
   AUTO_ADVANCE_MS,
+  BREAK_SHOW_MS,
   MAX_NAME_LEN,
   otherTeam,
 };

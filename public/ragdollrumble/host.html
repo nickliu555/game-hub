@@ -8,11 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/ragdollrumble/css/base.css" />
   <link rel="stylesheet" href="/ragdollrumble/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +23,7 @@
 <body class="host">
   <div class="host-container">
     <div class="game-topbar">
-      <span class="gtb-brand"><span class="brand-bg">🥊</span> Ragdoll Rumble</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/ragdollrumble.webp" alt="" /> Ragdoll Rumble</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -51,7 +53,7 @@
 
         <div class="lobby-right">
           <div class="lobby-header">
-            <div class="brand"><span class="brand-bg">🥊</span> Ragdoll Rumble</div>
+            <div class="brand"><img class="game-icon" src="/shared/icons/ragdollrumble.webp" alt="" /> Ragdoll Rumble</div>
             <div class="player-count"><span id="playerCount">0</span> / <span id="playerCap">6</span></div>
           </div>
 
@@ -68,13 +70,6 @@
               <div class="dur-wrap">
                 <input type="range" id="durRange" min="60" max="180" step="15" value="90" />
                 <span class="dur-val" id="durVal">1:30</span>
-              </div>
-            </div>
-            <div class="config-row">
-              <label>Items</label>
-              <div class="seg" id="itemSeg" role="group" aria-label="Items">
-                <button type="button" class="seg-btn" data-items="1">On</button>
-                <button type="button" class="seg-btn" data-items="0">Off</button>
               </div>
             </div>
             <div class="config-row">
@@ -122,6 +117,7 @@
         </div>
       </div>
       <div class="arena-wrap">
+        <canvas id="arena3d" hidden></canvas>
         <canvas id="arena"></canvas>
         <div class="match-overlay" id="countOverlay" hidden>
           <div class="co-note" id="coNote">Round 1</div>
@@ -168,6 +164,14 @@
   <script src="/ragdollrumble/vendor/planck.min.js"></script>
   <script src="/ragdollrumble/js/engine.js"></script>
   <script src="/ragdollrumble/js/render.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/ragdollrumble/js/stages3d.js"></script>
+  <script src="/ragdollrumble/js/render3d.js"></script>
   <script src="/ragdollrumble/js/bot.js"></script>
   <script src="/ragdollrumble/js/host.js"></script>
 
@@ -175,19 +179,19 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2><span class="brand-bg">🥊</span> Ragdoll Rumble</h2>
+      <h2><img class="game-icon" src="/shared/icons/ragdollrumble.webp" alt="" /> Ragdoll Rumble</h2>
       <p>A wobbly ragdoll brawl. The fight plays out on <strong>this screen</strong> while each player steers their ragdoll from their phone.</p>
       <ol>
-        <li>Players scan the QR code to join from their phone (2–6 fighters)</li>
+        <li>Players scan the QR code to join from their phone (2–4 fighters)</li>
         <li>Short on players? Hit <strong>🤖 Add CPU</strong> and pick a difficulty. Drag the list to change colors and spawn spots</li>
-        <li>Set <strong>rounds to win</strong>, <strong>round length</strong>, <strong>items</strong> and the <strong>stage set</strong>, then hit <strong>Start!</strong></li>
+        <li>Set <strong>rounds to win</strong>, <strong>round length</strong> and the <strong>stage set</strong>, then hit <strong>Start!</strong></li>
         <li>On their phones: the <strong>thumbstick</strong> moves and aims, <strong>JUMP</strong> jumps (again in the air for a double and a triple jump) and <strong>ACTION</strong> does everything else</li>
         <li><strong>Tap ACTION</strong> to punch (three quick taps make a combo; aim down to kick); <strong>hold ACTION</strong> to charge a smash and let go to launch it — it fires the way you started charging, and a full charge holds for about a second before it fires itself</li>
         <li>In the air, <strong>stomp straight down</strong> onto someone below you — landing it with the tip of your foot — to <strong>spike</strong> them — off the edge it's a likely KO once they're battered</li>
         <li>Tap ACTION next to someone reeling from a hit (not a plain jab or a throw) or who just swung a smash to <strong>grab</strong> them (dizzy stars spin over their head and their eyes turn to spirals), then tap again to <strong>throw</strong> them forward, <strong>back</strong> (strongest), up, or hold down to <strong>slam</strong> them. Grabbed? Mash ACTION to break free</li>
         <li>Every hit raises your <strong>damage %</strong> — the higher it is, the further you fly. Hold the stick while flying to steer back. Stuck against the side of the stage? Hold into the wall to cling, then press <strong>JUMP</strong> to <strong>wall-kick</strong> back up (each kick gives you your air jumps back)</li>
-        <li>Items pop up around the stage: <strong>🏏 bat</strong>, <strong>💣 bomb</strong> and <strong>🪨 rock</strong> (tap ACTION to swing or throw) and a <strong>🥊 glove</strong> that powers up your punches (no other items while they're on). Get knocked limp or grabbed and you drop it, gloves included</li>
-        <li>Press the stick <strong>down</strong> to drop through a floating platform — on solid ground it <strong>ducks</strong> under straight punches, bat swings and flat throws (down kicks and smashes still land). Each stage has its own twist — watch out!</li>
+        <li>Items pop up around the stage: <strong>🏏 bat</strong>, <strong>🔱 spear</strong> and <strong>🪨 rock</strong> (tap ACTION to swing, poke or throw — the spear hits hardest with its tip, but can't touch anyone right up close) and a <strong>🥊 glove</strong> that powers up your punches (no other items while they're on). Get knocked limp or grabbed and you drop it, gloves included</li>
+        <li>Press the stick <strong>down</strong> to drop through a floating platform — on solid ground it <strong>ducks</strong> under straight punches, bat swings, spear pokes and flat throws (down kicks, low spear pokes and smashes still land). Each stage has its own twist — watch out!</li>
         <li>Fly past the edge of the screen and you're out. When the clock runs out, <strong>sudden death</strong> closes the edges in. <strong>Last ragdoll standing wins the round</strong> — first to the target round wins takes the game</li>
       </ol>
     </div>

@@ -54,10 +54,10 @@
   var hostPresent = true, roundLocked = false, tableFull = false;
 
   function refreshOverlays() {
-    ensureOverlay('hostAbsentOverlay', '♥️', 'No game in progress',
+    ensureOverlay('hostAbsentOverlay', '<img class="game-icon" src="/shared/icons/hearts.webp" alt="" />', 'No game in progress',
       "The host isn't here right now. This page will unlock automatically when they return.")
       .hidden = hostPresent;
-    ensureOverlay('roundLockedOverlay', '♥️', 'Game in progress',
+    ensureOverlay('roundLockedOverlay', '<img class="game-icon" src="/shared/icons/hearts.webp" alt="" />', 'Game in progress',
       "You can't join a hand that's already underway. This page will unlock when the host starts a new game.")
       .hidden = !(hostPresent && roundLocked);
     ensureOverlay('tableFullOverlay', '🪑', 'The table is full',

@@ -292,14 +292,6 @@ function mountRagdollRumble(app, httpServer, opts) {
       broadcastLobby();
     });
 
-    socket.on('host:setItems', ({ on } = {}, ack) => {
-      if (!requireHost(ack)) return;
-      const res = game.setItems(on);
-      if (!res.ok) return ack && ack(res);
-      ack && ack({ ok: true, items: game.items });
-      broadcastLobby();
-    });
-
     socket.on('host:setStageSet', ({ set } = {}, ack) => {
       if (!requireHost(ack)) return;
       const res = game.setStageSet(set);

@@ -90,24 +90,33 @@
   var KICK_TORQUE = 90, KICK_SPEED = 95;   // a leg is heavier than an arm
   var BAT_LEN = 1.45;               // grip → tip
   var BAT_HIT_R = 0.42;
+  var SPEAR_LEN = 2.0;              // front hand → tip
+  var SPEAR_BUTT = 0.6;             // shaft behind the front hand
+  var SPEAR_HIT_R = 0.34;
+  // Distances from the shoulder to a victim's body: closer than NEAR they're
+  // inside the point and can't be hit; past TIP it's the sharp end.
+  var SPEAR_NEAR = 0.35, SPEAR_TIP = 1.4;
   var ATK = {
     // lean: forward lean at the strike (rad), lunge: forward step (m/s), move: speed multiplier while attacking
     jab:      { lean: 0.12, lunge: 0,   move: 0.75 },
     finisher: { lean: 0.24, lunge: 3,   move: 0.5 },
     smash:    { lean: 0.3,  lunge: 3.5, move: 0.35 },
     bat:      { lean: 0.22, lunge: 1.5, move: 0.4 },
+    spear:    { lean: 0.2,  lunge: 1.5, move: 0.4 },
     toss:     { lean: 0.15, lunge: 0,   move: 0.6 },
   };
 
   var ITEM_R = 0.32;
   var ITEM_MAX = 2;
   var ITEM_LIFE = 14;
-  var ITEM_TYPES = ['bat', 'bomb', 'glove', 'rock'];
+  var ITEM_TYPES = ['bat', 'spear', 'glove', 'rock'];
+  var MELEE = { bat: true, spear: true };   // held items that swing instead of being thrown
   var BAT_USES = 4;
-  var ROCK_USES = 2;               // throws per rock picked up
+  var SPEAR_USES = 4;
+  var ROCK_USES = 3;               // throws per rock picked up
   var GLOVE_TIME = 10;
   var GLOVE_MULT = 1.25;
-  var BOMB_FUSE = 1.3, BOMB_R = 3.2;
+  var ITEM_USES = { bat: BAT_USES, spear: SPEAR_USES, rock: ROCK_USES };
 
   // Bridge tiles crack from impacts (hard landings, bodies slammed into them),
   // never from someone simply standing still.
@@ -122,13 +131,14 @@
     finisher: { d: 6,  base: 6,   growth: 16, reach: 1.25, t0: 0.06, t1: 0.16, dur: 0.36, up: 0.25 },
     smash:    { d: 10, base: 9,   growth: 22, reach: 1.35, t0: 0.06, t1: 0.18, dur: 0.5 },
     bat:      { d: 11, base: 7,   growth: 19, reach: 1.8,  t0: 0.1,  t1: 0.24, dur: 0.42 },
+    spear:    { d: 17, base: 10.5, growth: 23, t0: 0.12, t1: 0.2, dur: 0.46 },   // the tip
+    spearShaft: { d: 7, base: 8,  growth: 15 },
     toss:     { dur: 0.3 },
     throwF:   { d: 10, base: 8.5, growth: 20.5 },
     throwB:   { d: 11, base: 9,   growth: 21 },
     throwU:   { d: 9,  base: 10,  growth: 15 },
     slam:     { d: 12, base: 7,   growth: 6 },
     rock:     { d: 18, base: 10,  growth: 21 },
-    bomb:     { d: 22, base: 11,  growth: 25 },
     spike:    { d: 12, base: 15,  growth: 8 },
     lava:     { d: 10, base: 21,  growth: 5 },
   };
@@ -258,6 +268,11 @@
     var e = e1.y > e2.y ? e1 : e2;
     return [dirAngle(e.x - sx, e.y - sy), dirAngle(gx - e.x, gy - e.y)];
   }
+  /** Turn direction a toward direction b by fraction k, the short way round. */
+  function turnDir(ax, ay, bx, by, k) {
+    var a0 = Math.atan2(ay, ax), a = a0 + wrapPi(Math.atan2(by, bx) - a0) * k;
+    return { x: Math.cos(a), y: Math.sin(a) };
+  }
   function droppable(ground) { return !!ground && ground.kind === 'platform' && !ground.tile; }
   function circleHitsBox(cx, cy, r, b) {
     var nx = clamp(cx, b.x0, b.x1), ny = clamp(cy, b.y0, b.y1);
@@ -308,6 +323,7 @@
     this.attack = null;
     this.anim = null;
     this.bat = null;
+    this.spear = null;
     this.charge = -1;
     this.pending = false;
     this.combo = 0;
@@ -1050,12 +1066,12 @@
     if (press) {
       // Contextual actions fire instantly on the press…
       if (p.grabbing) { this._throwVictim(p, ev); return; }
-      if (p.item && p.item.type === 'bat') { this._startAttack(p, 'bat', ev); return; }
+      if (p.item && MELEE[p.item.type]) { this._startAttack(p, p.item.type, ev); return; }
       if (p.item) { this._toss(p, ev); return; }
       // Holding the stick (mostly straight) down means a down-punch, never a grab.
       var victim = (inp.y > 0.5 && Math.abs(inp.x) < 0.5) ? null : this._grabCandidate(p);
       if (victim) { this._startGrab(p, victim, ev); return; }
-      // One thing at a time: in boxing gloves you can't hold a bat, bomb or
+      // One thing at a time: in boxing gloves you can't hold a bat, spear or
       // rock (another glove just tops the gloves up).
       var it = this._itemNear(p, p.gloveT > 0 ? 'glove' : null);
       if (it) { this._pickup(p, it, ev); return; }
@@ -1131,10 +1147,11 @@
     var aimS = -f * aimW;
     if (aimS < -Math.PI / 2) aimS += 2 * Math.PI;
     if (aimS > 1.5 * Math.PI) aimS -= 2 * Math.PI;
-    var out = { lean: 0, active: false, hitPts: [], hitR: 0.3, fist: null, bat: null, armF: true, armB: false };
+    var out = { lean: 0, active: false, hitPts: [], hitR: 0.3, fist: null, bat: null, spear: null, armF: true, armB: false };
     var k;
 
     if (a.type === 'bat') return this._batAnim(p, a, sh, out);
+    if (a.type === 'spear') return this._spearAnim(p, a, sh, out);
 
     if (isKick(a)) return this._kickAnim(p, a, out, W, L);
 
@@ -1309,10 +1326,68 @@
     return { gx: sh.x + f * 0.3, gy: sh.y + 0.32, dx: dx, dy: dy, len: 1 };
   };
 
+  /**
+   * A two-handed spear thrust: drawn back along the aim, driven straight out,
+   * held a beat, then pulled back. Only the front of the shaft is dangerous.
+   */
+  World.prototype._spearAnim = function (p, a, sh, out) {
+    var sp = a.spec, t = a.t, L = ATK.spear.lean, D = a.dir;
+    var rest = this._spearRest(p, sh);
+    var gBack = { x: sh.x - D.x * 0.15, y: sh.y - D.y * 0.15 + 0.2 };
+    var gFront = { x: sh.x + D.x * 0.76, y: sh.y + D.y * 0.76 + 0.05 };
+    var hold = 0.05, dir = D, grip, k, ext = 0;
+    if (t < sp.t0) {
+      k = easeOut(t / sp.t0);
+      dir = turnDir(rest.dx, rest.dy, D.x, D.y, k);
+      grip = { x: lerp(rest.gx, gBack.x, k), y: lerp(rest.gy, gBack.y, k) };
+      out.lean = -0.4 * L * k;
+    } else if (t < sp.t1 + hold) {
+      ext = easeOut((t - sp.t0) / (sp.t1 - sp.t0));
+      grip = { x: lerp(gBack.x, gFront.x, ext), y: lerp(gBack.y, gFront.y, ext) };
+      out.lean = lerp(-0.4 * L, L, ext);
+    } else {
+      k = easeInOut((t - sp.t1 - hold) / Math.max(0.01, sp.dur - sp.t1 - hold));
+      dir = turnDir(D.x, D.y, rest.dx, rest.dy, k);
+      grip = { x: lerp(gFront.x, rest.gx, k), y: lerp(gFront.y, rest.gy, k) };
+      out.lean = L * (1 - k);
+    }
+    this._holdSpear(out, sh, grip, dir);
+    out.armF = out.armB = true;
+    out.active = ext > 0.35;
+    out.hitR = SPEAR_HIT_R;
+    if (out.active) {
+      out.hitPts = [1, 0.8, 0.6, 0.4, 0.2].map(function (q) { return { x: grip.x + dir.x * SPEAR_LEN * q, y: grip.y + dir.y * SPEAR_LEN * q }; });
+    }
+    return out;
+  };
+
+  /** Spear at the ready: held across the body, point up and forward. */
+  World.prototype._spearRest = function (p, sh) {
+    var f = p.facing;
+    return { gx: sh.x + f * 0.4, gy: sh.y + 0.3, dx: f * 0.5, dy: -Math.sqrt(0.75) };
+  };
+
+  /** Put both hands on the shaft: arm angles plus the spear's pose for the renderer. */
+  World.prototype._holdSpear = function (out, sh, grip, dir) {
+    var front = ik(sh.x, sh.y, grip.x, grip.y);
+    var back = ik(sh.x, sh.y, grip.x - dir.x * 0.42, grip.y - dir.y * 0.42);
+    out.uaF = front[0]; out.faF = front[1]; out.uaB = back[0]; out.faB = back[1];
+    out.spear = { gx: grip.x, gy: grip.y, dx: dir.x, dy: dir.y };
+  };
+
   World.prototype._startAttack = function (p, type, ev, charge, lockedAim) {
     var aim = lockedAim || aimFrom(p.in.x, p.in.y, p.facing);
     if (aim.x !== 0) p.facing = aim.x > 0 ? 1 : -1;
     p.attack = { type: type, spec: HITS[type], t: 0, aim: aim, hit: {}, connected: false, charge: charge || 0 };
+    if (type === 'spear') {
+      p.attack.dir = aim;
+      // On the ground there's no room to stab downward: poke low in front
+      // instead, which catches anyone ducking.
+      if (p.grounded && aim.y > 0.5) {
+        p.attack.dir = { x: p.facing * 0.85, y: Math.sqrt(1 - 0.85 * 0.85) };
+        p.attack.aim = { x: p.facing * Math.SQRT1_2, y: Math.SQRT1_2 };
+      }
+    }
     p.anim = this._attackAnim(p);
     ev.push({ type: 'swing', id: p.id, kind: type, charge: charge || 0 });
   };
@@ -1325,12 +1400,16 @@
     var spec = a.spec;
     var pts = anim.hitPts;
     var fistR = anim.hitR;
+    var sh = a.type === 'spear' ? this._shoulder(p) : null;
     for (var i = 0; i < this.players.length; i++) {
       var v = this.players[i];
       if (v === p || !v.alive || !v.parts || a.hit[v.id] || v.grabbedBy === p) continue;
-      // A duck lets straight jabs, finishers and bat swings sail overhead;
+      // A duck lets straight jabs, finishers, bat swings and spear pokes sail overhead;
       // anything aimed downward (and every smash) still connects.
       if (v.crouch && a.type !== 'smash' && a.aim.y < 0.5) continue;
+      if (a.type === 'bat' && this._behindSwing(p, v, a.aim)) continue;
+      var gap = sh ? this._hurtDist(v, sh.x, sh.y) : 0;
+      if (sh && gap < SPEAR_NEAR) continue;
       var hitAt = null, touch = [];
       for (var k = 0; k < pts.length; k++) {
         touch[k] = this._hurtDist(v, pts[k].x, pts[k].y) < fistR;
@@ -1347,19 +1426,33 @@
       if (a.type === 'smash') {
         spec2 = { d: spec.d + 8 * a.charge, base: spec.base + SMASH_BASE_BONUS * a.charge, growth: spec.growth + SMASH_GROWTH_BONUS * a.charge };
       }
-      if (p.gloveT > 0 && a.type !== 'bat') { mult = GLOVE_MULT; spec2 = { d: spec2.d + 2, base: spec2.base, growth: spec2.growth, up: spec2.up }; }
+      var tip = !!sh && gap >= SPEAR_TIP;
+      if (sh && !tip) spec2 = HITS.spearShaft;
+      if (p.gloveT > 0 && !MELEE[a.type]) { mult = GLOVE_MULT; spec2 = { d: spec2.d + 2, base: spec2.base, growth: spec2.growth, up: spec2.up }; }
       if (this._isSpike(p, v, a, tipHit)) {
         var sb = SPIKE_V + (a.type === 'smash' ? 5 * a.charge : a.type === 'finisher' ? 1 : 0);
         this._hit(p, v, { d: spec2.d + 3, base: sb, growth: SPIKE_GROWTH }, mult, 0, 1, ev,
           { kind: a.type, spike: true, fixedDir: { x: 0, y: 1 }, x: hitAt.x, y: hitAt.y, charge: a.charge });
         continue;
       }
-      this._hit(p, v, spec2, mult, a.aim.x, a.aim.y, ev, { kind: a.type, x: hitAt.x, y: hitAt.y, charge: a.charge });
-      if (a.type === 'bat' && p.item && p.item.type === 'bat') {
+      this._hit(p, v, spec2, mult, a.aim.x, a.aim.y, ev, { kind: a.type, tip: tip, x: hitAt.x, y: hitAt.y, charge: a.charge });
+      if (MELEE[a.type] && p.item && p.item.type === a.type) {
         p.item.uses--;
         if (p.item.uses <= 0) { p.item = null; ev.push({ type: 'break', id: p.id, x: hitAt.x, y: hitAt.y }); }
       }
     }
+  };
+
+  /**
+   * The bat starts its swing behind you, but only hits where you're swinging:
+   * anyone past your back is skipped unless they're along the aim (an upward
+   * swing still catches someone just behind overhead). Overlapping counts as
+   * in front.
+   */
+  World.prototype._behindSwing = function (p, v, aim) {
+    var a = p.parts.torso.getPosition(), b = v.parts.torso.getPosition();
+    var dx = b.x - a.x, dy = b.y - a.y, f = aim.x ? sign(aim.x) : p.facing;
+    return dx * f < -TORSO_HW && dx * aim.x + dy * aim.y < 0.7 * Math.hypot(dx, dy);
   };
 
   /**
@@ -1428,7 +1521,7 @@
     ev.push({
       type: 'hit', id: v.id, by: attacker ? attacker.id : null, kind: opts.kind || 'hit',
       x: opts.x !== undefined ? opts.x : vp.x, y: opts.y !== undefined ? opts.y : vp.y,
-      kb: kb, d: spec.d, dmg: v.dmg, dx: d.x, dy: d.y, charge: opts.charge || 0, spike: !!opts.spike,
+      kb: kb, d: spec.d, dmg: v.dmg, dx: d.x, dy: d.y, charge: opts.charge || 0, spike: !!opts.spike, tip: !!opts.tip,
     });
   };
 
@@ -1694,9 +1787,9 @@
     // An item lying around doesn't roll (so it stays put on the rocking deck);
     // a thrown one tumbles through the air.
     var body = this.pw.createBody({ type: 'dynamic', position: Vec2(x, y), bullet: true, angularDamping: 0.6, fixedRotation: state === 'ground' });
-    var it = { type: type, body: body, state: state, owner: owner, age: 0, thrownT: 0, fuse: BOMB_FUSE, uses: type === 'bat' ? BAT_USES : type === 'rock' ? ROCK_USES : 1 };
+    var it = { type: type, body: body, state: state, owner: owner, age: 0, thrownT: 0, uses: ITEM_USES[type] || 1 };
     body.createFixture(planck.Circle(ITEM_R), {
-      density: type === 'rock' ? 4 : 1, friction: 0.6, restitution: type === 'bomb' ? 0.45 : 0.25,
+      density: type === 'rock' ? 4 : 1, friction: 0.6, restitution: 0.25,
       filterCategoryBits: CAT_ITEM, filterMaskBits: CAT_GROUND, userData: { item: it },
     });
     body.setUserData({ item: it });
@@ -1763,13 +1856,11 @@
     if (aim.x !== 0) p.facing = aim.x > 0 ? 1 : -1;
     var h = this.handPoint(p);
     var v = p.parts.torso.getLinearVelocity();
-    var speed = p.item.type === 'rock' ? 15 : 17;
+    var speed = 15;
     var vx = aim.x * speed + v.x * 0.4;
     var vy = aim.y * speed - (aim.y > 0.5 ? 0 : 4);
     var it = this._spawnItem(p.item.type, h.x, h.y, vx, vy, 'thrown', p);
     // Each throw spends one charge; a rock with charges left stays in hand.
-    // (A thrown rock that misses lands as a one-throw rock.)
-    it.uses = 1;
     if (p.item.uses > 1) p.item.uses--;
     else p.item = null;
     p.attack = { type: 'toss', spec: HITS.toss, t: 0, aim: aim, hit: {}, connected: true, charge: 0 };
@@ -1798,10 +1889,6 @@
       }
       // Thrown.
       it.thrownT += dt;
-      if (it.type === 'bomb') {
-        it.fuse -= dt;
-        if (it.fuse <= 0) { this._explode(it, ev); continue; }
-      }
       var hitV = null;
       for (var k = 0; k < this.players.length; k++) {
         var v = this.players[k];
@@ -1813,7 +1900,6 @@
       }
       var sp = Math.hypot(vel.x, vel.y);
       if (hitV) {
-        if (it.type === 'bomb') { this._explode(it, ev); continue; }
         if (sp > 4) {
           var dx = vel.x / sp, dy = vel.y / sp;
           var spec = it.type === 'rock' ? HITS.rock : { d: 6, base: 6, growth: 10 };
@@ -1823,9 +1909,9 @@
           continue;
         }
       }
-      // It only settles once it's come to rest on something — the slow
-      // top of a high lob is still a live throw.
-      if (it.thrownT > 0.4 && sp < 3 && this._itemTouching(it)) { it.state = 'ground'; it.owner = null; it.age = 0; it.body.setFixedRotation(true); it.body.setAngularVelocity(0); }
+      // A miss crumbles once it's come to rest on something (never a pickup
+      // again) — the slow top of a high lob is still a live throw.
+      if (it.thrownT > 0.4 && sp < 3 && this._itemTouching(it)) { ev.push({ type: 'shatter', item: it.type, x: pos.x, y: pos.y }); this._removeItem(it); }
     }
   };
 
@@ -1834,25 +1920,6 @@
       if (ce.contact.isTouching()) return true;
     }
     return false;
-  };
-
-  World.prototype._explode = function (it, ev) {
-    var pos = it.body.getPosition();
-    var cx = pos.x, cy = pos.y;
-    ev.push({ type: 'explode', x: cx, y: cy, r: BOMB_R });
-    for (var i = 0; i < this.players.length; i++) {
-      var v = this.players[i];
-      if (!v.alive || !v.parts) continue;
-      var vp = v.parts.torso.getPosition();
-      var d = Math.hypot(vp.x - cx, vp.y - cy);
-      if (d > BOMB_R) continue;
-      var k = 1 - 0.5 * d / BOMB_R;
-      var dx = (vp.x - cx) / (d || 1), dy = (vp.y - cy) / (d || 1) - 0.8;
-      var l = Math.hypot(dx, dy) || 1;
-      var spec = { d: Math.round(HITS.bomb.d * k), base: HITS.bomb.base * k, growth: HITS.bomb.growth * k };
-      this._hit(it.owner, v, spec, 1, 0, 0, ev, { kind: 'bomb', fixedDir: { x: dx / l, y: dy / l } });
-    }
-    this._removeItem(it);
   };
 
   // ---------------- After physics ----------------
@@ -1957,7 +2024,7 @@
     var torsoA = p.parts.torso.getAngle();
     function W(swing) { return -f * swing; }
     if (mode === 'limp') {
-      p.bat = null;
+      p.bat = p.spear = null;
       var limp = p.grabbedBy ? 0.35 : 0.12;
       for (var k in j) { if (k === 'neck') continue; j[k].setMaxMotorTorque(limp); j[k].setMotorSpeed(0); }
       drive(j.neck, 0, 0.6);
@@ -1999,13 +2066,14 @@
     var a2 = p.attack;
     var stiffF = false, stiffB = false, kickLeg = false;
     var sh = this._shoulder(p);
-    p.bat = null;
+    p.bat = p.spear = null;
     if (a2 && p.anim) {
       // Mid-attack the arms follow the attack animation exactly (stiff motors),
       // because that animation is also where the hitbox is.
       uaF = p.anim.uaF; faF = p.anim.faF; uaB = p.anim.uaB; faB = p.anim.faB;
       stiffF = p.anim.armF; stiffB = p.anim.armB;
       if (p.anim.bat) p.bat = p.anim.bat;
+      if (p.anim.spear) p.spear = p.anim.spear;
       if (p.anim.kick) { thF = p.anim.thF; shF = p.anim.shF; thB = p.anim.thB; shB = p.anim.shB; kickLeg = true; }
     } else if (p.charge >= 0 && p.chargeAim && p.chargeAim.y > 0.5) {
       // Charging a kick: knee drawn right up, arms out for balance.
@@ -2036,6 +2104,11 @@
       var b2 = ik(sh.x, sh.y, rest.gx - rest.dx * 0.14, rest.gy - rest.dy * 0.14);
       uaF = b1[0]; faF = b1[1]; uaB = b2[0]; faB = b2[1];
       p.bat = rest;
+    } else if (p.item && p.item.type === 'spear') {
+      var sr = this._spearRest(p, sh), held = {};
+      this._holdSpear(held, sh, { x: sr.gx, y: sr.gy }, { x: sr.dx, y: sr.dy });
+      uaF = held.uaF; faF = held.faF; uaB = held.uaB; faB = held.faB;
+      p.spear = held.spear;
     } else if (p.item) {
       uaF = W(0.9); faF = W(1.9);
     }
@@ -2066,7 +2139,7 @@
     LEG_GAP: LEG_GAP, STAND_H: STAND_H, CROUCH_DROP: CROUCH_DROP, FIGHTER_H: FIGHTER_H,
     MOVE_SPEED: MOVE_SPEED, JUMP_V: JUMP_V, AIR_JUMP_V: AIR_JUMP_V, AIR_JUMPS: AIR_JUMPS, WALL_JUMPS: WALL_JUMPS, WALL_KICK_Y: WALL_KICK_Y, WALL_SLIDE: WALL_SLIDE, G: G,
     TUMBLE_KB: TUMBLE_KB, SPIKE_V: SPIKE_V, SPIKE_SPACING: SPIKE_SPACING, REEL_SEC: REEL_SEC, GRAB_GRACE: GRAB_GRACE, CHARGE_JUMP: CHARGE_JUMP, SMASH_OPEN_MISS: SMASH_OPEN_MISS, SMASH_OPEN_HIT: SMASH_OPEN_HIT, CHARGE_FULL: CHARGE_FULL, CHARGE_START: CHARGE_START, CHARGE_AUTO: CHARGE_AUTO, BAT_LEN: BAT_LEN,
-    GRAB_TIME: GRAB_TIME, GLOVE_TIME: GLOVE_TIME, GLOVE_MULT: GLOVE_MULT, SMASH_BASE_BONUS: SMASH_BASE_BONUS, SMASH_GROWTH_BONUS: SMASH_GROWTH_BONUS, ROCK_USES: ROCK_USES, BOMB_R: BOMB_R, ITEM_R: ITEM_R,
+    GRAB_TIME: GRAB_TIME, GLOVE_TIME: GLOVE_TIME, GLOVE_MULT: GLOVE_MULT, SMASH_BASE_BONUS: SMASH_BASE_BONUS, SMASH_GROWTH_BONUS: SMASH_GROWTH_BONUS, ROCK_USES: ROCK_USES, SPEAR_USES: SPEAR_USES, SPEAR_LEN: SPEAR_LEN, SPEAR_BUTT: SPEAR_BUTT, SPEAR_NEAR: SPEAR_NEAR, SPEAR_TIP: SPEAR_TIP, MELEE: MELEE, ITEM_R: ITEM_R,
     SD_SHRINK_SEC: SD_SHRINK_SEC,
     aimFrom: aimFrom,
     mulberry32: mulberry32,

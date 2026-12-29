@@ -1,0 +1,54 @@
+/* The 3D awards stage (see /shared/3d/stage3d.css): cards on plinths replace the lists. */
+.rf-word { color: #2a1c10; }
+.rf-role { padding: 3px 11px; border-radius: 10px; background: #ffc531; color: #2a1c10; font-size: clamp(11px, 0.95vw, 18px); font-weight: 800; white-space: nowrap; }
+.rf-key { display: flex; gap: 10px; white-space: nowrap; }
+.rf-key b { padding: 4px 13px; border-radius: 10px; font-size: clamp(12px, 1.05vw, 20px); font-weight: 800; }
+.rf-key .r { background: #ffb52e; color: #2a1c10; } .rf-key .g { background: #3f8cff; color: #fff; }
+body.s3-game :is(.rank-view, .discuss-view, .collect-view, .reveal-trans-view) { position: absolute; inset: 0; display: block; width: auto; max-width: none; height: auto; margin: 0; padding: 0; background: none; }
+body.s3-game :is(.rk-board, .rank-emoji, .reveal-cols) { display: none; }
+/* Heading card, top left; running score, top right */
+body.s3-game .discuss-head, body.s3-game #view-rank .rank-view::before, body.s3-game .reveal-head { box-sizing: border-box; }
+body.s3-game :is(.discuss-head, .reveal-head) { position: absolute; left: 2.4%; top: 3.2%; width: 66%; margin: 0; padding: 12px 24px 16px; border-radius: 22px; background: #fff; color: #262230; text-align: center; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .round-meta { margin: 0 0 2px; color: #6c6678; font-size: clamp(12px, 1vw, 19px); font-weight: 700; letter-spacing: 0; text-transform: none; }
+body.s3-game .discuss-title { margin: 0; color: #262230; font-size: clamp(18px, 1.95vw, 38px); font-weight: 900; line-height: 1.12; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+body.s3-game .discuss-title .who { color: #b06a00; }
+body.s3-game .discuss-hint { margin: 3px 0 0; color: #6c6678; font-size: clamp(12px, 1.05vw, 20px); font-weight: 600; }
+body.s3-game .discuss-hint .who { color: #b06a00; }
+body.s3-game .host-scoreboard { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; width: 25vw; min-width: 200px; margin: 0; padding: 12px 18px 16px; border-radius: 22px; background: #fff; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .host-scoreboard .scoreboard { max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.s3-game .host-scoreboard .sb-side { min-width: 0; }
+body.s3-game .host-scoreboard .sb-side .sb-label { font-size: clamp(12px, 0.95vw, 18px); letter-spacing: 0; text-transform: none; }
+body.s3-game .host-scoreboard .sb-side .sb-num { font-size: clamp(26px, 2.5vw, 50px); }
+/* Ranking in secret */
+body.s3-game #view-rank .rank-view { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 3.2vh; text-align: center; }
+body.s3-game .rank-view .rank-title { margin: 0; color: #fff; font-size: clamp(28px, 3.7vw, 74px); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; max-width: 66vw; overflow-wrap: anywhere; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6); }
+body.s3-game .rank-view .rank-title .who { color: #ffc531; }
+body.s3-game .rank-view :is(.rank-sub, .round-meta) { margin: 4px 0; color: #fff; font-size: clamp(14px, 1.35vw, 26px); font-weight: 700; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+body.s3-game #view-rank .host-scoreboard { top: auto; right: auto; left: 50%; bottom: 3%; transform: translateX(-50%); display: none; }
+/* The hush before the reveal */
+body.s3-game .reveal-trans-view { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 5vh; color: #fff; text-align: center; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7); }
+body.s3-game .reveal-trans-view .rt-title { margin: 4px 0 14px; color: #fff; font-size: clamp(28px, 3.7vw, 74px); font-weight: 900; }
+/* Reveal */
+body.s3-game .reveal-view.reveal-focus > *:not(.reveal-result) { opacity: 1; transform: none; }
+body.s3-game .reveal-view .reveal-result, body.s3-game .reveal-view.reveal-focus .reveal-result { position: absolute; right: 2.4%; bottom: auto; left: auto; top: calc(3.2% + 118px); width: 25vw; min-width: 200px; transform: none; display: flex; gap: 10px; margin: 0; padding: 0; animation: rfPts 0.5s 4.6s both; }
+@keyframes rfPts { from { opacity: 0; transform: scale(0.6); } }
+body.s3-game .reveal-result .result-chip { flex: 1; min-width: 0; box-sizing: border-box; padding: 9px 8px; border-radius: 16px; text-align: center; font-size: clamp(16px, 1.6vw, 32px); font-weight: 900; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+body.s3-game #view-reveal .reveal-actions { position: absolute; left: auto; right: 2.4%; bottom: 3%; transform: none; width: auto; margin: 0; }
+/* Writing words */
+body.s3-game .collect-view > :is(.round-meta, .collect-title, .collect-sub, .collect-hint) { position: absolute; left: 2.4%; width: 66%; margin: 0; color: #fff; text-align: center; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7); }
+body.s3-game .collect-view > .round-meta { top: 3%; } body.s3-game .collect-view > .collect-title { top: 6%; font-size: clamp(28px, 3.9vw, 78px); font-weight: 900; line-height: 1; }
+body.s3-game .collect-view > .collect-sub { top: 17%; font-size: clamp(14px, 1.4vw, 27px); font-weight: 700; max-width: none; } body.s3-game .collect-view > .collect-hint { top: 24%; font-size: clamp(12px, 1vw, 19px); font-weight: 600; max-width: none; }
+body.s3-game .collect-card { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 200px; max-width: none; max-height: calc(93.6% - 84px); margin: 0; padding: 16px 18px; border: 0; border-radius: 24px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .collect-card > * { flex: none; } body.s3-game .collect-card .collect-list { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+body.s3-game .collect-card :is(.cp-count, .cp-label) { color: #262230; }
+body.s3-game .collect-chip { background: #f2eff6; color: #262230; border: 0; overflow-wrap: anywhere; } body.s3-game .collect-chip.done { background: #d8f5e2; }
+body.s3-game .collect-actions { position: absolute; right: 2.4%; bottom: 3.2%; width: 25vw; min-width: 200px; margin: 0; } body.s3-game .collect-actions[hidden] { display: none; }
+body.s3-game .collect-actions button { width: 100%; padding: 13px 16px 15px; border: 0; border-radius: 16px; background: var(--s3-accent); box-shadow: 0 6px 0 var(--s3-deep); color: var(--s3-ink); font-size: clamp(15px, 1.35vw, 26px); font-weight: 900; }
+/* Final */
+body.s3-game .final-view > .final-badge { display: none; }
+body.s3-game .final-view > .final-title { color: #ffc531; } body.s3-game .final-view > .final-title.lose { color: #fff; }
+body.s3-game .final-view > .final-sub { position: absolute; left: 2.4%; width: 66%; top: 15.5%; margin: 0; color: #fff; font-size: clamp(14px, 1.35vw, 26px); font-weight: 700; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+body.s3-game .final-view > .final-recap { position: absolute; right: 2.4%; top: calc(3.2% + 118px); box-sizing: border-box; width: 25vw; min-width: 200px; max-width: none; max-height: calc(93.6% - 118px); margin: 0; padding: 12px 18px; border-radius: 22px; background: #fff; color: #262230; overflow-y: auto; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.1), 0 18px 44px rgba(0, 0, 0, 0.36); }
+body.s3-game .final-recap .recap-row { display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 0; border: 0; border-bottom: 1px solid #ece9f1; background: none; color: #262230; font-size: clamp(12px, 1.05vw, 20px); }
+body.s3-game .final-recap .rp-who { flex: 1; min-width: 0; color: inherit; text-align: left; overflow-wrap: anywhere; }
+body.s3-game .final-recap .rp-who { overflow: visible; white-space: normal; }

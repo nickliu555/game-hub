@@ -23,16 +23,13 @@ const FINAL_PROMPT_EXTRA_MS = 5050;
 
 // When the host enables "Auto-advance", the reveal screen stays up for this
 // long before the game automatically progresses to the next question.
-const REVEAL_AUTO_ADVANCE_MS = 10 * 1000;
-// On a `timeout` / `all-answered` end, the host page plays a ~2.7s "sting"
-// animation BEFORE the reveal screen (and its countdown) actually appears
-// (see STING_VISIBLE_MS in public/trivia/js/host.js: 120 + 2200 + 350). The
-// server's auto-advance clock starts the instant the question ends, so without
-// compensating for the sting the reveal would only be *visible* for ~7.3s.
-// Delay the auto-advance window by the sting duration for those reasons so the
-// reveal stays on screen for the full REVEAL_AUTO_ADVANCE_MS. A manual host
-// advance (reason 'host') shows the reveal immediately, so it gets no delay.
-const REVEAL_STING_MS = 2670;
+const REVEAL_AUTO_ADVANCE_MS = 12 * 1000;
+// The host page doesn't show the reveal (and its countdown) straight away: a `timeout`
+// plays "Time's up!" first (120 + STING_VISIBLE_MS + 350 in public/trivia/js/host.js),
+// and the last answer coming in gets a chime and a short pause (ANSWERED_PAUSE_MS there).
+// The auto-advance clock starts the instant the question ends, so it runs that much
+// longer to keep the reveal on screen for the full REVEAL_AUTO_ADVANCE_MS.
+const REVEAL_LEAD_MS = { timeout: 2670, 'all-answered': 1200 };
 
 /**
  * Single-room trivia game state machine. Same flow & API as the wedding
@@ -252,14 +249,7 @@ class Game {
     // seconds, automatically progress to the next question (host can still
     // click Next early). Server-authoritative so all clients stay in sync.
     if (this.autoAdvanceMs > 0) {
-      // Compensate for the host-side sting animation that delays the reveal
-      // screen appearing (timeout / all-answered only) so the reveal is
-      // *visible* for the full auto-advance window.
-      const stingDelay =
-        (this.lastEndReason === 'timeout' || this.lastEndReason === 'all-answered')
-          ? REVEAL_STING_MS
-          : 0;
-      const holdMs = this.autoAdvanceMs + stingDelay;
+      const holdMs = this.autoAdvanceMs + (REVEAL_LEAD_MS[this.lastEndReason] || 0);
       this.revealEndsAt = Date.now() + holdMs;
       this._revealTimer = setTimeout(() => {
         this._revealTimer = null;
@@ -480,14 +470,20 @@ class Game {
     };
   }
 
-  answeredCount() {
+  /** Who has answered the current question — never what they picked. */
+  answeredIds() {
     const q = this.getCurrentQuestion();
-    if (!q) return 0;
-    let n = 0;
-    for (const p of this.players.values()) {
-      if (p.answers.some((a) => a.questionId === q.id)) n++;
-    }
-    return n;
+    if (!q) return [];
+    return Array.from(this.players.values()).filter((p) => p.answers.some((a) => a.questionId === q.id)).map((p) => p.id);
+  }
+
+  answeredCount() { return this.answeredIds().length; }
+
+  /** Who picked what: { playerId: choiceIndex }. For the reveal only. */
+  getPicks() {
+    const q = this.getCurrentQuestion(), out = {};
+    if (q) for (const p of this.players.values()) { const a = p.answers.find((x) => x.questionId === q.id); if (a) out[p.id] = a.choiceIndex; }
+    return out;
   }
 
   reset() {

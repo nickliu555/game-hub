@@ -246,13 +246,12 @@ class Game {
     return { ok: true, locked: true, answer: clean };
   }
 
-  answeredCount() {
-    let n = 0;
-    for (const p of this.players.values()) {
-      if (p.answeredRound === this.roundIndex) n++;
-    }
-    return n;
+  /** Who has locked an answer in this round — never what it was. */
+  answeredIds() {
+    return Array.from(this.players.values()).filter((p) => p.answeredRound === this.roundIndex).map((p) => p.id);
   }
+
+  answeredCount() { return this.answeredIds().length; }
 
   // One entry per player. Non-submitters get a blank raw (each becomes its own
   // unique "(no answer)" group, eligible for the Pink Cow).

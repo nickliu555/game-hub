@@ -846,21 +846,18 @@
 
   function setReactionsAllowed(allowed) {
     reactionsAllowed = allowed;
-    if (!reactionBar) return;
-    reactionBar.hidden = !allowed;
-    document.body.classList.toggle('has-reaction-bar', !!allowed);
     updateReactionButtonState();
   }
   function updateReactionButtonState() {
     if (!reactionBar) return;
     const now = Date.now();
     const onCooldown = now < reactionUntilMs;
-    const disabled = !reactionsAllowed || onCooldown || reactionsMutedByHost;
-    reactionBtns.forEach(function (b) { b.disabled = disabled; });
-    if (reactionsMutedByHost && reactionsAllowed) {
-      reactionCooldownEl.hidden = false;
-      reactionCooldownEl.textContent = 'Reactions paused by host';
-    } else if (onCooldown && reactionsAllowed) {
+    // Only on screen when it works.
+    const on = reactionsAllowed && !reactionsMutedByHost;
+    reactionBar.hidden = !on;
+    document.body.classList.toggle('has-reaction-bar', on);
+    reactionBtns.forEach(function (b) { b.disabled = !on || onCooldown; });
+    if (onCooldown && on) {
       const sec = Math.ceil((reactionUntilMs - now) / 1000);
       reactionCooldownEl.hidden = false;
       reactionCooldownEl.textContent = sec + 's';

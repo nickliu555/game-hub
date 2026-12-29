@@ -8,12 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/endbanner.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/chompman/css/base.css" />
   <link rel="stylesheet" href="/chompman/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -23,7 +25,7 @@
 <body class="host">
   <div class="host-container">
     <div class="game-topbar">
-      <span class="gtb-brand"><span class="brand-bg">👻</span> Chomp-Man</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/chompman.webp" alt="" /> Chomp-Man</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -53,7 +55,7 @@
 
         <div class="lobby-right">
           <div class="lobby-header">
-            <div class="brand"><span class="brand-bg">👻</span> Chomp-Man</div>
+            <div class="brand"><img class="game-icon" src="/shared/icons/chompman.webp" alt="" /> Chomp-Man</div>
             <div class="player-count"><span id="playerCount">0</span> / <span id="playerCap">4</span></div>
           </div>
 
@@ -157,6 +159,13 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/chompman/js/mazes.js"></script>
   <script src="/chompman/js/engine.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/chompman/js/render3d.js"></script>
   <script src="/chompman/js/render.js"></script>
   <script src="/chompman/js/host.js"></script>
 
@@ -164,7 +173,7 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2><span class="brand-bg">👻</span> Chomp-Man</h2>
+      <h2><img class="game-icon" src="/shared/icons/chompman.webp" alt="" /> Chomp-Man</h2>
       <p>Chomp-Man plays out on <strong>this screen</strong> while each player steers their chomper from their phone.</p>
       <ol>
         <li>Players scan the QR code to join from their phone (1–4 players)</li>

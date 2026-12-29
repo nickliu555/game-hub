@@ -44,7 +44,7 @@
         '</div>'
       : '';
     render(
-      '<div class="lobby-hero" aria-hidden="true"><span>🧠</span></div>' +
+      '<div class="lobby-hero" aria-hidden="true"><span><img class="game-icon" src="/shared/icons/trivia.webp" alt="" /></span></div>' +
       '<h2>You\'re in!</h2>' +
       '<p>Look up at the big screen. The quiz will start soon.</p>' +
       countLine
@@ -177,7 +177,7 @@
 
   function renderFinal() {
     render(
-      '<h2>Thanks for playing! 🎉</h2>' +
+      '<h2>Thanks for playing!</h2>' +
       '<p>Check the big screen for the winners.</p>'
     );
   }
@@ -316,6 +316,7 @@
     hostPresent = !!present;
     const ov = document.getElementById('hostAbsentOverlay');
     if (ov) ov.hidden = hostPresent;
+    updateReactionButtonState();
     if (wasPresent && !hostPresent) {
       // Host just left. Stop everything and clear local player state so when
       // the host returns we send the player back to the join page.
@@ -346,20 +347,17 @@
 
   function setReactionsAllowed(allowed) {
     reactionsAllowed = allowed;
-    if (!reactionBar) return;
-    reactionBar.hidden = !allowed;
-    document.body.classList.toggle('has-reaction-bar', !!allowed);
     updateReactionButtonState();
   }
   function updateReactionButtonState() {
     const now = Date.now();
     const onCooldown = now < reactionUntilMs;
-    const disabled = !reactionsAllowed || onCooldown || rejected || reactionsMutedByHost;
-    reactionBtns.forEach(function (b) { b.disabled = disabled; });
-    if (reactionsMutedByHost && reactionsAllowed) {
-      reactionCooldownEl.hidden = false;
-      reactionCooldownEl.textContent = 'Reactions paused by host';
-    } else if (onCooldown && reactionsAllowed) {
+    // Only on screen when it works: never mid-question, muted, or with the host away.
+    const on = reactionsAllowed && !rejected && !reactionsMutedByHost && hostPresent;
+    if (reactionBar) reactionBar.hidden = !on;
+    document.body.classList.toggle('has-reaction-bar', on);
+    reactionBtns.forEach(function (b) { b.disabled = !on || onCooldown; });
+    if (onCooldown && on) {
       const sec = Math.ceil((reactionUntilMs - now) / 1000);
       reactionCooldownEl.hidden = false;
       reactionCooldownEl.textContent = sec + 's';
@@ -469,25 +467,33 @@
 
   socket.on('state:question', function (q) {
     if (rejected) return;
+    dropReveal();
     setReactionsAllowed(false);
     renderQuestion(q);
   });
 
   socket.on('state:intro', function (payload) {
     if (rejected) return;
+    dropReveal();
     setReactionsAllowed(false);
     renderIntro(payload);
   });
 
   socket.on('state:prompt', function (p) {
     if (rejected) return;
+    dropReveal();
     setReactionsAllowed(false);
     renderPrompt(p);
   });
 
-  var REVEAL_HOLD_MS = 3200;
+  // The big screen takes this long to light up the right answer, plus its "Time's up!"
+  // when the clock ran out, or a short pause once everyone's in. Phones wait for it, so they never give the answer away.
+  const REVEAL_HOLD_MS = 2400, LEAD_MS = { timeout: 2670, 'all-answered': 1200 };
   var pendingResult = null;
   var holdRevealUntil = 0;
+  var revealTimer = null;
+  /** The host moved on early: whatever was waiting to be shown is old news. */
+  function dropReveal() { clearTimeout(revealTimer); revealTimer = null; holdRevealUntil = 0; pendingResult = null; }
 
   function applyReveal() {
     if (rejected) return;
@@ -520,13 +526,11 @@
       answeredQuestionId !== currentQuestion.id;
     if (didNotAnswer) {
       holdRevealUntil = 0;
-      setTimeout(applyReveal, 600);
-    } else if (reason === 'timeout' || reason === 'all-answered') {
-      holdRevealUntil = Date.now() + REVEAL_HOLD_MS;
-      setTimeout(applyReveal, REVEAL_HOLD_MS);
+      revealTimer = setTimeout(applyReveal, 600);
     } else {
-      holdRevealUntil = 0;
-      setTimeout(applyReveal, 400);
+      var hold = REVEAL_HOLD_MS + (LEAD_MS[reason] || 0);
+      holdRevealUntil = Date.now() + hold;
+      revealTimer = setTimeout(applyReveal, hold);
     }
   });
 
@@ -544,6 +548,7 @@
 
   socket.on('state:final', function () {
     if (rejected) return;
+    dropReveal();
     setReactionsAllowed(true);
     stopCountdown();
     renderFinal();

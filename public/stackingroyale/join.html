@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#087765">
   <script src="/stackingroyale/js/controls.js?v=3"></script>
   <title>Stacking Royale · Join</title>
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/stackingroyale/css/base.css">
   <link rel="stylesheet" href="/stackingroyale/css/join.css">
   <link rel="stylesheet" href="/stackingroyale/css/touch.css?v=3">
@@ -14,7 +15,7 @@
   <script src="/stackingroyale/js/join.js" defer></script>
 </head>
 <body class="join" data-role="join">
-  <div class="join-brand"><span class="brand-bg">🧱</span> Stacking Royale</div>
+  <div class="join-brand"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /> Stacking Royale</div>
     <main class="join-hero" inert>
       <h1>Join the game</h1>
       <p>Enter your name to play</p>
@@ -30,7 +31,7 @@
     <footer class="player-attribution"><a class="practice-link" href="/stackingroyale/practice?from=join">Practice solo</a><div>Developed by Nick Liu (with help from Claude)</div></footer>
     <div class="host-absent-overlay" id="hostAbsentOverlay" role="dialog" aria-modal="true" aria-labelledby="hostAbsentTitle">
       <div class="host-absent-card">
-        <div class="icon" aria-hidden="true">🧱</div>
+        <div class="icon" aria-hidden="true"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /></div>
         <div class="title" id="hostAbsentTitle">No game in progress</div>
         <div class="sub"><span class="pulse-dot" aria-hidden="true"></span>The host isn't here right now. This page will unlock automatically when they return.</div>
         <a class="overlay-practice-link" href="/stackingroyale/practice?from=join">Practice solo</a>
@@ -38,7 +39,7 @@
     </div>
     <div class="host-absent-overlay" id="roundLockedOverlay" role="dialog" aria-modal="true" aria-labelledby="roundLockedTitle" hidden>
       <div class="host-absent-card">
-        <div class="icon" aria-hidden="true">🧱</div>
+        <div class="icon" aria-hidden="true"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /></div>
         <div class="title" id="roundLockedTitle">Match in progress</div>
         <div class="sub"><span class="pulse-dot" aria-hidden="true"></span>You can't hop in mid-game. This page will unlock when the host starts the next game.</div>
         <a class="overlay-practice-link" href="/stackingroyale/practice?from=join">Practice solo</a>

@@ -103,7 +103,7 @@
   function secretCardHtml() {
     if (!myRole) return '';
     var isCham = !!myRole.isChameleon;
-    var word = isCham ? 'You are the Chameleon 🦎' : (myRole.secretWord || '');
+    var word = isCham ? 'You are the Chameleon' : (myRole.secretWord || '');
     return '<div class="topic-line">' + escapeHtml(myRole.topic || '') + '</div>' +
       '<div class="secret-card" id="secretCard">' +
         '<div class="secret-label">Secret word</div>' +
@@ -144,7 +144,7 @@
       ? '<div class="lobby-player-count"><span class="pulse-dot"></span><span><strong>' + lobbyTotal + '</strong> ' + label + ' in the lobby</span></div>'
       : '';
     render(
-      '<div class="lobby-hero" aria-hidden="true"><span>🦎</span></div>' +
+      '<div class="lobby-hero" aria-hidden="true"><span><img class="game-icon" src="/shared/icons/camo.webp" alt="" /></span></div>' +
       '<h2>You\'re in!</h2>' +
       '<p>Look up at the big screen. The game will start soon.</p>' + countLine
     );
@@ -339,7 +339,7 @@
     if (!mine) {
       render(
         '<div class="card-meta">Caught!</div>' +
-        '<h2 class="has-name"><span class="pname">' + escapeHtml((g && g.chameleonName) || 'The Chameleon') + '</span> was the Chameleon 🦎</h2>' +
+        '<h2 class="has-name"><span class="pname">' + escapeHtml((g && g.chameleonName) || 'The Chameleon') + '</span> was the Chameleon</h2>' +
         '<p>Look up — they get one chance to guess the word.</p>'
       );
       return;
@@ -423,7 +423,7 @@
     var main = '<h2 class="result-' + tone + '">' + verdict + '</h2>' +
       '<div class="result-points' + (res.pointsEarned ? '' : ' zero') + '">' +
       (res.pointsEarned ? '+' + res.pointsEarned : '+0') + '</div>' +
-      '<div class="result-fact"><span class="fact-label">🦎 Chameleon</span>' +
+      '<div class="result-fact"><span class="fact-label">Chameleon</span>' +
         '<span class="fact-value">' + escapeHtml(res.wasChameleon ? 'You' : (res.chameleonName || '—')) + '</span></div>' +
       '<div class="result-fact"><span class="fact-label">The word</span>' +
         '<span class="fact-value">' + escapeHtml(res.secretWord || '—') + '</span></div>';
@@ -449,7 +449,7 @@
     setReactionsAllowed(false);
     setAttribution(false);
     stopIntroTimer();
-    render('<h2>Thanks for playing! 🦎</h2><p>Check the big screen for the final results.</p>');
+    render('<h2>Thanks for playing!</h2><p>Check the big screen for the final results.</p>');
   }
 
   // ---- Host presence ----

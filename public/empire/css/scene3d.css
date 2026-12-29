@@ -1,0 +1,38 @@
+/* The 3D castle (see /shared/3d/stage3d.css): tablets replace the word lists. */
+.em-word { color: #3a2412; } .em-word small { margin-top: 0.1em; color: #a01f35; font-size: 0.62em; font-weight: 800; opacity: 1; }
+body.s3 .container { position: static; width: auto; max-width: none; height: auto; margin: 0; padding: 0; }
+body.s3-game #viewHostGame { position: absolute; inset: 0; z-index: 1; }
+body.s3-game .game-grid { display: block; position: absolute; inset: 0; margin: 0; padding: 0; }
+body.s3-game .panel-stage { position: absolute; left: 2.4%; top: 3.2%; width: 66%; height: auto; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+body.s3-game .stage-header { box-sizing: border-box; margin: 0; padding: 12px 22px 16px; border: 0; border-radius: 22px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(60, 30, 10, 0.1), 0 18px 44px rgba(40, 10, 20, 0.34); }
+body.s3-game .stage-header .stage-title { min-width: 0; color: #262230; font-size: clamp(18px, 1.9vw, 38px); font-weight: 900; letter-spacing: -0.01em; text-shadow: none; text-transform: none; }
+body.s3-game .stage-header .ctx-chip { min-width: 0; border: 0; background: #f1ece4; color: #262230; font-size: clamp(12px, 1.05vw, 20px); font-weight: 700; overflow-wrap: anywhere; }
+body.s3-game .stage-header .stage-fullscreen { border: 0; background: #f1ece4; color: #262230; }
+body.s3-game .stage-body { position: static; height: auto; min-height: 0; padding: 0; border: 0; background: none; overflow: visible; }
+body.s3-game :is(.words-display, .attribution-display, .stage-empty-icon) { opacity: 0; height: 0; margin: 0; padding: 0; overflow: hidden; pointer-events: none; }
+body.s3-game .stage-empty { min-height: 0; margin: 2.2vh 0 0; padding: 0; color: #fff; font-size: clamp(15px, 1.45vw, 28px); font-weight: 800; text-align: center; text-shadow: 0 2px 12px rgba(50, 10, 30, 0.8); } body.s3-game .stage-empty div:last-child { display: none; }
+body.s3-game :is(.timer-display-panel, .hear-display) { box-sizing: border-box; width: max-content; max-width: 100%; margin: 2vh auto 0; padding: 12px 34px 18px; border: 0; border-radius: 24px; background: rgba(30, 12, 24, 0.78); box-shadow: 0 18px 44px rgba(40, 10, 20, 0.34); }
+body.s3-game .timer-expand-btn { display: none; }
+body.s3-game .timer-display-panel .timer-time { color: #ffd76a; font-size: clamp(64px, 9vw, 180px); font-weight: 900; line-height: 1; } body.s3-game .timer-display-panel .timer-time:is(.urgent, .expired) { color: #ff6b6b; }
+body.s3-game :is(#hearProgress) { color: #fff !important; font-size: clamp(16px, 1.5vw, 29px) !important; font-weight: 800; }
+body.s3-game .panel-controls { position: absolute; right: 2.4%; top: 3.2%; box-sizing: border-box; display: flex; flex-direction: column; width: 25vw; min-width: 210px; height: auto; max-height: 93.6%; margin: 0; padding: 16px 18px 20px; border: 0; border-radius: 24px; background: #fff; color: #262230; overflow-y: auto; box-shadow: inset 0 -5px 0 rgba(60, 30, 10, 0.1), 0 18px 44px rgba(40, 10, 20, 0.34); }
+body.s3-game .controls-title { margin: 0 0 10px; border: 0; color: #262230; font-size: clamp(16px, 1.45vw, 28px); font-weight: 800; letter-spacing: 0; text-align: left; text-transform: none; }
+body.s3-game .controls-list { display: flex; flex-direction: column; gap: 9px; }
+body.s3-game .controls-list .toggle-button { width: 100%; margin: 0; padding: 12px 14px 14px; border: 0; border-radius: 14px; background: #f1ece4; box-shadow: 0 4px 0 #dcd3c5; color: #262230; font-size: clamp(13px, 1.12vw, 21px); font-weight: 800; text-align: left; }
+body.s3-game .controls-list .toggle-button.active { background: #ffc94a; box-shadow: 0 4px 0 #c98f10; color: #2a1a06; } body.s3-game .toggle-button .ctrl-label { color: inherit; }
+body.s3-game .controls-footer { display: none; }
+/* Who goes first: the name rides over the crowd */
+body.s3-game .spinner-overlay { align-items: flex-start; background: none; padding-top: 13vh; }
+body.s3-game .spinner-modal { width: 66%; margin-right: 28%; text-shadow: 0 4px 18px rgba(40, 10, 30, 0.85); }
+body.s3-game .spinner-label { margin-bottom: 2px; color: #fff; font-size: clamp(15px, 1.5vw, 28px); font-weight: 800; letter-spacing: 0; text-transform: none; }
+body.s3-game .spinner-name { color: #ffd76a; font-size: clamp(34px, 5vw, 96px); font-weight: 900; line-height: 1.05; min-height: 0; overflow-wrap: anywhere; } body.s3-game .spinner-result { margin-top: 4px; font-size: clamp(16px, 1.7vw, 32px); font-weight: 800; overflow-wrap: anywhere; } body.s3-game .spinner-dismiss-hint { margin-top: 6px; color: #fff; }
+/* Lobby */
+body.s3-lobby #qrCode { background: #fff; border: 0; box-shadow: none; }
+body.s3 { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.em-word small { overflow-wrap: anywhere; }
+body.s3-game .stage-header .stage-context { flex: none; display: flex; align-items: center; gap: 8px; max-width: 60%; } body.s3-game .stage-header .ctx-chip { max-width: none; overflow: visible; } body.s3-game #ctxPlayers { flex: none; white-space: nowrap; }
+body.s3-game .stage-header .stage-fullscreen { flex: none; width: auto; min-width: 0; padding: 6px 12px; }
+body.s3-game:has(.spinner-overlay.show) .panel-stage { visibility: hidden; } body.s3-game .spinner-overlay { padding-top: 9vh; }
+body.s3-lobby .category-box { padding: 10px 14px; border: 2px dashed #d8d2e2; border-radius: 14px; background: #f7f5fa; } body.s3-lobby .category-label { color: #6c6678; } body.s3-lobby .category-value { color: #262230; } body.s3-lobby .category-placeholder { color: #8b8499; }
+body.s3-lobby .category-input { background: #f2eff6; border-color: #d8d2e2; color: #262230; } body.s3-lobby .bot-count-value { color: #262230; }
+body.s3-lobby:has(#viewHostSubmission) .s3-logo h1 { display: block !important; background: none; -webkit-text-fill-color: currentColor; }

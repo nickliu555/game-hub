@@ -168,7 +168,7 @@ function mountNockey(app, httpServer, opts) {
         ok: true,
         player: { id: res.player.id, name: res.player.name, team: res.player.team },
         phase: game.phase,
-        hostPresent: isHostPresent(),
+        emotesMuted, hostPresent: isHostPresent(),
         lobby: game.getLobby(),
       };
       if (game.phase === PHASES.PLAYING || game.phase === PHASES.FINAL) {
@@ -289,6 +289,7 @@ function mountNockey(app, httpServer, opts) {
       if (!requireHost(ack)) return;
       emotesMuted = !!muted;
       ack && ack({ ok: true, emotesMuted });
+      ns.emit('state:emotesMuted', { muted: emotesMuted });
     });
 
     function beginMatch(res, ack) {

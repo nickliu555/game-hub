@@ -62,9 +62,9 @@
   }
   var hostPresent = true, roundLocked = false, gameFull = false;
   function refreshOverlays() {
-    ensureOverlay('hostAbsentOverlay', '🦎', 'No game in progress',
+    ensureOverlay('hostAbsentOverlay', '<img class="game-icon" src="/shared/icons/camo.webp" alt="" />', 'No game in progress',
       "The host isn't here right now. This page will unlock automatically when they return.").hidden = hostPresent;
-    ensureOverlay('roundLockedOverlay', '🤫', 'Game in progress',
+    ensureOverlay('roundLockedOverlay', '<img class="game-icon" src="/shared/icons/camo.webp" alt="" />', 'Game in progress',
       "You can't hop in mid-game. This page will unlock when the host starts the next game.").hidden =
       !hostPresent || !roundLocked;
     ensureOverlay('gameFullOverlay', '🚪', 'Game is full',

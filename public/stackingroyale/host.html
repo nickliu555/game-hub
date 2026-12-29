@@ -6,25 +6,34 @@
   <meta name="theme-color" content="#087765">
   <title>Stacking Royale · Host</title>
   <script src="/shared/iris-preload.js"></script>
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/iris.css">
   <script src="/shared/iris.js" defer></script>
   <link rel="stylesheet" href="/shared/topbar.css">
   <link rel="stylesheet" href="/shared/modal.css">
   <link rel="stylesheet" href="/stackingroyale/css/base.css">
   <link rel="stylesheet" href="/stackingroyale/css/host.css?v=react1">
+  <link rel="stylesheet" href="/shared/3d/stage3d.css">
+  <link rel="stylesheet" href="/stackingroyale/css/scene3d.css">
   <script src="/stackingroyale/vendor/lucide.js" defer></script>
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/modal.js" defer></script>
   <script src="/socket.io/socket.io.js" defer></script>
   <script src="/stackingroyale/js/render.js" defer></script>
   <script src="/stackingroyale/js/common.js" defer></script>
-  <script src="/stackingroyale/js/host.js?v=react1" defer></script>
+  <script src="/shared/3d/three.min.js" defer></script>
+  <script src="/shared/3d/kit3d.js" defer></script>
+  <script src="/shared/3d/models3d.js" defer></script>
+  <script src="/shared/3d/cast3d.js" defer></script>
+  <script src="/shared/3d/stage3d.js" defer></script>
+  <script src="/stackingroyale/js/scene3d.js" defer></script>
+  <script src="/stackingroyale/js/host.js?v=3d1" defer></script>
 </head>
 <body class="host" data-role="host">
   <div class="host-shell host-container">
     <header id="topbar">
       <div class="game-topbar">
-        <span class="gtb-brand"><span class="brand-bg">🧱</span> Stacking Royale</span>
+        <span class="gtb-brand"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /> Stacking Royale</span>
         <div class="gtb-controls">
           <button id="backBtn" class="gtb-btn" type="button" title="Back to hub (resets game)" aria-label="Back"><i data-lucide="arrow-left" aria-hidden="true"></i>Hub</button>
           <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen"><i data-lucide="maximize" aria-hidden="true"></i>Fullscreen</button>
@@ -55,7 +64,7 @@
           </div>
           <div class="lobby-right">
             <div class="lobby-header">
-              <h1 class="brand"><span class="brand-bg">🧱</span> Stacking Royale</h1>
+              <h1 class="brand"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /> Stacking Royale</h1>
               <div class="player-count"><span id="playerCount">0</span> / <span id="playerCap">30</span> players</div>
             </div>
             <div class="cpu-config"><span id="cpuDifficultyLabel">CPU difficulty</span><div class="seg" id="diffSeg" role="group" aria-labelledby="cpuDifficultyLabel"><button type="button" data-diff="novice" aria-pressed="false">Novice</button><button type="button" data-diff="easy" aria-pressed="true">Easy</button><button type="button" data-diff="medium" aria-pressed="false">Medium</button><button type="button" data-diff="hard" aria-pressed="false">Hard</button></div></div>

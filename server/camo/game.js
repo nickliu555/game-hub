@@ -291,13 +291,10 @@ class Game {
     return { ok: true, acked, total, advanced: false };
   }
 
-  roleAckedCount() {
-    let n = 0;
-    for (const p of this.players.values()) {
-      if (p.roleAckRound === this.roundIndex) n++;
-    }
-    return n;
-  }
+  /** Who has checked their word / cast a vote this round — never for whom. */
+  roleAckedIds() { return Array.from(this.players.values()).filter((p) => p.roleAckRound === this.roundIndex).map((p) => p.id); }
+
+  roleAckedCount() { return this.roleAckedIds().length; }
 
   _endRole() {
     if (this.phase !== PHASES.ROLE) return;
@@ -360,13 +357,9 @@ class Game {
     return { ok: true, voted, total, targetId, closed: false };
   }
 
-  votedCount() {
-    let n = 0;
-    for (const p of this.players.values()) {
-      if (p.votedRound === this.roundIndex) n++;
-    }
-    return n;
-  }
+  votedIds() { return Array.from(this.players.values()).filter((p) => p.votedRound === this.roundIndex).map((p) => p.id); }
+
+  votedCount() { return this.votedIds().length; }
 
   closeVote() {
     if (this.phase !== PHASES.VOTE) return { ok: false, reason: 'not-vote-phase' };

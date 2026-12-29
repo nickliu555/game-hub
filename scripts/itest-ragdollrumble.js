@@ -39,8 +39,8 @@ async function main() {
   check('start blocked with 0 players', early && !early.ok);
 
   const players = [];
-  const names = ['Alice', 'Bob', 'Cara', 'Dan', 'Eve', 'Finn'];
-  for (let i = 0; i < 6; i++) {
+  const names = ['Alice', 'Bob', 'Cara', 'Dan'];
+  for (let i = 0; i < 4; i++) {
     const s = mk();
     await connect(s);
     const j = await ask(s, 'player:join', { playerId: 'p' + (i + 1), name: names[i] });
@@ -50,14 +50,14 @@ async function main() {
   }
   const [p1, p2, p3] = players;
   await wait(80);
-  check('capacity is 6 and all 6 seated', last() && last().capacity === 6 && last().total === 6);
+  check('capacity is 4 and all 4 seated', last() && last().capacity === 4 && last().total === 4);
 
   const dupe = mk();
   await connect(dupe);
   const jd = await ask(dupe, 'player:join', { playerId: 'p99', name: 'alice' });
-  check('7th player rejected (full) before name check', jd && !jd.ok && (jd.reason === 'game-full' || jd.reason === 'name-taken'));
+  check('5th player rejected (full) before name check', jd && !jd.ok && (jd.reason === 'game-full' || jd.reason === 'name-taken'));
   const st = await ask(dupe, 'query:status', {});
-  check('query:status reports total/capacity', st && st.total === 6 && st.capacity === 6);
+  check('query:status reports total/capacity', st && st.total === 4 && st.capacity === 4);
   dupe.close();
   const botFull = await ask(host, 'host:addBot', {});
   check('addBot rejected when full', botFull && !botFull.ok);
@@ -65,33 +65,33 @@ async function main() {
   const longName = mk();
   await connect(longName);
   // Free a seat to check name sanitising/limits.
-  await ask(host, 'host:kick', { playerId: 'p6' });
-  players[5].close();
-  const jl = await ask(longName, 'player:join', { playerId: 'p6', name: 'W'.repeat(40) + '<b>' });
+  await ask(host, 'host:kick', { playerId: 'p4' });
+  players[3].close();
+  const jl = await ask(longName, 'player:join', { playerId: 'p4', name: 'W'.repeat(40) + '<b>' });
   check('long names are cut to 20 chars and stripped', jl && jl.ok && jl.player.name === 'W'.repeat(20));
-  players[5] = longName;
+  players[3] = longName;
 
   // ------------------------------------------------------------- ordering
   section('Seat order → colors');
   await wait(60);
   let roster = last().players;
-  check('seats are 0..5 in order', roster.every((p, i) => p.seat === i));
-  check('6 distinct seat colors', roster.every((p, i) => p.color === SEAT_COLORS[i]) && new Set(roster.map((p) => p.color)).size === 6);
+  check('seats are 0..3 in order', roster.every((p, i) => p.seat === i));
+  check('4 distinct seat colors', roster.every((p, i) => p.color === SEAT_COLORS[i]) && new Set(roster.map((p) => p.color)).size === 4);
   const ro = await ask(host, 'host:reorder', { playerId: 'p4', beforeId: 'p2' });
   check('host:reorder ok', ro && ro.ok);
   await wait(60);
   roster = last().players;
   check('reorder renumbers seats', roster.slice(0, 4).map((p) => p.id).join(',') === 'p1,p4,p2,p3');
   check('reorder reassigns colors', roster[1].id === 'p4' && roster[1].color === SEAT_COLORS[1]);
-  await ask(host, 'host:reorder', { playerId: 'p4', beforeId: 'p5' });
+  await ask(host, 'host:reorder', { playerId: 'p4' });
   await wait(60);
-  check('reorder back works', last().players.slice(0, 5).map((p) => p.id).join(',') === 'p1,p2,p3,p4,p5');
+  check('reorder back works', last().players.map((p) => p.id).join(',') === 'p1,p2,p3,p4');
 
   // Make room for a CPU so bot handling is covered too.
-  const kick = await ask(host, 'host:kick', { playerId: 'p5' });
+  const kick = await ask(host, 'host:kick', { playerId: 'p4' });
   check('host:kick ok in the lobby', kick && kick.ok);
   await wait(60);
-  check('kicked player removed', last().total === 5);
+  check('kicked player removed', last().total === 3);
   const bot = await ask(host, 'host:addBot', {});
   check('addBot ok when there is room', bot && bot.ok);
   await wait(60);
@@ -108,9 +108,6 @@ async function main() {
   check('roundLength clamped to min', rl && rl.roundLengthSec === 60);
   const rl2 = await ask(host, 'host:setRoundLength', { roundLengthSec: 120 });
   check('setRoundLength ok', rl2 && rl2.roundLengthSec === 120);
-  const it = await ask(host, 'host:setItems', { on: false });
-  check('setItems off', it && it.ok && it.items === false);
-  await ask(host, 'host:setItems', { on: true });
   const ss = await ask(host, 'host:setStageSet', { set: 'classic' });
   check('setStageSet classic', ss && ss.ok && ss.stageSet === 'classic');
   const ssBad = await ask(host, 'host:setStageSet', { set: 'moon' });
@@ -120,7 +117,7 @@ async function main() {
   check('setBotDifficulty ok', bd && bd.ok && bd.botDifficulty === 'hard');
   const bdBad = await ask(host, 'host:setBotDifficulty', { level: 'nightmare' });
   check('bad difficulty rejected', bdBad && !bdBad.ok);
-  check('players cannot change config', !(await ask(p1, 'host:setItems', { on: false })).ok);
+  check('players cannot change config', !(await ask(p1, 'host:setStageSet', { set: 'classic' })).ok);
 
   // ------------------------------------------------------------ reactions
   section('Reactions (downtime only)');
@@ -153,8 +150,8 @@ async function main() {
   host.on('in', (d) => inRelay.push(d));
 
   const start = await ask(host, 'host:start', {});
-  check('host:start ok with 6 fighters', start && start.ok && Array.isArray(start.roster) && start.roster.length === 6);
-  check('start echoes config', start.roundsToWin === 2 && start.roundLengthSec === 120 && start.items === true && start.stageSet === 'mixed');
+  check('host:start ok with 4 fighters', start && start.ok && Array.isArray(start.roster) && start.roster.length === 4);
+  check('start echoes config', start.roundsToWin === 2 && start.roundLengthSec === 120 && start.stageSet === 'mixed');
   await wait(60);
   check('player got m:start', got('m:start'));
 
@@ -227,7 +224,7 @@ async function main() {
   await wait(80);
   check('host told the phone dropped', drops.some((d) => d.id === 'p3'));
   const authMid = await ask(host, 'host:auth', {});
-  check('dropped player is still on the roster', authMid.match.roster.some((r) => r.id === 'p3' && r.connected === false) && authMid.match.roster.length === 6);
+  check('dropped player is still on the roster', authMid.match.roster.some((r) => r.id === 'p3' && r.connected === false) && authMid.match.roster.length === 4);
   check('dropped player is still in the round', authMid.match.alive.p3 === true);
   const p3b = mk();
   await connect(p3b);
@@ -255,7 +252,7 @@ async function main() {
   check('snapshot shows knocked out', rec.match.alive && rec.match.alive.p1 === false);
   check('snapshot carries hud', rec.match.hud && rec.match.hud.p1 && rec.match.hud.p1.dmg === 88 && rec.match.hud.p1.item === 'bat');
   check('snapshot carries roster, round + stage', Array.isArray(rec.match.roster) && rec.match.round === 1 && rec.match.stage === 'volcano');
-  check('snapshot carries config', rec.match.roundsToWin === 2 && rec.match.items === true);
+  check('snapshot carries config', rec.match.roundsToWin === 2);
   const host2 = mk();
   await connect(host2);
   const auth2 = await ask(host2, 'host:auth', {});
@@ -294,7 +291,7 @@ async function main() {
   const re = await ask(host, 'host:rematch', {});
   await wait(60);
   check('rematch ok with the same roster', re && re.ok && re.roster.map((r) => r.id).join() === start.roster.map((r) => r.id).join());
-  check('rematch keeps the config', re && re.roundsToWin === 2 && re.roundLengthSec === 120 && re.items === true);
+  check('rematch keeps the config', re && re.roundsToWin === 2 && re.roundLengthSec === 120);
   check('player got a fresh m:start', pev.filter((x) => x[0] === 'm:start').length > startsBefore);
   const authRe = await ask(host2, 'host:auth', {});
   check('rematch is PLAYING with scores cleared', authRe && authRe.phase === 'PLAYING' &&
@@ -327,8 +324,8 @@ async function main() {
   const jAway = await ask(pj, 'player:join', { playerId: 'hubTest2', name: 'Hubby' });
   check('no joining while the host is away', jAway && !jAway.ok && jAway.reason === 'host-absent');
   const authBack = await ask(host, 'host:auth', {});
-  check('host returns to defaults (items on, 3 rounds, 1:30, mixed, unmuted)',
-    authBack.lobby.items === true && authBack.lobby.roundsToWin === 3 && authBack.lobby.roundLengthSec === 90 &&
+  check('host returns to defaults (3 rounds, 1:30, mixed, unmuted)',
+    authBack.lobby.roundsToWin === 3 && authBack.lobby.roundLengthSec === 90 &&
     authBack.lobby.stageSet === 'mixed' && authBack.reactionsMuted === false);
 
   [host, host2, p1b, p3b, pj].concat(players).forEach((s) => s.close());

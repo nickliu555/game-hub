@@ -234,6 +234,24 @@ console.log('\nCPUs spike like people, not machines');
   check('hard CPUs land spikes rarely (under 1.5 a round on average)', spikes / rounds < 1.5, (spikes / rounds).toFixed(2));
 }
 
+console.log('\nCPUs fight at spear range');
+{
+  // Each round one CPU starts with a spear; it should out-trade its unarmed twin.
+  let dealt = 0, taken = 0, tips = 0;
+  for (const stage of ['rooftop', 'peak', 'factory']) for (let seed = 1; seed <= 6; seed++) {
+    const w = new NM.World({ stage, items: false });
+    w.reset(seed, ['a', 'b'].map((id, i) => ({ id, seat: (i + seed) % 2, isBot: true })));
+    const bots = w.players.map((p, i) => new NB.Bot(p.id, 'normal', NM.mulberry32(seed * 31 + i)));
+    w.byId.a.item = { type: 'spear', uses: NM.SPEAR_USES };
+    for (let t = 0; t < 30 && w.byId.a.item && w.alivePlayers().length > 1; t += DT) {
+      bots.forEach((b) => b.update(w, DT));
+      w.step(DT).forEach((e) => { if (e.type !== 'hit') return; if (e.id === 'b') dealt += e.d; else taken += e.d; if (e.tip) tips++; });
+    }
+  }
+  check('a CPU with a spear out-damages an unarmed one while it lasts', dealt > taken, { dealt, taken });
+  check('…and lands the tip, not just the shaft', tips >= 10, tips);
+}
+
 console.log('\nDodging a charged smash');
 {
   // A player charges at a hard CPU coming in from a distance and lets go as it

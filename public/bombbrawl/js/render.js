@@ -4,6 +4,10 @@
  * events (`onEvent`) so it can spawn particles, rings, floating labels, screen
  * shake and hit-stop, then calls `render(dtReal)` once per animation frame.
  *
+ * The arena itself is normally drawn in 3D underneath (render3d.js); this file
+ * adds effects, labels and name tags on top, and draws all of it in 2D on a
+ * screen without WebGL.
+ *
  * Everything is drawn in tile units and scaled by a single letterboxed tile
  * size, so the arena stays crisp and centred at any window size.
  */
@@ -82,6 +86,7 @@
     this.flash = 0;
     this.reduced = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.cssW = 1; this.cssH = 1;
+    this.view3d = global.Kit3D ? global.Kit3D.mount(canvas, global.BombBrawl3D) : null;
     this.resize();
   }
 
@@ -297,11 +302,16 @@
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    const bg = ctx.createLinearGradient(0, 0, 0, this.cssH);
-    bg.addColorStop(0, BG_TOP);
-    bg.addColorStop(1, BG_BOT);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    const v = this.view3d, in3d = this._in3d = !!v && !v.lost;
+    if (v) v.show(in3d);
+    if (in3d) ctx.clearRect(0, 0, this.cssW, this.cssH);
+    else {
+      const bg = ctx.createLinearGradient(0, 0, 0, this.cssH);
+      bg.addColorStop(0, BG_TOP);
+      bg.addColorStop(1, BG_BOT);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, this.cssW, this.cssH);
+    }
 
     const m = this._metrics();
     const ts = m.ts;
@@ -312,12 +322,17 @@
     }
     ctx.translate(m.ox + sx, m.oy + sy);
 
-    this._drawFloor(ctx, ts, m);
-    this._drawItems(ctx, ts);
-    this._drawBlocks(ctx, ts);
-    this._drawBombs(ctx, ts);
-    this._drawPlayers(ctx, ts);
-    this._drawFlames(ctx, ts);
+    if (in3d) {
+      const x0 = -(m.ox + sx) / ts, y0 = -(m.oy + sy) / ts;
+      v.draw(this, { x0: x0, y0: y0, x1: x0 + this.cssW / ts, y1: y0 + this.cssH / ts }, dt);
+    } else {
+      this._drawFloor(ctx, ts, m);
+      this._drawItems(ctx, ts);
+      this._drawBlocks(ctx, ts);
+      this._drawBombs(ctx, ts);
+      this._drawPlayers(ctx, ts);
+      this._drawFlames(ctx, ts);
+    }
     this._drawSuddenDeath(ctx, ts);
     this._drawParticles(ctx, ts);
     this._drawRings(ctx, ts);
@@ -458,6 +473,8 @@
       }
     });
   };
+
+  Renderer.prototype.itemStyle = function (type) { return ITEM_STYLE[type] || ITEM_STYLE[POW.BOMB]; };
 
   Renderer.prototype._itemIcon = function (ctx, type, x, y, ts, color) {
     const s = ts * 0.20;
@@ -648,6 +665,7 @@
       ctx.fillStyle = 'rgba(255,59,48,' + (0.10 + k * 0.22).toFixed(3) + ')';
       ctx.fill();
 
+      if (this._in3d) continue;
       // The block itself slams in from above, overshooting then squashing.
       const drop = (1 - easeOut(k)) * ts * 2.2;
       const scale = lerp(1.5, 1.0, easeOut(k));
@@ -684,11 +702,20 @@
     ctx.save();
     ctx.translate(x, y - bounce);
     if (dying) {
-      // Spin out, shrink and fade.
-      ctx.globalAlpha = 1 - easeOut(dt);
-      ctx.rotate(dt * 5.0);
-      const s = 1 - easeOut(dt) * 0.75;
-      ctx.scale(s, s);
+      // Scorched black for a beat, then crumble to ash as a little ghost drifts off.
+      const fall = clamp((dt - 0.35) / 0.4, 0, 1), u = clamp((dt - 0.4) / 0.6, 0, 1);
+      if (u > 0) {
+        const gy = -ts * (0.2 + 0.8 * u), gr = ts * 0.2;
+        ctx.globalAlpha = 0.9 * (1 - u * u);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, gy, gr, Math.PI, 0); ctx.lineTo(gr, gy + gr); ctx.lineTo(0, gy + gr * 0.7); ctx.lineTo(-gr, gy + gr); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2a2550';
+        [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(s * gr * 0.4, gy, gr * 0.15, 0, 6.2832); ctx.fill(); });
+      }
+      ctx.globalAlpha = 1 - clamp((dt - 0.75) / 0.25, 0, 1);
+      ctx.translate(this.reduced || fall > 0 ? 0 : Math.sin(this.t * 62) * ts * 0.04, fall * bodyR * 0.8);
+      ctx.scale(1 + fall * 0.3, 1 - fall * 0.88);
+      p = Object.assign({}, p, { color: '#2b2742' });
     }
 
     // Contact shadow (stays on the ground, so undo the hop).
@@ -770,7 +797,7 @@
       if (!p.alive) continue;
       const label = p.name.length > 9 ? p.name.slice(0, 8) + '…' : p.name;
       const wpx = ctx.measureText(label).width + fs * 1.0;
-      const x = p.x * ts, y = p.y * ts - ts * 0.82;
+      const x = p.x * ts, y = p.y * ts - ts * (this._in3d ? 1.22 : 0.82);
       ctx.fillStyle = 'rgba(10,8,26,0.72)';
       roundRect(ctx, x - wpx / 2, y - fs * 0.75, wpx, fs * 1.5, fs * 0.75);
       ctx.fill();
@@ -789,7 +816,7 @@
       const p = ps[i];
       const k = 1 - p.t / p.max;
       const x = p.x * ts, y = p.y * ts;
-      ctx.globalAlpha = p.kind === 'smoke' ? k * 0.5 : k;
+      ctx.globalAlpha = p.kind === 'smoke' ? k * 0.5 * (this._in3d ? clamp(p.t / 0.5 - 0.5, 0, 1) : 1) : k;
       ctx.fillStyle = p.color;
       if (p.kind === 'chip') {
         ctx.save();

@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/hearts/css/base.css" />
   <link rel="stylesheet" href="/hearts/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/table3d.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +24,7 @@
 <body class="host">
   <div class="host-shell">
     <div class="game-topbar">
-      <span class="gtb-brand">♥️ Hearts</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/hearts.webp" alt="" /> Hearts</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -106,7 +109,7 @@
 
           <div class="seats-panel">
             <div class="seats-head">
-              <h3>♥️ Hearts</h3>
+              <h3><img class="game-icon" src="/shared/icons/hearts.webp" alt="" /> Hearts</h3>
               <div class="count"><span id="playerCount">0</span> / <span id="playerCap">4</span></div>
             </div>
             <p class="seats-hint">Drag to change where everyone sits</p>
@@ -160,12 +163,14 @@
               <span class="ex-pip" data-seat="N">N</span>
               <span class="pname"></span>
               <span class="ex-status"></span>
+              <span class="ex-to"></span>
               <span class="ex-hand"></span>
             </div>
             <div class="ex-seat ex-seat-w" id="ex-seat-W" data-seat="W">
               <span class="ex-pip" data-seat="W">W</span>
               <span class="pname"></span>
               <span class="ex-status"></span>
+              <span class="ex-to"></span>
               <span class="ex-hand"></span>
             </div>
             <div class="ex-dir" id="exArrow">←</div>
@@ -173,12 +178,14 @@
               <span class="ex-pip" data-seat="E">E</span>
               <span class="pname"></span>
               <span class="ex-status"></span>
+              <span class="ex-to"></span>
               <span class="ex-hand"></span>
             </div>
             <div class="ex-seat ex-seat-s" id="ex-seat-S" data-seat="S">
               <span class="ex-pip" data-seat="S">S</span>
               <span class="pname"></span>
               <span class="ex-status"></span>
+              <span class="ex-to"></span>
               <span class="ex-hand"></span>
             </div>
             <div class="ex-flights" id="exFlights"></div>
@@ -285,7 +292,7 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2>♥️ Hearts</h2>
+      <h2><img class="game-icon" src="/shared/icons/hearts.webp" alt="" /> Hearts</h2>
       <p>The classic four-player trick-taking game. Points are <strong>bad</strong> — the lowest score wins.</p>
       <ol>
         <li>Exactly <strong>four</strong> players sit at the table — add CPUs to fill empty seats.</li>
@@ -304,6 +311,14 @@
   <audio id="sfx-applause" src="/hearts/assets/sounds/applause.mp3" preload="auto"></audio>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/shared/3d/table3d.js"></script>
+  <script src="/hearts/js/table3d.js"></script>
   <script src="/hearts/js/host.js"></script>
 </body>
 </html>

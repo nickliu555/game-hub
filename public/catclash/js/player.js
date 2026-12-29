@@ -115,7 +115,7 @@
       ? '<div class="lobby-player-count"><span class="pulse-dot"></span><span><strong>' + lobbyTotal + '</strong> ' + label + ' in the lobby</span></div>'
       : '';
     render(
-      '<div class="lobby-hero" aria-hidden="true"><span>📝</span></div>' +
+      '<div class="lobby-hero" aria-hidden="true"><span><img class="game-icon" src="/shared/icons/catclash.webp" alt="" /></span></div>' +
       '<h2>You\'re in!</h2>' +
       '<p>Look up at the big screen. The game will start soon.</p>' + countLine
     );
@@ -433,7 +433,7 @@
         setScore(me.score);
       }
     }
-    render('<h2>Thanks for playing! 📝</h2>' + line);
+    render('<h2>Thanks for playing!</h2>' + line);
     setAttribution(true);
   }
 

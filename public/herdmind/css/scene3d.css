@@ -1,0 +1,5 @@
+/* The 3D field (see /shared/3d/stage3d.css): the signs replace the bars. */
+.hm-sign { color: #3b2314; }
+body.s3-game .question-view .question-sub { margin-top: 5px; }
+body.s3-game .cow-banner { position: absolute; left: 35.4%; bottom: calc(3% + 76px); transform: translateX(-50%); width: max-content; max-width: 62vw; margin: 0; padding: 9px 22px 11px; border-radius: 16px; background: #fff; color: #c2437b; font-size: clamp(15px, 1.4vw, 27px); font-weight: 800; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3); z-index: 2; }
+body.s3-game .cow-banner[hidden] { display: none; }

@@ -384,6 +384,9 @@
   pollGamepad();
 
   // ---------------- Reactions ----------------
+  /** Muted by the host: the bar goes away instead of sitting there doing nothing. */
+  function setEmotesMuted(muted) { emoteBar.hidden = !!muted; }
+  socket.on('state:emotesMuted', function (p) { setEmotesMuted(p && p.muted); });
   let lastEmoteAt = 0;
   EMOTES.forEach(function (e) {
     const b = document.createElement('button');
@@ -556,6 +559,7 @@
         setTimeout(function () { if (socket.connected) attemptReconnect(); }, 1500);
         return;
       }
+      setEmotesMuted(res.emotesMuted);
       reconnectTries = 0;
       setReconnecting(false);
       kicked = false;

@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Pirata+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/shared/topbar.css" />
   <link rel="stylesheet" href="/shared/modal.css" />
   <link rel="stylesheet" href="/shared/iris.css" />
   <link rel="stylesheet" href="/liarsdice/css/base.css" />
   <link rel="stylesheet" href="/liarsdice/css/host.css" />
+  <link rel="stylesheet" href="/shared/3d/table3d.css" />
+  <link rel="stylesheet" href="/shared/3d/stage3d.css" />
   <script src="/shared/topbar.js" defer></script>
   <script src="/shared/confetti.js" defer></script>
   <script src="/shared/modal.js" defer></script>
@@ -21,7 +24,7 @@
 <body class="host">
   <div class="host-shell">
     <div class="game-topbar">
-      <span class="gtb-brand">🎲 Liar's Dice</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/liarsdice.webp" alt="" /> Liar's Dice</span>
       <div class="gtb-controls">
         <a href="/" id="hubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="fullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen">⛶ Fullscreen</button>
@@ -79,7 +82,7 @@
 
           <div class="seats-panel">
             <div class="seats-head">
-              <h3>🎲 Liar's Dice</h3>
+              <h3><img class="game-icon" src="/shared/icons/liarsdice.webp" alt="" /> Liar's Dice</h3>
               <div class="count"><span id="playerCount">0</span> / <span id="playerCap">8</span></div>
             </div>
             <p class="seats-hint">Drag to change where everyone sits</p>
@@ -169,7 +172,7 @@
   <div class="gtb-help-overlay" id="helpOverlay">
     <div class="gtb-help-modal">
       <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
-      <h2>🎲 Liar's Dice</h2>
+      <h2><img class="game-icon" src="/shared/icons/liarsdice.webp" alt="" /> Liar's Dice</h2>
       <p>The pirate's bluffing game. The last player with dice wins.</p>
       <ol>
         <li><strong>2 to 8</strong> players — add CPUs to fill seats. Everyone starts with <strong>3, 4, 5 or 6 dice</strong> (host's choice).</li>
@@ -189,6 +192,14 @@
   <audio id="sfx-applause" src="/liarsdice/assets/sounds/applause.mp3" preload="auto"></audio>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/shared/3d/table3d.js"></script>
+  <script src="/liarsdice/js/table3d.js"></script>
   <script src="/liarsdice/js/host.js"></script>
 </body>
 </html>

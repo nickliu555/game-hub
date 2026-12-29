@@ -11,6 +11,8 @@
     race: document.getElementById('view-race'),
     final: document.getElementById('view-final'),
   };
+  /** The 3D number tiles behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('twentyfour', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name);
     if (name !== 'final') {
@@ -259,6 +261,7 @@
 
   // ---------------- Lobby ----------------
   function renderLobby(state) {
+    if (window.Stage3D) window.Stage3D.lobby('twentyfour', state);
     const players = (state && state.players) || [];
     if (lastLobbyPlayerCount >= 0 && players.length > lastLobbyPlayerCount) {
       playDing();
@@ -510,6 +513,7 @@
   function serverNow() { return Date.now() + clockOffset; }
   function applyRound(round) {
     if (!round) return;
+    scene('round', round);
     if (typeof round.serverNow === 'number') {
       clockOffset = round.serverNow - Date.now();
     }
@@ -628,6 +632,7 @@
       prevScores.clear();
     }
     show('intro');
+    scene('intro', payload);
     if (payload && typeof payload.serverNow === 'number') {
       clockOffset = payload.serverNow - Date.now();
     }
@@ -718,6 +723,7 @@
   }
   function applyRaceProblem(p) {
     if (!p) return;
+    scene('problem', p);
     if (typeof p.serverNow === 'number') clockOffset = p.serverNow - Date.now();
     if (raceDiffPill) raceDiffPill.textContent = (p.difficulty || 'any').toUpperCase();
     if (raceProblemNum) raceProblemNum.textContent = 'Problem ' + (p.problemNumber || 1);
@@ -735,6 +741,7 @@
   }
   function applyRaceReveal(r) {
     if (!r) return;
+    scene('solved', r);
     if (typeof r.serverNow === 'number') clockOffset = r.serverNow - Date.now();
     stopRaceCountdown();
     if (r.winner && r.winner.name) cancelFinalBeeps(true);
@@ -752,7 +759,7 @@
         const nameEl = document.createElement('span');
         nameEl.className = 'pname';
         nameEl.textContent = r.winner.name;
-        rrTitle.replaceChildren('🎉 ', nameEl, ' got it!');
+        rrTitle.replaceChildren(nameEl, ' got it!');
         rrTitle.classList.remove('timeout');
       } else {
         rrTitle.textContent = "⏱ Time's up — nobody solved it";
@@ -824,6 +831,7 @@
     return v.toLocaleString('en-US');
   }
   function applyScores(leaderboard) {
+    scene('scores', leaderboard);
     const lb = (leaderboard || []).slice().sort(function (a, b) { return b.score - a.score; });
     // Scale bars relative to the leader, with a small floor so a single
     // 1000-point lead doesn't make a 950-point bar look identical.
@@ -976,6 +984,7 @@
   }
 
   function renderFinal(podium, fullLb) {
+    scene('final', podium);
     podium = podium || [];
     fullLb = fullLb || [];
     // The server sends a flat list of {rank, name, score} for the top three

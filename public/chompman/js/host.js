@@ -12,7 +12,7 @@
   const CLOCK_EMIT_MS = 250;
   const ROUNDOVER_MS = 7000;
   const ROUND_END_HOLD_MS = 2000;   // freeze the board this long before the scoreboard
-  const WIN_HOLD_MS = 3000;         // …longer when a winner is crowned (matches Snek's hold)
+  const WIN_HOLD_MS = 3000;         // …longer when there's a winner
   const POWER_FLASH_SEC = (window.ChompMan && window.ChompMan.POWER_FLASH_SEC) || 3;
 
   // ---------------- Element refs ----------------
@@ -270,6 +270,7 @@
     startBtn.textContent = solo ? 'Start solo!' : 'Start!';
     if (addBotBtn) addBotBtn.disabled = l.total >= l.capacity;
     configHint.textContent = l.canStart ? '' : 'Waiting for a player to join…';
+    if (window.Stage3D) window.Stage3D.lobby('chompman', l);
   }
 
   // ---- Smooth pointer-drag to reorder the lobby (order = seat/colour/corner) --
@@ -849,19 +850,8 @@
     if (bk === 'win' && world && renderer) {
       const p = world.players.find(function (q) { return q.alive; });
       if (p) {
-        const m = renderer._metrics();
-        // The crown sits on the head — the side the eye is drawn on (render.js):
-        // the top when facing left/right, the left when facing up, the right
-        // when facing down. Its "up" is turned that way and it's lifted to the
-        // body's edge (bigger while powered).
-        const face = (p.facing != null) ? p.facing : (p.dirIdx >= 0 ? p.dirIdx : 3);
-        const rot = face === 0 ? -90 : face === 1 ? 90 : 0;
-        const r = m.ts * (p.powered ? 0.66 : 0.44);
-        const size = Math.max(18, Math.round(m.ts * (p.powered ? 1.2 : 0.9)));
-        spot = {
-          x: m.ox + p.x * m.ts + m.ts / 2, y: m.oy + p.y * m.ts + m.ts / 2,
-          rot: rot, lift: -Math.round(r + size * 0.3) + 'px', size: size,
-        };
+        const m = renderer._metrics(), at = renderer._spot(p.x, p.y, 0.4, m.ts);
+        spot = { x: m.ox + at.x, y: m.oy + at.y };
         color = colorOf(p.id);
       }
     }

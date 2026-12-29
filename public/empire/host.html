@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Empire - Host</title>
     <script src="/shared/iris-preload.js"></script>
+    <link rel="stylesheet" href="/shared/icons.css" />
     <link rel="stylesheet" href="shared.css">
     <link rel="stylesheet" href="/shared/topbar.css">
     <link rel="stylesheet" href="/shared/modal.css">
@@ -1188,12 +1189,14 @@
             display: none !important;
         }
     </style>
+    <link rel="stylesheet" href="/shared/3d/stage3d.css">
+    <link rel="stylesheet" href="/empire/css/scene3d.css">
 </head>
 <body class="host">
     <div class="host-shell">
     <!-- Shared game topbar -->
     <div class="game-topbar" id="empireTopbar">
-      <span class="gtb-brand">👑 Empire</span>
+      <span class="gtb-brand"><img class="game-icon" src="/shared/icons/empire.webp" alt="" /> Empire</span>
       <div class="gtb-controls">
         <a href="/" id="empireHubBtn" class="gtb-btn" title="Back to hub (resets game)">← Hub</a>
         <button id="empireFullscreenBtn" class="gtb-btn" type="button" title="Toggle fullscreen" onclick="togglePageFullscreen()">⛶ Fullscreen</button>
@@ -1246,7 +1249,7 @@
               <!-- RIGHT: Players panel -->
               <div class="panel panel-players">
                 <div class="ph-header">
-                    <h3>👑 Empire</h3>
+                    <h3><img class="game-icon" src="/shared/icons/empire.webp" alt="" /> Empire</h3>
                     <div class="ph-count"><span id="hostPlayerCount">0</span> players</div>
                 </div>
                 <div class="player-grid" id="playerNamesInner"></div>
@@ -1380,6 +1383,12 @@
     </main>
     </div>
 
+    <script src="/shared/3d/three.min.js" defer></script>
+    <script src="/shared/3d/kit3d.js" defer></script>
+    <script src="/shared/3d/models3d.js" defer></script>
+    <script src="/shared/3d/cast3d.js" defer></script>
+    <script src="/shared/3d/stage3d.js" defer></script>
+    <script src="/empire/js/scene3d.js" defer></script>
     <script src="/empire/js/host.js" defer></script>
 
     <!-- Alert + Confirm modals are provided by /shared/modal.js -->
@@ -1417,7 +1426,7 @@
     <div class="help-overlay" id="helpOverlay" onclick="if(event.target===this)this.classList.remove('show')">
         <div class="help-modal">
             <button class="help-modal-close" onclick="document.getElementById('helpOverlay').classList.remove('show')">&times;</button>
-            <h2>👑 Empire ⚔️</h2>
+            <h2><img class="game-icon" src="/shared/icons/empire.webp" alt="" /> Empire</h2>
             <p>A real-time multiplayer party game where each player secretly submits a word, then everyone tries to figure out who submitted what.</p>
             <ol>
                 <li><strong>The host</strong> opens the game on a laptop or TV screen</li>

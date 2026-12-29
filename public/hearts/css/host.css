@@ -423,6 +423,12 @@ body.host {
   background: rgba(0, 0, 0, 0.24);
 }
 .ex-status:empty { visibility: hidden; }
+/* Only the 3D table spells this out; here the flying cards show it. */
+.ex-to { display: none; }
+.ex-seat .ex-to .pname[data-seat="N"] { color: var(--seat-n); }
+.ex-seat .ex-to .pname[data-seat="E"] { color: var(--seat-e); }
+.ex-seat .ex-to .pname[data-seat="S"] { color: var(--seat-s); }
+.ex-seat .ex-to .pname[data-seat="W"] { color: var(--seat-w); }
 .ex-seat.ready .ex-status {
   color: #0F2A1B;
   background: #86E6A4;

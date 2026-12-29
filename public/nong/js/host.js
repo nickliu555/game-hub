@@ -378,6 +378,7 @@
     if (l.canStart) configHint.textContent = '';
     else if (l.total === 0) configHint.textContent = 'Waiting for players…';
     else configHint.textContent = '';
+    if (window.Stage3D) window.Stage3D.lobby('nong', l);
   }
 
   addBotBtn && addBotBtn.addEventListener('click', function () {

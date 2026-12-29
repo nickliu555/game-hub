@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#087765">
   <script src="/stackingroyale/js/controls.js?v=3"></script>
   <title>Stacking Royale · Play</title>
+  <link rel="stylesheet" href="/shared/icons.css" />
   <link rel="stylesheet" href="/stackingroyale/css/base.css">
   <link rel="stylesheet" href="/stackingroyale/css/player.css?v=react1">
   <link rel="stylesheet" href="/stackingroyale/css/touch.css?v=3">
@@ -29,7 +30,7 @@
     <div id="network" class="network" role="status">Connecting...</div>
     <main>
       <div id="playerNotice" class="status-message error" role="status" hidden></div>
-      <section id="waiting" class="lobby-wait"><div class="pulse" aria-hidden="true">🧱</div><h1 id="waitTitle">You're in!</h1><p id="waitStatus">Waiting for the host to start...</p><div class="lobby-player-count"><span class="pulse-dot" aria-hidden="true"></span><span><strong id="lobbyCount">0</strong> <span id="lobbyCountLabel">players in the lobby</span></span></div></section>
+      <section id="waiting" class="lobby-wait"><div class="pulse" aria-hidden="true"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /></div><h1 id="waitTitle">You're in!</h1><p id="waitStatus">Waiting for the host to start...</p><div class="lobby-player-count"><span class="pulse-dot" aria-hidden="true"></span><span><strong id="lobbyCount">0</strong> <span id="lobbyCountLabel">players in the lobby</span></span></div></section>
       <section id="playSurface" aria-label="Your game board" hidden></section>
       <section id="results" class="results final-card" hidden><div id="resultEyebrow" class="eyebrow">Eliminated</div><h2 id="resultTitle">Your stack topped out.</h2><div id="standings" class="scroll-list"></div><div id="spectateTools" class="spectate-toolbar"><label id="spectateLabel" for="spectateSelect">Watch</label><select id="spectateSelect" aria-label="Spectate player"><option value="">Standings</option></select></div><canvas id="spectateCanvas" class="spectate-board" width="300" height="600" aria-label="Spectated board" hidden></canvas></section>
     </main>
@@ -47,7 +48,7 @@
   </div>
   <div class="host-absent-overlay" id="hostAbsentOverlay" role="dialog" aria-modal="true" aria-labelledby="hostAbsentTitle">
     <div class="host-absent-card">
-      <div class="icon" aria-hidden="true">🧱</div>
+      <div class="icon" aria-hidden="true"><img class="game-icon" src="/shared/icons/stackingroyale.webp" alt="" /></div>
       <div class="title" id="hostAbsentTitle">No game in progress</div>
       <div class="sub"><span class="pulse-dot" aria-hidden="true"></span>The host isn't here right now. This page will unlock automatically when they return.</div>
       <a class="overlay-practice-link" href="/stackingroyale/practice?from=play">Practice solo</a>

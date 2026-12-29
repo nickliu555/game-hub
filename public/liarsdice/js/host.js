@@ -99,6 +99,7 @@
 
   // ---------------- View stack ----------------
   let currentView = 'lobby';
+  let t3 = null;   // the 3D table; stays null where it can't run
   let showTimer = null;
   function forceSingle(name) {
     Object.keys(views).forEach(function (k) {
@@ -106,6 +107,7 @@
       views[k].classList.remove('fading-out');
     });
     currentView = name;
+    if (t3) t3.view(name);
   }
   function show(name, done) {
     if (window.screenChange) window.screenChange(currentView, name);
@@ -118,6 +120,7 @@
     if (showTimer) { clearTimeout(showTimer); showTimer = null; forceSingle(currentView); }
     const from = views[currentView];
     currentView = name;
+    if (t3) t3.view(name);
     if (!from) { forceSingle(name); if (done) done(); return; }
     from.classList.add('fading-out');
     showTimer = setTimeout(function () {
@@ -455,9 +458,13 @@
     if (!rec || !e) return;
     const root = e.root;
     const box = e.box;
-    const boxLeft = root.offsetLeft - root.offsetWidth / 2 + box.offsetLeft;
-    const y = root.offsetTop - root.offsetHeight / 2 + box.offsetTop + box.offsetHeight / 2;
-    const onRight = root.offsetLeft > tableTop.offsetLeft + tableTop.offsetWidth * 0.58;
+    // In 3D the plates are moved by --tx / --ty instead of left / top.
+    const in3d = !!(t3 && t3.on);
+    const midX = in3d ? parseFloat(root.style.getPropertyValue('--tx')) || 0 : root.offsetLeft;
+    const midY = in3d ? parseFloat(root.style.getPropertyValue('--ty')) || 0 : root.offsetTop;
+    const boxLeft = midX - root.offsetWidth / 2 + box.offsetLeft;
+    const y = midY - root.offsetHeight / 2 + box.offsetTop + box.offsetHeight / 2;
+    const onRight = midX > tableTop.offsetLeft + tableTop.offsetWidth * 0.58;
     rec.el.classList.toggle('eb-left', onRight);
     rec.el.style.left = Math.round(onRight ? boxLeft - BUBBLE_GAP : boxLeft + box.offsetWidth + BUBBLE_GAP) + 'px';
     rec.el.style.top = Math.round(y) + 'px';
@@ -492,6 +499,7 @@
 
   socket.on('host:emote', function (p) {
     if (!p || typeof p.id !== 'string' || typeof p.e !== 'string') return;
+    if (t3 && t3.say(p.id, p.e)) return;
     if (p.kind === 'bubble' && currentView === 'table' && seatEls[p.id]) showSeatEmote(p.id, p.e);
     else spawnReaction(p.e);
   });
@@ -614,6 +622,7 @@
 
     startBtn.disabled = !l.canStart;
     addBotBtn.disabled = l.total >= l.capacity;
+    if (window.Stage3D) window.Stage3D.lobby('liarsdice', l);
   }
 
   // ---- Pointer-drag to reseat (order = seat 1, 2, 3 … clockwise) ----
@@ -1551,6 +1560,18 @@
     lastHumanTotal = -1;
     show('lobby');
   });
+
+  // ---------------- 3D table ----------------
+  // Follows the same snapshots, underneath this page's own labels (after the
+  // handlers above, so the right screen is already up).
+  if (window.LiarsDiceTable3D) {
+    t3 = window.Table3D.start({
+      socket: socket, director: window.LiarsDiceTable3D, views: ['table'], back: ['final'],
+      table: { w: 8.3, d: 4.9, corner: 4.9, zoom: 0.93, aim: -0.35, planks: true, marks: ['\u2660', '\u2666'], felt: ['#9a6236', '#7a4a26', '#4a2a14'], rug: '#4a1b1b', wood: 0x4a2a16 },
+      events: { 'state:table': 'table', 'state:final': 'final', 'state:reset': 'reset' },
+      plates: function () { return seatOrderIds.map(function (id) { return [id, seatEls[id] && seatEls[id].root]; }).concat([[{ x: 0, z: -0.1 }, document.getElementById('tableCenter')], [{ x: 0, z: 1.85 }, waitingNote]]); },
+    });
+  }
 
   // ---------------- Boot ----------------
   renderQR();

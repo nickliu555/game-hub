@@ -31,6 +31,8 @@
   };
   var showTimer = null;
   var pendingView = null;
+  /** The 3D desk behind the page (js/scene3d.js). Does nothing without WebGL. */
+  function scene(kind, data) { if (window.Stage3D) window.Stage3D.tell('catclash', kind, data); }
   function show(name) {
     if (window.screenChange) window.screenChange(Object.keys(views).find(function (k) { return views[k].classList.contains('active'); }), name, ['lobby', 'reveal', 'final']);
     if (name !== 'final') {
@@ -112,6 +114,7 @@
       return '<div class="' + cls + '" data-pid="' + escapeHtml(p.id) + '" title="Click to remove">' + escapeHtml(p.name) + '</div>';
     }).join('');
     startBtn.disabled = players.length < MIN_PLAYERS;
+    if (window.Stage3D) window.Stage3D.lobby('catclash', s);
   }
   playerList.addEventListener('click', function (e) {
     var chip = e.target.closest('.player-chip');
@@ -148,6 +151,7 @@
   function renderIntro(p) {
     syncClock(p);
     show('intro');
+    scene('intro', p);
     stopRoundTimer();
     var letter = (p && p.letter) || '?';
     document.getElementById('introLetter').textContent = letter;
@@ -175,6 +179,7 @@
     syncClock(r);
     stopRoundTimer();
     show('round');
+    scene('round', r);
     var letter = r.letter || '?';
     roundLetter.textContent = letter;
     roundLetterInline.textContent = letter;
@@ -213,6 +218,7 @@
 
   socket.on('host:progress', function (p) {
     if (!p) return;
+    scene('progress', p);
     doneCountEl.textContent = p.done;
     doneTotalEl.textContent = p.total;
   });
@@ -256,6 +262,7 @@
 
   function renderReviewing(p) {
     show('reviewing');
+    scene('reviewing', p);
     stopRoundTimer();
     playTimeUpCue();
     currentCatIdx = -1;
@@ -279,6 +286,7 @@
   socket.on('state:review', function (p) {
     if (!p) return;
     show('review');
+    scene('review', p);
     var isNewCategory = p.catIdx !== currentCatIdx;
     currentCatIdx = p.catIdx;
     reviewRound.textContent = p.round;
@@ -609,6 +617,7 @@
     if (!r) return;
     syncClock(r);
     show('reveal');
+    scene('reveal', r);
     document.getElementById('revealRound').textContent = r.round;
     document.getElementById('revealLetter').textContent = r.letter || '?';
     document.getElementById('revealSub').textContent = r.isLastRound
@@ -663,14 +672,15 @@
   }
   function renderFinal(f) {
     show('final');
+    scene('final', f);
     var title = document.getElementById('finalTitle');
     var intro = document.getElementById('resultsIntro');
     if (f && f.winnerName) {
-      title.textContent = '🏆 ' + f.winnerName + ' wins!';
+      title.textContent = f.winnerName + ' wins!';
       intro.textContent = 'Most unique answers over ' + f.totalRounds +
         (f.totalRounds === 1 ? ' round' : ' rounds') + '.';
     } else {
-      title.textContent = '📝 It\'s a tie!';
+      title.textContent = 'It\'s a tie!';
       intro.textContent = 'Nobody could be separated at the top.';
     }
     var g = (f && f.podiumGroups) || [];
@@ -696,6 +706,7 @@
       updateMuteBtn();
       if (typeof res.totalRounds === 'number' && roundsSelect) roundsSelect.value = String(res.totalRounds);
       if (typeof res.timeLimitSec === 'number' && timeSelect) timeSelect.value = String(res.timeLimitSec);
+      if (window.Stage3D) window.Stage3D.lobby('catclash', { players: res.players || [] });
       if (res.phase === 'LOBBY') { show('lobby'); renderLobby({ players: res.players, total: (res.players || []).length }); }
       if (window.Iris && typeof window.Iris.ready === 'function') window.Iris.ready();
     });
