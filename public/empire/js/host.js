@@ -710,11 +710,11 @@ async function resetSubmissions() {
     await send('host:reset');
 }
 
-async function kickPlayer(playerId, name) {
-    const confirmed = await showConfirm(`Remove ${name} from the game?`, 'Kick', { danger: true });
-    if (!confirmed) return;
-    const res = await send('host:kick', { playerId });
-    if (!res.ok) showAlert('Could not remove that player. Please try again.');
+function kickPlayer(playerId, name) {
+    window.confirmRemove(name, async () => {
+        const res = await send('host:kick', { playerId });
+        if (!res.ok) showAlert('Could not remove that player. Please try again.');
+    });
 }
 
 // Hub button: confirm + reset, then navigate. We use capture-phase so

@@ -35,7 +35,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const MAX_ANSWER_LEN = 40;
 const MIN_PLAYERS = 2;
 const INTRO_DURATION_MS = 4000;
@@ -43,6 +43,7 @@ const INTRO_GO_HOLD_MS = 1200;
 const DEFAULT_ROUNDS = 3;
 const DEFAULT_TIME_SEC = 180;
 
+const { START_LEAD_MS } = require('../lead');
 const { buildQueue, buildLetterQueue, CATEGORIES_PER_ROUND } = require('./categories');
 
 class Game {
@@ -187,7 +188,7 @@ class Game {
       p.answers = this._blankAnswers();
       p.doneRound = -1;
     }
-    return this._enterIntro();
+    return this._enterIntro(START_LEAD_MS);
   }
 
   _clearTimers() {
@@ -195,7 +196,7 @@ class Game {
     if (this._roundTimer) { clearTimeout(this._roundTimer); this._roundTimer = null; }
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     this._clearTimers();
     this.phase = PHASES.INTRO;
     this.roundIndex += 1;
@@ -210,11 +211,11 @@ class Game {
       p.doneRound = -1;
     }
     this.currentStartTs = Date.now();
-    this.currentEndsAt = this.currentStartTs + INTRO_DURATION_MS;
+    this.currentEndsAt = this.currentStartTs + leadMs + INTRO_DURATION_MS;
     this._introTimer = setTimeout(() => {
       this._introTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
     return { ok: true, phase: PHASES.INTRO };
   }
 

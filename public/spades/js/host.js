@@ -521,10 +521,7 @@
     kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
     kick.addEventListener('click', function (e) {
       e.stopPropagation();
-      if (p.isBot) { socket.emit('host:kick', { playerId: p.id }); return; }
-      showInlineConfirm('Remove ' + p.name + ' from the table?', function () {
-        socket.emit('host:kick', { playerId: p.id });
-      }, { okLabel: 'Remove', danger: true });
+      window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
     });
     row.appendChild(kick);
 
@@ -783,6 +780,9 @@
 
   // ---------------- Deal ----------------
   let dealKey = '';
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
+
   function renderDeal(s) {
     indexSeats(s.seats);
     dealHand.textContent = s.handNumber;
@@ -791,8 +791,8 @@
     const key = 'h' + s.handNumber;
     if (key !== dealKey) {
       dealKey = key;
-      buildDealFan();
-      playDealRiffle();
+      dealFan.innerHTML = '';
+      onScreen(function () { buildDealFan(); playDealRiffle(); });
     }
     show('deal');
   }
@@ -1285,6 +1285,17 @@
   }
 
   // ---------------- Final ----------------
+  function podium(s, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const teams = s.standings || [], won = teams.filter(function (r) { return r.team === s.winnerTeam; })[0];
+    window.Stage3D.final('spades', {
+      roster: [].concat.apply([], teams.map(function (r) { return r.players.map(function (p) { return { id: p.playerId || p.id, name: p.name, seat: p.seat, team: r.team, isBot: true }; }); })),
+      places: won ? [won.players.map(function (p) { return { id: p.playerId || p.id, name: p.name, score: won.score + ' pts' }; })] : [],
+      teams: true, now: ['table', 'handend'].indexOf(currentView) < 0, cheer: cheer, sub: finalSub.textContent,
+      rows: teams.map(function (r, i) { return { rank: i + 1, name: 'Team ' + r.label, color: 'var(--team-' + r.team + ')', score: r.score, note: r.players.map(function (p) { return p.name; }).join(' & ') }; }),
+    });
+  }
+
   function renderFinal(s) {
     finalTrophy.textContent = '🏆';
     finalHeading.textContent = '';
@@ -1334,10 +1345,8 @@
     });
 
     playAgainBtn.disabled = false;
-    if (currentView !== 'final') {
-      playApplause();
-      confetti();
-    }
+    const first = currentView !== 'final';
+    podium(s, function () { if (first) { playApplause(); confetti(); } });
     show('final');
   }
 

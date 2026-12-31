@@ -292,10 +292,10 @@ function mountStackingRoyale(app, httpServer, opts = {}) {
     while (accumulator + 0.000001 >= STEP_MS) {
       accumulator -= STEP_MS;
       const phase = game.phase;
-      const countdown = Math.ceil(game.countdownMs / 1000);
+      const countdown = game.countdown();
       const events = game.step();
       for (const event of events) ns.emit('battle:event', event);
-      const changed = phase !== game.phase || countdown !== Math.ceil(game.countdownMs / 1000) || events.some(event => event.type === 'elimination');
+      const changed = phase !== game.phase || countdown !== game.countdown() || events.some(event => event.type === 'elimination');
       if (changed) {
         broadcastState();
         broadcastBoards();

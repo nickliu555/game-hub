@@ -288,9 +288,7 @@
     if (!btn) return;
     const pid = btn.dataset.pid;
     const name = btn.parentElement.querySelector('span').textContent;
-    showInlineConfirm('Remove "' + name + '" from the game?', function () {
-      socket.emit('host:kick', { playerId: pid });
-    }, { okLabel: 'Kick', danger: true });
+    window.confirmRemove(name, function () { socket.emit('host:kick', { playerId: pid }); });
   });
 
   socket.on('state:lobby', function (s) {
@@ -639,7 +637,7 @@
     const endsAt = (payload && payload.endsAt) || (Date.now() + 3000);
     function tick() {
       const left = Math.max(0, Math.ceil((endsAt - serverNow()) / 1000));
-      if (introCountdownEl) introCountdownEl.textContent = left <= 0 ? 'Go!' : String(left);
+      if (introCountdownEl) introCountdownEl.textContent = left <= 0 ? 'Go!' : left > 4 ? '\u00a0' : String(left);   // no number until the Host is in from the lobby
       if (left <= 0) stopIntroTimer();
     }
     tick();

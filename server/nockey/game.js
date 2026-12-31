@@ -23,7 +23,7 @@ const PHASES = {
 const MAX_PER_TEAM = 3;
 const CAPACITY = MAX_PER_TEAM * 2;
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const MIN_TIME_LIMIT_SEC = 60;
 const MAX_TIME_LIMIT_SEC = 600;

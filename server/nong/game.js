@@ -24,7 +24,7 @@ const PHASES = {
 
 const CAPACITY = 4;
 const MIN_PLAYERS = 2;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const POINT_OPTIONS = [5, 7, 10, 12, 15];
 const LIFE_OPTIONS = [1, 3, 5, 7];

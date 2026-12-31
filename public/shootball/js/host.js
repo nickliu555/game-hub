@@ -302,7 +302,7 @@
     kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
     kick.addEventListener('click', function (e) {
       e.stopPropagation();
-      socket.emit('host:kick', { playerId: p.id });
+      window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
     });
     el.appendChild(label);
     el.appendChild(kick);
@@ -776,6 +776,9 @@
     blip(990, 0.16, 'triangle', 0.14, c.currentTime + 0.1);
   }
 
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
+
   // Show a 3-2-1 count over the formation, then hand the kicking team its turn.
   function beginKickoff(team) {
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
@@ -790,6 +793,9 @@
       turnBanner.classList.add(team === 'blue' ? 'blue' : 'red');
       turnText.innerHTML = '<b>Team ' + (team === 'blue' ? 'Blue' : 'Red') + '</b> kicking off\u2026';
     }
+    onScreen(function () { countIn(team); });
+  }
+  function countIn(team) {
     let n = 3;
     showCount(n);
     socket.emit('host:countdown', { n: n });
@@ -969,6 +975,20 @@
     return window.ShootBallAI.plan(world, team);
   }
 
+  /** The winning team up on the 3D podium; a draw puts everyone there. */
+  function podium(winner, score, cheer) {
+    if (!window.Stage3D) { if (cheer) cheer(); return; }
+    const label = { red: 'Team Red', blue: 'Team Blue' }, on = roster.filter(function (r) { return !winner || r.team === winner; });
+    window.Stage3D.final('shootball', {
+      roster: roster, teams: true, now: !views.match.classList.contains('active'), cheer: cheer,
+      places: [on.map(function (r) { return { id: r.id, name: r.name, score: winner ? score[winner] + ' – ' + score[winner === 'red' ? 'blue' : 'red'] : 'Draw' }; })],
+      heading: 'Final score',
+      rows: ['red', 'blue'].sort(function (a, b) { return score[b] - score[a]; }).map(function (t) {
+        return { rank: !winner || t === winner ? 1 : 2, name: label[t], color: 'var(--' + t + ')', score: score[t], note: roster.filter(function (r) { return r.team === t; }).map(function (r) { return r.name; }).join(', ') };
+      }),
+    });
+  }
+
   function renderFinal(d) {
     const winner = d.winner;
     fsRed.textContent = d.red;
@@ -993,6 +1013,7 @@
       });
       finalRosters.appendChild(col);
     });
+    podium(winner, { red: d.red, blue: d.blue });
     show('final');
   }
 

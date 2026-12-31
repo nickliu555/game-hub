@@ -604,10 +604,7 @@
       kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
       kick.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (p.isBot) { socket.emit('host:kick', { playerId: p.id }); return; }
-        showInlineConfirm('Remove ' + p.name + ' from the table?', function () {
-          socket.emit('host:kick', { playerId: p.id });
-        }, { okLabel: 'Remove', danger: true });
+        window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
       });
       row.appendChild(kick);
       seatList.appendChild(row);
@@ -1179,7 +1176,7 @@
     if (lastEventSeq < 0) { lastEventSeq = ev.seq; return; }
     if (ev.seq === lastEventSeq) return;
     lastEventSeq = ev.seq;
-    if (ev.type === 'roll') playDiceRattle();
+    if (ev.type === 'roll') { if (window.Stage3D) window.Stage3D.ready(playDiceRattle); else playDiceRattle(); }
   }
 
   // ---------------- The reveal ----------------
@@ -1466,6 +1463,17 @@
   });
 
   // ---------------- Final ----------------
+  function podium(s, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const all = (s.stats || []).map(function (r) { const won = r.playerId === s.winnerId; return { id: r.playerId, name: r.name, value: -(r.place || 1), won: won, score: won ? r.diceCount + (r.diceCount === 1 ? ' die' : ' dice') : 'Round ' + r.outRound, color: 'var(--seat-' + r.seat + ')' }; });
+    const places = window.Stage3D.ranked(all, [s.winnerId]);
+    window.Stage3D.final('liarsdice', {
+      roster: (s.stats || []).map(function (r) { return { id: r.playerId, name: r.name, seat: r.seat, isBot: true }; }),
+      places: places, now: currentView !== 'table', cheer: cheer, sub: finalSub.textContent, heading: 'Final standings', more: 'Player stats',
+      rows: [].concat.apply([], places).map(function (q) { return { rank: -q.value, name: q.name, color: q.color, score: q.score }; }),
+    });
+  }
+
   function renderFinal(s) {
     stopRevealRun();
     hideStatsDock();
@@ -1502,11 +1510,8 @@
       },
     }));
 
-    if (currentView !== 'final') {
-      playCheerChord();
-      playApplause(4);
-      confetti();
-    }
+    const first = currentView !== 'final';
+    podium(s, function () { if (first) { playCheerChord(); playApplause(4); confetti(); } });
     show('final');
   }
 

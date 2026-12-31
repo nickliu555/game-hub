@@ -4,6 +4,7 @@
  * Exposes:
  *   window.showAlert(message, { okLabel? }) -> Promise<void>
  *   window.showConfirm(message, okLabel?, { danger? }) -> Promise<boolean>
+ *   window.confirmRemove(name, remove) -> asks before a player is taken out of a lobby
  *   window.showToast(message, durationMs?) -> void
  *
  * The DOM is created lazily and reused. Esc closes (cancel for
@@ -86,6 +87,11 @@
     const o = Object.assign({}, opts || {});
     if (okLabel) o.okLabel = okLabel;
     return open('confirm', message, o);
+  };
+
+  // Every lobby asks this same question, for people and CPUs alike.
+  window.confirmRemove = function (name, remove) {
+    return window.showConfirm('Remove ' + name + ' from the game?', 'Remove', { danger: true }).then(function (ok) { if (ok) remove(); return ok; });
   };
 
   window.showToast = function (message, durationMs) {

@@ -22,3 +22,27 @@ body input, body textarea, body [contenteditable="true"] {
 }
 body input, body textarea, body select { font-size: max(16px, 1em); }
 body button:disabled { pointer-events: none; }
+body img, body a { -webkit-user-drag: none; }
+/* The board pages never move, and a press always lands on the control, not the picture in it. */
+body.player { position: fixed; inset: 0; width: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+body.player img, body.player svg { pointer-events: none; }
+body.player ::selection { background: transparent; }
+/* The keyboard focus ring would linger after a tap. */
+@media (hover: none) and (pointer: coarse) { body.player :is(button, a):focus-visible { outline: none; } }
+/* A phone held sideways: the board in the middle and a thumb's worth of buttons on each side,
+   so everything fits without scrolling. */
+@media (orientation: landscape) and (max-height: 519px) {
+  body.player .player-shell { max-width: none; min-height: 0; }
+  body.player .p-header { padding-block: 6px 4px; }
+  body.player .session-heading { margin-block: 4px; }
+  body.player #playSurface { position: relative; }
+  body.player .controller { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
+  body.player .controller button:not(:disabled) { pointer-events: auto; }
+  body.player .control-pad { height: 100%; align-items: flex-end; }
+  body.player .rotation, body.player[data-controls='gestures'] .rotation { width: 102px; margin-left: auto; flex-wrap: wrap; justify-content: center; gap: 8px 6px; }
+  body.player .lobby-wait { gap: 5px; padding: 0; }
+  body.player .lobby-wait .pulse { width: 60px; height: 60px; font-size: 28px; }
+  body.player .lobby-player-count { margin-top: 4px; }
+  body.player .player-attribution { padding-block: 6px 0; }
+  body.player .gameover-banner { inset: auto auto 0 0; width: 160px; padding: 10px; }
+}

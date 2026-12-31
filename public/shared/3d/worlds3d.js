@@ -121,7 +121,15 @@
         S.add(merge([-7, 7].map((x) => tint(rod([x, 0, -6.5], [x, 5, -6.5], 0.17, 14), 0xff5c4d)).concat([tint(rod([-7, 4.8, -6.5], [7, 4.8, -6.5], 0.07, 8), 0xffffff)])), S.gloss()); S.world.add(K.net([[[-7, 4.8, -6.5], [7, 4.8, -6.5], [7, 2.4, -6.5], [-7, 2.4, -6.5]]], 0.5, 0xffffff, 0.9));
         const palm = []; [[-13, -10, 1], [14, -11, -1], [18, -14, 1]].forEach(([x, z, k]) => { palm.push(tint(M.tube([[x, 0, z], [x + k * 0.6, 3, z], [x + k * 1.7, 6.4, z]], 0.32, 20), 0xa8743c)); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; palm.push(tint(M.orb(1.7, 0, 0, 0, 1, 0.1, 0.3).translate(1.5, 0, 0).rotateZ(-0.45).rotateY(a).translate(x + k * 1.7, 6.5, z), i & 1 ? 0x3aa655 : 0x4cbf63)); } }); S.add(merge(palm), K.toon());
       },
-      hero: (S) => float(S, 'blobball', 1.5, 1.75, -2.8),
+      // The ball only: a blob here would look like someone who has already joined.
+      hero(S) {
+        const g = new THREE.Group(), W = 1536, H = 768;
+        // Painted per pixel, since the camera flies right up to it.
+        const skin = K.canvasTex(W, H, (c) => { const im = c.createImageData(W, H), d = im.data; for (let j = 0, n = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (i + 0.5) / W * TAU, b = (j + 0.5) / H * Math.PI, h = M.panels(-Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)); d[n++] = h >> 16; d[n++] = h >> 8 & 255; d[n++] = h & 255; d[n++] = 255; } c.putImageData(im, 0, 0); });
+        const ball = S.add(tint(new THREE.SphereGeometry(1.45, 64, 48), 0xffffff), S.gloss({ map: skin }), g); g.position.z = -2.8; S.live.add(g);
+        S.ticks.push((t) => { const k = S.calm ? 0 : 1, up = Math.abs(Math.sin(t * 1.7)) * k; ball.position.y = 1.5 + up * 1.15; ball.rotation.set(0.4 + t * 0.5 * k, 0.5 + t * 0.35 * k, 0.2); });
+        return g;
+      },
     },
     chompman: {
       title: 'Chomp-Man', cam: CAM, accent: '#ffd21f', deep: '#b98f00', ink: '#241a08', cast: real(() => global.ChompMan3D),
@@ -164,7 +172,14 @@
         const toys = [], brick = (x, y, z, c, w) => { toys.push(tint(M.rbox(w || 3, 1.6, 2, 0.1, 4).translate(x, y + 0.8, z), c)); for (let i = 0; i < 3; i++) toys.push(tint(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 18).translate(x - 0.95 + i * 0.95, y + 1.72, z), c)); }; brick(-10, 0, -7, 0xe43b3b); brick(-9.2, 1.6, -7.2, 0xffc53d); brick(10.4, 0, -8, 0x2f7de0); brick(10, 1.6, -8.2, 0x3ecf8e); brick(11, 3.2, -8, 0xe43b3b); brick(-15, 0, -13, 0x3ecf8e); brick(16, 0, -14, 0xffc53d); S.add(merge(toys), S.gloss());
         S.add(merge([[-6.8, -4], [6.8, -4.6]].flatMap(([x, z]) => [tint(new THREE.ConeGeometry(0.7, 1.7, 26).translate(x, 0.95, z), 0xff7a1f), tint(new THREE.CylinderGeometry(0.42, 0.52, 0.3, 26).translate(x, 0.95, z), 0xffffff), tint(M.rbox(1.5, 0.18, 1.5, 0.06, 4).translate(x, 0.1, z), 0xff7a1f)])), S.gloss());
       },
-      hero: (S) => float(S, 'endlessrun', 1.65, 2.35, -3),
+      // The start line, not a bean: the only beans here are the players.
+      hero(S) {
+        const g = new THREE.Group(), parts = [], cell = 0.42;
+        [-1, 1].forEach((k) => { for (let i = 0; i < 6; i++) parts.push(tint(new THREE.CylinderGeometry(0.27, 0.27, 0.7, 26).translate(k * 4.1, 0.35 + i * 0.7, 0), i & 1 ? 0xffffff : 0xe43b3b)); parts.push(tint(M.rbox(1.2, 0.3, 1.2, 0.1, 4).translate(k * 4.1, 0.15, 0), 0x2f7de0), tint(new THREE.SphereGeometry(0.42, 26, 18).translate(k * 4.1, 5.2, 0), 0xffc53d)); });
+        parts.push(tint(M.rbox(8.6, 1.5, 0.5, 0.18, 6).translate(0, 4.2, 0), 0x2f7de0)); S.add(merge(parts), S.gloss(), g);
+        const flag = []; for (let i = 0; i < 18; i++) for (let j = 0; j < 2; j++) flag.push(tint(new THREE.BoxGeometry(cell, cell, 0.12).translate((i - 8.5) * cell, 3.24 - j * cell, 0), (i + j) & 1 ? 0xffffff : 0x20242e)); S.add(merge(flag), K.lam(), g);
+        const t = M.text('START', 4.4, '#fff', '900 128px Inter, "Arial Black", Arial, sans-serif'); t.position.set(0, 4.1, 0.27); g.add(t); g.position.z = -3.6; S.live.add(g); return g;
+      },
     },
   });
 })(window);

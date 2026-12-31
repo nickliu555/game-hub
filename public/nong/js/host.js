@@ -366,7 +366,7 @@
         kick.addEventListener('click', function (e) {
           e.stopPropagation();
           if (suppressClick) { suppressClick = false; return; }
-          socket.emit('host:kick', { playerId: p.id });
+          window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
         });
         row.appendChild(kick);
       }
@@ -663,7 +663,7 @@
     updatePauseBtn();
     startLoop();
     if (!resumed) playStart();
-    beginCountdown(COUNTDOWN_FROM, resumed ? 'RESUMING' : 'GET READY', null);
+    onScreen(function () { beginCountdown(COUNTDOWN_FROM, resumed ? 'RESUMING' : 'GET READY', null); });
   }
 
   // ---------------- Transient overlays ----------------
@@ -688,6 +688,9 @@
       el.hidden = true;
     }, OVERLAY_FADE_MS);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   function beginCountdown(from, note, serveSeat) {
     matchState = 'count';
@@ -835,6 +838,17 @@
     renderFinal(winnerId, quiet);
   }
 
+  function podium(winnerId, quiet, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const say = function (r) { const n = scores[r.id] || 0; return mode === 'points' ? n + (n === 1 ? ' pt' : ' pts') : out.indexOf(r.id) >= 0 ? 'Out' : n + ' ♥ left'; };
+    const order = computePlacings(winnerId).map(rosterById).filter(Boolean);
+    window.Stage3D.final('nong', {
+      roster: roster, now: !!quiet, cheer: cheer, sub: finalSub.textContent,
+      places: order.map(function (r) { return [{ id: r.id, name: r.name, score: say(r) }]; }),
+      rows: order.map(function (r, i) { return { rank: i + 1, name: r.name, color: r.color, score: say(r) }; }),
+    });
+  }
+
   function renderFinal(winnerId, quiet) {
     const winner = rosterById(winnerId);
     finalTrophy.textContent = winner ? '🏆' : '🏁';
@@ -882,10 +896,12 @@
       standingsEl.appendChild(li);
     });
 
+    podium(winnerId, quiet, function () {
+      if (quiet) return;
+      if (winner && !winner.isBot) { playApplause(); confetti(winner.color); }
+      else playSad();
+    });
     show('final');
-    if (quiet) return;
-    if (winner && !winner.isBot) { playApplause(); confetti(winner.color); }
-    else playSad();
   }
 
   function confetti(color) {

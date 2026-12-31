@@ -127,10 +127,12 @@
     let potGoal = 0;
     function dealOut(list) {
       const inn = list.filter((q) => q.hasCards);
+      const go = [];
       for (let i = 0; i < 2; i++) inn.forEach((q, k) => {
         const c = table.card(null, { x: 0, z: -0.4, y: 0.4, yaw: 0.3, s: 0.8 }); (holes[q.playerId] = holes[q.playerId] || [])[i] = c;
-        table.move(c, holeAt(q.playerId, i), 0.42, { arc: 0.7, delay: 0.15 + (i * inn.length + k) * Math.min(0.09, 1.2 / (2 * inn.length)), ease: 'out' });
+        go.push(() => { if ((holes[q.playerId] || [])[i] === c) table.move(c, holeAt(q.playerId, i), 0.42, { arc: 0.7, delay: 0.15 + (i * inn.length + k) * Math.min(0.09, 1.2 / (2 * inn.length)), ease: 'out' }); });
       });
+      T.onScreen(() => go.forEach((f) => f()));
     }
     return { state, emote: (id) => id };
   };

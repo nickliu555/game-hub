@@ -16,6 +16,7 @@
 // auto-played for, or removed. A dropped phone just means the table waits.
 // ─────────────────────────────────────────────────────────────────────────
 
+const { START_LEAD_MS } = require('../lead');
 const rules = require('../../public/bigtwo/js/rules');
 const { makeRng, deal, sortHand } = require('./deck');
 
@@ -32,7 +33,7 @@ const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 4;
 // Seats run clockwise N → E → S → W; a three-handed table leaves South empty.
 const SEATS_BY_COUNT = { 3: ['N', 'E', 'W'], 4: ['N', 'E', 'S', 'W'] };
-const MAX_NAME_LEN = 12;
+const MAX_NAME_LEN = 18;
 
 // Points by finishing place, 1st first.
 const PLACE_POINTS = { 3: [2, 1, 0], 4: [3, 2, 1, 0] };
@@ -254,7 +255,7 @@ class Game {
 
   start() {
     if (!this.canStart()) return { ok: false, reason: 'cannot-start' };
-    this._beginGame();
+    this._beginGame(START_LEAD_MS);
     return { ok: true };
   }
 
@@ -266,7 +267,7 @@ class Game {
     return { ok: true };
   }
 
-  _beginGame() {
+  _beginGame(leadMs = 0) {
     for (const p of this.players.values()) {
       p.total = 0;
       p.lastDelta = 0;
@@ -274,10 +275,10 @@ class Game {
     this.handIndex = 0;
     this.winnerIds = [];
     this.prevLoserId = null;
-    this._enterDeal();
+    this._enterDeal(leadMs);
   }
 
-  _enterDeal() {
+  _enterDeal(leadMs = 0) {
     this._seq++;
     this._clearTimers();
     this.phase = PHASES.DEAL;
@@ -298,8 +299,8 @@ class Game {
     });
 
 
-    this.phaseEndsAt = Date.now() + DEAL_DURATION_MS;
-    this._arm('deal', DEAL_DURATION_MS, () => {
+    this.phaseEndsAt = Date.now() + leadMs + DEAL_DURATION_MS;
+    this._arm('deal', leadMs + DEAL_DURATION_MS, () => {
       if (this.phase !== PHASES.DEAL) return;
       this._startPlay();
       if (this.onDealEnd) this.onDealEnd();

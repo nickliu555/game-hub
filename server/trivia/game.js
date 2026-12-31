@@ -1,5 +1,6 @@
 'use strict';
 
+const { START_LEAD_MS } = require('../lead');
 const { calculatePoints } = require('./scoring');
 
 const PHASES = {
@@ -11,7 +12,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const INTRO_DURATION_MS = 4000;
 const INTRO_GO_HOLD_MS = 1100;
 const PROMPT_DURATION_MS = 3000;
@@ -143,7 +144,7 @@ class Game {
     if (!this.questions || this.questions.length === 0) return { ok: false, reason: 'no-questions' };
     this.autoAdvanceMs = autoAdvance ? REVEAL_AUTO_ADVANCE_MS : 0;
     this.currentIndex = -1;
-    return this._enterIntro();
+    return this._enterIntro(START_LEAD_MS);
   }
 
   advance() {
@@ -170,15 +171,15 @@ class Game {
     return this._enterPrompt(nextIndex);
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     this._clearTimers();
     this.phase = PHASES.INTRO;
     this.currentStartTs = Date.now();
-    this.currentEndsAt = this.currentStartTs + INTRO_DURATION_MS;
+    this.currentEndsAt = this.currentStartTs + leadMs + INTRO_DURATION_MS;
     this._phaseTimer = setTimeout(() => {
       this._phaseTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
     return { ok: true, phase: PHASES.INTRO };
   }
 

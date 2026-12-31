@@ -53,7 +53,7 @@ async function main() {
   const longName = 'W'.repeat(40);
   const b = await joinAs('pb', longName);
   await wait(60);
-  check('names are capped at 20 characters', b.res.ok && b.res.player.name.length === 20);
+  check('names are capped at 18 characters', b.res.ok && b.res.player.name.length === 18);
   check('first joiner plays left, second right', last().players[0].id === 'pa' && last().players[0].side === 'Left side' &&
     last().players[1].id === 'pb' && last().players[1].side === 'Right side');
   check('two players → startable 1v1', last().canStart === true && last().teams === false && last().mode === '1v1');

@@ -158,8 +158,8 @@ async function sharedGameShell(page) {
   }));
   assert.match(theme.font, /Inter/, 'Use the existing games font family');
   assert.match(theme.background, /linear-gradient/, 'Use the existing dark game background');
-  assert.equal(theme.accent, '#f1cb50');
-  assert.equal(theme.button, 'rgb(26, 26, 26)', 'Gold primary actions need dark text');
+  assert.equal(theme.accent, await page.evaluate(() => document.documentElement.dataset.game) ? '#a855f7' : '#f1cb50');
+  assert.equal(theme.button, await page.evaluate(() => document.documentElement.dataset.game) ? 'rgb(255, 255, 255)' : 'rgb(26, 26, 26)', 'Phones wear the 3D stage\'s purple, with white words; the plain Host page keeps gold with dark ones');
 }
 
 // The reaction bar is a downtime-only control: never shown mid-match.
@@ -277,7 +277,7 @@ async function mobileAppProtections(page, label) {
     for (const type of ['touchstart', 'touchmove']) for (const count of [2, 1]) {
       const event = new Event(type, { bubbles: true, cancelable: true });
       Object.defineProperty(event, 'touches', { value: Array.from({ length: count }, () => ({})) });
-      const allowed = type === 'touchstart' && count === 1;
+      const allowed = type === 'touchstart' && count === 1 && !document.body.classList.contains('player');
       if (target.dispatchEvent(event) !== allowed) problems.push(`${type} with ${count} touches: dispatchEvent must return ${allowed}`);
     }
     const region = document.createElement('div');
@@ -1642,7 +1642,7 @@ async function multiplayer(browser, name, server, issues, count) {
       socket.once('connect', () => { clearTimeout(timer); resolve(); });
       socket.once('connect_error', error => { clearTimeout(timer); reject(error); });
     });
-    const joined = await request(socket, 'player:join', { playerId: `browser-${index}`, name: `${String(index).padStart(2, '0')}${'W'.repeat(18)}` });
+    const joined = await request(socket, 'player:join', { playerId: `browser-${index}`, name: `${String(index).padStart(2, '0')}${'W'.repeat(16)}` });
     assert.equal(joined.ok, true, JSON.stringify(joined));
     return socket;
   }
@@ -1704,7 +1704,7 @@ async function multiplayer(browser, name, server, issues, count) {
     stage = `${resetLabel}-fresh-join`;
     for (let index = 0; index < phones.length; index++) {
       const phone = phones[index];
-      const name = index ? `Fresh${'W'.repeat(15)}` : previousNames[index];
+      const name = index ? `Fresh${'W'.repeat(13)}` : previousNames[index];
       await phone.locator('#nameInput').fill(name);
       await phone.locator('#joinBtn').click();
       await phone.waitForURL('**/stackingroyale/play');
@@ -1742,7 +1742,7 @@ async function multiplayer(browser, name, server, issues, count) {
       await sharedGameShell(phone);
       assert.equal(await phone.locator('#nameInput').evaluate(element => getComputedStyle(element).color), 'rgb(26, 26, 26)', 'Name input must remain readable on white');
       await phone.evaluate(() => document.fonts.ready);
-      await phone.locator('#nameInput').fill('W'.repeat(19) + index);
+      await phone.locator('#nameInput').fill('W'.repeat(17) + index);
       await phone.locator('#joinBtn').click();
       await phone.waitForURL('**/stackingroyale/play');
       await check(phone.locator('#waitTitle')).toHaveText("You're in!");
@@ -1768,7 +1768,7 @@ async function multiplayer(browser, name, server, issues, count) {
       await phoneLayout(phone);
       await shot(phone, `${label}-player-${index ? 320 : 375}-waiting-full`);
     }
-    for (const player of game.players.values()) assert.equal(player.name.length, 20);
+    for (const player of game.players.values()) assert.equal(player.name.length, 18);
     stage = 'lobby-layout';
     await shot(host, `${label}-host-lobby`);
     await contained(host, ['#view-lobby', '#lobbyRoster', '#startBtn']);
@@ -2027,7 +2027,7 @@ async function mobileLockEarly(browser, name, server, issues, role) {
       const player = connect(`${server.base}/stackingroyale`, { transports: ['websocket'], forceNew: true, reconnection: false });
       clients.push(player);
       await check.poll(() => player.connected).toBe(true);
-      assert.equal((await request(player, 'player:join', { playerId: 'mobile-lock-player', name: 'W'.repeat(20) })).ok, true);
+      assert.equal((await request(player, 'player:join', { playerId: 'mobile-lock-player', name: 'W'.repeat(18) })).ok, true);
     }
     await page.addInitScript(role => {
       if (role === 'player') localStorage.setItem('stackingroyale.playerId', 'mobile-lock-player');
@@ -2047,7 +2047,7 @@ async function mobileLockEarly(browser, name, server, issues, role) {
     assert.deepEqual(registrations.map(entry => entry.type).sort(), ['selectstart', 'contextmenu', 'dragstart', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove', 'touchend', 'wheel', 'keydown', 'selectionchange'].sort());
     for (const entry of registrations) {
       assert.ok(entry.bodyAbsent && entry.readyState === 'loading', `${entry.type}: lock must install synchronously before body`);
-      assert.equal(new URL(entry.src).search, '?v=3');
+      assert.equal(new URL(entry.src).search, '?v=4');
       if (entry.type !== 'selectionchange') assert.ok(entry.capture && entry.passive === false, `${entry.type}: capture/nonpassive required`);
     }
     const early = await page.evaluate(() => {
@@ -2056,7 +2056,7 @@ async function mobileLockEarly(browser, name, server, issues, role) {
       const failures = [];
       function verify() {
         const cases = ['selectstart', 'contextmenu', 'dragstart', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend'].map(type => ({ type, cancel: true }));
-        for (const type of ['touchstart', 'touchmove']) for (const count of [1, 2, 3]) cases.push({ type, count, cancel: type === 'touchmove' || count > 1 });
+        for (const type of ['touchstart', 'touchmove']) for (const count of [1, 2, 3]) cases.push({ type, count, cancel: type === 'touchmove' || count > 1 || document.body.classList.contains('player') });
         for (const ctrlKey of [false, true]) cases.push({ type: 'wheel', ctrlKey, cancel: ctrlKey });
         for (const sample of cases) {
           const event = new Event(sample.type, { cancelable: true, bubbles: true });
@@ -2084,9 +2084,9 @@ async function mobileLockEarly(browser, name, server, issues, role) {
       return { failures, added };
     });
     assert.deepEqual(early, { failures: [], added: 0 }, 'Early lock must cancel exactly once, even after repeated lockZoom calls');
-    await check(page.locator('script[src="/stackingroyale/js/controls.js?v=3"]')).toHaveCount(1);
+    await check(page.locator('script[src="/stackingroyale/js/controls.js?v=4"]')).toHaveCount(1);
     assert.equal(await page.locator('script[src*="/controls.js"]').evaluate(script => script.defer || script.async), false);
-    await check(page.locator('link[href="/stackingroyale/css/touch.css?v=3"]')).toHaveCount(1);
+    await check(page.locator('link[href="/stackingroyale/css/touch.css?v=4"]')).toHaveCount(1);
     await release();
     await page.waitForLoadState('load');
     if (role === 'join') await check(page.locator('#joinBtn')).toBeEnabled();
@@ -2137,7 +2137,7 @@ async function mobileLockEarly(browser, name, server, issues, role) {
       assert.ok(await input.evaluate(element => element.selectionEnd > element.selectionStart), 'Native input doubleclick must select editable text');
     }
     assert.equal(await page.evaluate(() => visualViewport.scale), 1);
-    observations.push(`${label}: synchronous pre-body ?v=3 lock, held deferred assets, capture cancellation, idempotence, selection and editing PASS; iOS gesture events are synthetic, not real Safari.`);
+    observations.push(`${label}: synchronous pre-body ?v=4 lock, held deferred assets, capture cancellation, idempotence, selection and editing PASS; iOS gesture events are synthetic, not real Safari.`);
   } catch (error) {
     if (release) await release().catch(() => {});
     await shot(page, `${label}-FAIL`).catch(() => {});
@@ -2249,7 +2249,8 @@ async function mobileLockTouch(browser, name, server, issues) {
     await check(page.locator('#controlPopup')).toBeHidden();
     await page.evaluate(() => { window.mobileActions = []; });
     const canvas = await center('#boardCanvas');
-    if (session) await nativeTouchPath(session, [canvas], [[{ ...canvas, x: canvas.x + 45 }]], 0, page);
+    const oneStep = await page.locator('#boardCanvas').evaluate(element => Math.max(14, element.getBoundingClientRect().width / 10) * 1.4);
+    if (session) await nativeTouchPath(session, [canvas], [[{ ...canvas, x: canvas.x + oneStep }]], 0, page);
     else await page.locator('#boardCanvas').tap();
     await check.poll(() => page.evaluate(() => window.mobileActions)).toEqual([session ? 'right' : 'rotateCW']);
     await page.locator('#controlSettingsBtn').tap();
@@ -2274,11 +2275,13 @@ async function mobileLockTouch(browser, name, server, issues) {
       await check.poll(() => page.evaluate(() => window.mobileActions)).toEqual([direction, 'rotateCW']);
       await check.poll(async () => {
         const after = role === 'practice' ? await saved(page) : server.game.players.get(await page.evaluate(() => SRUI.storage.get('playerId'))).board.snapshot();
-        return after.active.x === before.active.x + (direction === 'left' ? -1 : 1) && after.active.rotation !== before.active.rotation;
+        const turned = before.active.type === 'O' || after.active.rotation !== before.active.rotation;   // a square looks the same every way up
+        const moved = before.active.type === 'I' || after.active.x === before.active.x + (direction === 'left' ? -1 : 1);   // turning a bar shifts its x as well
+        return moved && turned;
       }, { message: `${role}: both thumb actions must reach the actual board` }).toBe(true);
       await scaleUnchanged();
     }
-    await pinchAndSpread(role === 'practice' ? '.session-heading h1' : '#playerName');
+    await pinchAndSpread('.stats');   // clear of the buttons beside the heading
     if (role === 'practice') await page.locator('#pauseBtn').tap();
     else await host.locator('#pauseBtn').click();
     await check(page.locator('#dropBtn')).toBeDisabled();
@@ -2327,7 +2330,7 @@ async function mobileLockTouch(browser, name, server, issues) {
     await armScaleProbe();
     await selectionInteractions('.session-heading h1');
     assert.ok(await page.evaluate(() => window.mobileScaleSamples.some(sample => sample.type === 'touchstart' && sample.trusted)), 'Touch-capable context must deliver trusted touch input');
-    await pinchAndSpread('.session-heading h1');
+    await pinchAndSpread('.stats');
     await page.locator('#resumeBtn').tap();
     await modesAndControls('practice');
     stage = 'player-join';
@@ -2338,7 +2341,7 @@ async function mobileLockTouch(browser, name, server, issues) {
     await armScaleProbe();
     await selectionInteractions('.join-brand');
     await pinchAndSpread('.join-brand');
-    await page.locator('#nameInput').fill('W'.repeat(20));
+    await page.locator('#nameInput').fill('W'.repeat(18));
     await page.locator('#joinBtn').tap();
     await page.waitForURL('**/stackingroyale/play');
     await armScaleProbe();
@@ -2347,13 +2350,31 @@ async function mobileLockTouch(browser, name, server, issues) {
       const socket = connect(`${server.base}/stackingroyale`, { transports: ['websocket'], forceNew: true, reconnection: false });
       clients.push(socket);
       await check.poll(() => socket.connected).toBe(true);
-      assert.equal((await request(socket, 'player:join', { playerId: `touch-${index}`, name: String(index).padStart(2, '0') + 'W'.repeat(18) })).ok, true);
+      assert.equal((await request(socket, 'player:join', { playerId: `touch-${index}`, name: String(index).padStart(2, '0') + 'W'.repeat(16) })).ok, true);
     }
     await selectionInteractions('#playerName');
     await host.locator('#startBtn').click();
     await check.poll(() => server.game.phase).toBe('PLAYING');
     await check(page.locator('#dropBtn')).toBeEnabled();
     await modesAndControls('player');
+    stage = 'first-touch';
+    const leaks = await page.evaluate(() => [...document.querySelectorAll('.player-shell, .player-shell *')].filter(element => element.getClientRects().length && !element.closest('input,textarea,select,a[href]')).filter(element => {
+      const event = new Event('touchstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: [{ clientX: 1, clientY: 1 }] });
+      return element.dispatchEvent(event);
+    }).map(element => `${element.tagName}#${element.id}.${element.getAttribute('class')}`));
+    assert.deepEqual(leaks, [], 'During a match no touch may ever reach the browser');
+    const redrawn = await page.evaluate(() => {
+      const piece = document.createElement('span'), send = type => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'touches', { value: [{ clientX: 1, clientY: 1 }] });
+        return piece.dispatchEvent(event);
+      };
+      document.querySelector('#playSurface').append(piece); send('touchstart'); piece.remove();
+      return [send('touchmove'), send('touchend')];
+    });
+    assert.deepEqual(redrawn, [false, false], 'A touch stays locked when the page redraws what it began on');
+    assert.match(await page.locator('meta[name="format-detection"]').getAttribute('content'), /telephone=no.*date=no/, 'iOS must not underline the timer or scores');
     stage = 'header-scroll';
     await touchScroll('#playerName', true);
     stage = 'results-scroll';

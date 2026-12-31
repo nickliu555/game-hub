@@ -29,10 +29,14 @@
     const clouds = [[-14, 15, -44], [9, 18, -50], [26, 14, -46]].map(([x, y, z]) => { const c = S.add(merge([[0, 0, 2.3], [2.4, -0.4, 1.7], [-2.4, -0.5, 1.6], [1, 0.9, 1.6]].map((q) => tint(M.orb(q[2], q[0], q[1], 0, 1.2, 0.8, 0.7), 0xffffff))), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); c.castShadow = false; c.position.set(x, y, z); return c; });
     S.ticks.push((t, dt) => clouds.forEach((c) => { c.position.x += dt * 0.35; if (c.position.x > 44) c.position.x = -44; }));
   }
+  /** A cowbell, not a cow: the only cows in the lobby are the players. */
   function hero(S) {
-    const c = C.CAST.cow(S.line, '#ff6fa8', 0, PINK); c.root.position.set(0, 0, -3.2); c.root.scale.setScalar(1.15); S.live.add(c.root);
-    S.ticks.push((t) => { const k = S.calm ? 0 : 1; c.root.rotation.y = Math.sin(t * 0.5) * 0.55 * k; c.head.rotation.z = Math.sin(t * 1.6) * 0.09 * k; c.body.position.y = 1.7 + Math.sin(t * 2) * 0.03 * k; });
-    return c.root;
+    const g = new THREE.Group(), bell = new THREE.Group(), gold = 0xffc53d, pts = [[0, 1.05], [0.62, 1.05], [0.78, 0.95], [0.86, 0.7], [1.12, -0.75], [1.3, -1.05], [1.2, -1.12], [1.02, -0.75], [0.76, 0.6], [0, 0.85]];
+    S.add(tint(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 60).scale(1.15, 1, 0.8).translate(0, -1.2, 0), gold), S.gloss({ side: THREE.DoubleSide }), bell);
+    S.add(merge([tint(new THREE.TorusGeometry(0.42, 0.13, 14, 40).translate(0, 0.02, 0), 0xb9791a), tint(M.orb(0.3, 0, -2.35, 0), 0x8a5a14), tint(new THREE.TorusGeometry(1.0, 0.07, 10, 60).rotateX(Math.PI / 2).scale(1.15, 1, 0.8).translate(0, -1.62, 0), 0xe86aa6)]), S.gloss(), bell);
+    bell.position.y = 4.15; bell.scale.setScalar(1.25); g.add(bell); g.position.z = -3.2; S.live.add(g);
+    S.ticks.push((t) => { const k = S.calm ? 0 : 1; bell.rotation.z = Math.sin(t * 2.1) * 0.2 * k; bell.rotation.y = 0.35 + Math.sin(t * 0.5) * 0.3 * k; });
+    return g;
   }
 
   function game(S) {

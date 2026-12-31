@@ -20,6 +20,7 @@
 // auto-played for, or removed. A dropped phone just means the table waits.
 // ─────────────────────────────────────────────────────────────────────────
 
+const { START_LEAD_MS } = require('../lead');
 const PHASES = {
   LOBBY: 'LOBBY',
   ROLL: 'ROLL',
@@ -30,7 +31,7 @@ const PHASES = {
 
 const MAX_PLAYERS = 8;
 const MIN_PLAYERS = 2;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const START_DICE_OPTIONS = [3, 4, 5, 6];
 const DEFAULT_START_DICE = 5;
@@ -341,7 +342,7 @@ class Game {
 
   start() {
     if (!this.canStart()) return { ok: false, reason: 'cannot-start' };
-    return this._beginGame();
+    return this._beginGame(START_LEAD_MS);
   }
 
   /** Play again from the final standings: same seats, same settings, straight into round 1. */
@@ -351,7 +352,7 @@ class Game {
     return this._beginGame();
   }
 
-  _beginGame() {
+  _beginGame(leadMs = 0) {
     this._clearTimers();
     this.reveal = null;
     this.currentBid = null;
@@ -371,13 +372,13 @@ class Game {
     this.winnerId = null;
     const alive = this.alive();
     this.nextOpenerId = alive[Math.floor(this.rng() * alive.length)].id;
-    this._startRound();
+    this._startRound(leadMs);
     return { ok: true };
   }
 
   _rollDie() { return 1 + Math.floor(this.rng() * 6); }
 
-  _startRound() {
+  _startRound(leadMs = 0) {
     this._seq++;
     this._clearTimers();
     this.round += 1;
@@ -399,9 +400,9 @@ class Game {
 
     this.phase = PHASES.ROLL;
     this.turnId = null;
-    this.phaseEndsAt = Date.now() + ROLL_MS;
+    this.phaseEndsAt = Date.now() + leadMs + ROLL_MS;
     this._event('roll', { round: this.round });
-    this._arm('roll', ROLL_MS, () => {
+    this._arm('roll', leadMs + ROLL_MS, () => {
       if (this.phase !== PHASES.ROLL) return;
       this.phase = PHASES.BIDDING;
       this.phaseEndsAt = 0;

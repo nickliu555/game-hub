@@ -176,7 +176,7 @@
       row.appendChild(make('chip-seat', String(i + 1), 'span'));
       row.appendChild(make('chip-name', p.name, 'span'));
       const kick = make('chip-kick', '✕', 'button'); kick.type = 'button'; kick.title = 'Remove player'; kick.dataset.pid = p.id;
-      kick.addEventListener('click', function () { socket.emit('host:kick', { playerId: p.id }); });
+      kick.addEventListener('click', function () { window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); }); });
       row.appendChild(kick); list.appendChild(row);
     }
     $('startBtn').disabled = !l.canStart || !renderer;
@@ -210,7 +210,7 @@
   catch (e) { setTimeout(function () { toast('This browser can’t show 3D graphics.'); }, 500); }
 
   let world = null, roster = [], maxLives = 3, lastMap = null;
-  let state = 'idle'; // idle | countdown | play | decided
+  let state = 'idle'; // idle | ready | countdown | play | decided
   let paused = false, resuming = 0;
   let phaseMs = 0;    // time spent in the current state; stops while paused
   let count = 0, winners = [], panes = {};
@@ -281,6 +281,9 @@
     return lastMap;
   }
 
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
+
   function startMatch(m) {
     roster = m.roster; maxLives = m.lives; winners = [];
     show('match');
@@ -294,7 +297,8 @@
     socket.emit('host:runStart', {});
     sfx.lookUp();
     count = COUNT_FROM + 1;
-    setState('countdown');
+    setState('ready');
+    onScreen(function () { setState('countdown'); });
   }
 
   function showCount(text) {
@@ -349,16 +353,17 @@
     stopMatch();
     socket.emit('host:matchEnd', { winnerIds: champs, results: results }, function (res) {
       const score = results[roster[0].id].score, best = (res && res.best) || score;
-      renderFinal(champs, results, best);
-      if (solo() && score < best) return sfx.sad();
-      sfx.win();
-      if (window.Confetti && !reduceMotion) window.Confetti.burst([player(champs[0]).color, '#FF7043', '#FFD54A', '#7CF0D2', '#FFFFFF']);
+      renderFinal(champs, results, best, function () {
+        if (solo() && score < best) return sfx.sad();
+        sfx.win();
+        if (window.Confetti && !reduceMotion) window.Confetti.burst([player(champs[0]).color, '#FF7043', '#FFD54A', '#7CF0D2', '#FFFFFF']);
+      });
     });
   }
-  function renderFinal(champs, results, best) {
+  function renderFinal(champs, results, best, cheer) {
     const of = function (id) { return results[id] || { score: 0, place: 9 }; };
     const score = of(roster[0].id).score;
-    $('finalTitle').textContent = solo() ? String(score) : names(champs) + (champs.length > 1 ? ' tie!' : ' wins!');
+    $('finalTitle').textContent = solo() ? score + (score === 1 ? ' point' : ' points') : names(champs) + (champs.length > 1 ? ' tie!' : ' wins!');
     $('finalTitle').style.setProperty('--wc', champs.length === 1 ? player(champs[0]).color : '#fff');
     $('finalSub').textContent = solo() ? (score >= best ? 'New best!' : 'Best ' + best) : '';
     const list = $('finalList'); list.innerHTML = '';
@@ -366,6 +371,14 @@
       roster.slice().sort(function (a, b) { return of(a.id).place - of(b.id).place; })
         .forEach(function (p) { list.appendChild(row(p, make('', String(of(p.id).score), 'span'))); });
     }
+    if (window.Stage3D) {
+      const places = window.Stage3D.ranked(roster.map(function (p) { return { id: p.id, name: p.name, value: -of(p.id).place, score: of(p.id).score, color: p.color }; }), champs);
+      window.Stage3D.final('endlessrun', {
+        roster: roster, places: places, now: !cheer, cheer: cheer, sub: $('finalSub').textContent,
+        solo: solo() ? { id: roster[0].id, happy: score >= best } : null, heading: solo() ? 'Your run' : 'Final scores',
+        rows: [].concat.apply([], places).map(function (q) { return { rank: solo() ? '' : -q.value, name: q.name, color: q.color, score: q.score }; }),
+      });
+    } else if (cheer) cheer();
     show('final');
   }
 
@@ -381,7 +394,7 @@
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     if (paused) { tickResume(dt); return; }
     tick(dt);
-    if (rafId) renderer.render(dt, state === 'countdown' ? phaseMs / (COUNT_FROM * COUNT_MS) : null);
+    if (rafId) renderer.render(dt, state === 'ready' ? 0 : state === 'countdown' ? phaseMs / (COUNT_FROM * COUNT_MS) : null);
   }
 
   // ---------------- Pause ----------------

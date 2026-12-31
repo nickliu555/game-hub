@@ -257,7 +257,7 @@
       const label = document.createElement('span'); label.className = 'chip-name'; label.textContent = p.name;
       const kick = document.createElement('button'); kick.className = 'chip-kick'; kick.type = 'button'; kick.textContent = '✕';
       kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
-      kick.addEventListener('click', function (e) { e.stopPropagation(); socket.emit('host:kick', { playerId: p.id }); });
+      kick.addEventListener('click', function (e) { e.stopPropagation(); window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); }); });
       el.appendChild(grip); el.appendChild(dot); el.appendChild(label); el.appendChild(kick);
       slotList.appendChild(el);
     });
@@ -611,8 +611,11 @@
     socket.emit('host:roundStart', { round: round, mazeIndex: mazeIndex, durationSec: roundLengthSec });
     socket.emit('host:board', { board: { round: round, mazeIndex: mazeIndex, gamePoints: gamePoints } });
     playLookUp();
-    beginCountdown();
+    onScreen(beginCountdown);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   function beginCountdown() {
     matchState = 'countdown';
@@ -807,6 +810,7 @@
       soloBestEl.appendChild(document.createTextNode('Session best: '));
       const n = document.createElement('span'); n.className = 'best-num'; n.textContent = best.score; soloBestEl.appendChild(n);
     }
+    if (window.Stage3D && roster[0]) window.Stage3D.final('chompman', { roster: roster, solo: { id: roster[0].id, happy: !!solo.newBest }, heading: roster[0].name, extra: [soloResult] });
     show('final');
   }
 
@@ -917,9 +921,7 @@
     stopLoop();
     finalAwards = computeAwards();
     socket.emit('host:matchEnd', { winnerIds: champs, gamePoints: gamePoints, awards: finalAwards });
-    playGameWin();
-    launchConfetti();
-    renderFinal(champs);
+    renderFinal(champs, function () { playGameWin(); launchConfetti(); });
   }
 
   // Build the end-of-game award cards from the accumulated stats. Each award
@@ -1033,7 +1035,19 @@
     screenTo('roundEnd');
   }
 
-  function renderFinal(champs) {
+  /** Most rounds won, on the 3D podium. */
+  function podium(champs, cheer) {
+    if (!window.Stage3D) { if (cheer) cheer(); return; }
+    const won = function (n) { return n + (n === 1 ? ' round' : ' rounds'); };
+    const places = window.Stage3D.ranked(roster.map(function (r) { const n = gamePoints[r.id] || 0; return { id: r.id, name: r.name, value: n, score: won(n), color: r.color }; }), champs);
+    let rank = 1;
+    window.Stage3D.final('chompman', {
+      roster: roster, places: places, now: !views.match.classList.contains('active'), cheer: cheer, heading: 'Rounds won', extra: [finalAwardsSection],
+      rows: places.reduce(function (out, g) { const at = rank; rank += g.length; return out.concat(g.map(function (q) { return { rank: at, name: q.name, color: q.color, score: q.value }; })); }, []),
+    });
+  }
+
+  function renderFinal(champs, cheer) {
     if (soloResult) soloResult.hidden = true;
     if (finalScroll) finalScroll.hidden = false;
     const names = champs.map(function (id) { const r = roster.find(function (x) { return x.id === id; }); return r ? r.name : '?'; });
@@ -1050,6 +1064,7 @@
       finalList.appendChild(row);
     });
     renderAwards(finalAwards);
+    podium(champs, cheer);
     show('final');
   }
 

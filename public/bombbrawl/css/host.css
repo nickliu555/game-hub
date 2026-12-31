@@ -430,10 +430,10 @@ body.host {
 @media (min-width: 901px) and (min-aspect-ratio: 1/1) {
   #view-match.active {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) var(--panel);
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 16px;
-    row-gap: 30px;
+    row-gap: clamp(10px, 2.4vh, 30px);
   }
   #view-match .arena-wrap { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
   #view-match .match-top { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
@@ -447,6 +447,35 @@ body.host {
     min-height: 0; max-height: none; overflow-y: auto;
   }
   #view-match .sc-card { min-width: 0; max-width: none; }
+  /* The board is as tall as the screen allows and leaves space beside it: the players get
+     all of that, and the board stays the size it was. */
+  #view-match { --panel: clamp(240px, 100vw - 60px - (100vh - 24px) * 15 / 13, min(30vw, 620px)); }
+  #view-match .mt-round { font-size: clamp(24px, calc(var(--panel) * 0.085), 46px); line-height: 1.05; }
+  #view-match .mt-target { color: rgba(255, 255, 255, 0.75); font-size: clamp(16px, calc(var(--panel) * 0.05), 27px); }
+  #view-match .mt-clock { font-size: clamp(30px, calc(var(--panel) * 0.12), 66px); line-height: 1.1; }
+  #view-match .mt-clock.sudden { font-size: clamp(20px, calc(var(--panel) * 0.08), 42px); line-height: 1.6; }
+  /* Sized by the column's width and height, so four cards always fit. */
+  #view-match .score-strip { container-type: size; gap: 1.6cqh; }
+  #view-match .sc-card {
+    --t: min(6.6cqw, 5cqh, 36px);
+    flex: 0 0 auto; display: flex; flex-direction: column; overflow: hidden; padding: 0;
+    border: 0; border-radius: 16px; background: #fff; color: #262230; box-shadow: inset 0 -5px 0 rgba(20, 10, 30, 0.12), 0 8px 22px rgba(0, 0, 0, 0.4);
+  }
+  #view-match .sc-top { justify-content: flex-start; gap: 3cqw; padding: 1.2cqh 4cqw; background: var(--pc); color: #14112c; }
+  #view-match .sc-dot { width: 1.6em; height: 1.6em; background: #fff !important; font-size: calc(var(--t) * 0.74); }
+  #view-match .sc-name { flex: 1; font-size: var(--t); font-weight: 900; line-height: 1.1; letter-spacing: -0.01em; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  #view-match .sc-name.long { font-size: calc(var(--t) * 0.8); }
+  #view-match .sc-pips { gap: 1.8cqw; margin: 1.3cqh 4cqw 0; }
+  #view-match .sc-pips .pip { width: calc(var(--t) * 0.58); height: calc(var(--t) * 0.58); background: #e4e0ea; }
+  #view-match .sc-pips .pip.on { background: #ffb01f; box-shadow: inset 0 -2px 0 rgba(120, 60, 0, 0.35); }
+  #view-match .sc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0.7cqh 2cqw 1.7cqh; font-size: var(--t); font-weight: 900; line-height: 1.2; }
+  #view-match .sc-stats span { color: #262230; }
+  #view-match .sc-stats span.off { opacity: 0.25; filter: grayscale(1); }
+  #view-match .sc-card.dead { background: #4b4763; }
+  #view-match .sc-card.dead .sc-stats { display: none; }
+  #view-match .sc-card.dead .sc-top { background: #6d6886; color: #d9d5e8; opacity: 1; filter: none; }
+  #view-match .sc-card.dead .sc-pips { opacity: 0.6; filter: none; }
+  #view-match .sc-out { padding: 0.7cqh 0 1.7cqh; color: #ff9aa8; font-size: var(--t); line-height: 1.2; }
   /* Beside the column the arena can be width-limited, so size it to the largest
      15:13 box that fits either way — the stage keeps hugging the board. */
   @supports (width: 1cqw) {

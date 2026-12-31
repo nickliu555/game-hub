@@ -92,7 +92,7 @@
       const kick = document.createElement('button'); kick.type = 'button'; kick.className = 'kick'; kick.title = 'Remove ' + player.name; kick.setAttribute('aria-label', kick.title); kick.innerHTML = ui.icon('x');
       ui.activate(kick, function () {
         if (state.phase !== 'LOBBY') return;
-        window.showConfirm('Remove this player from the lobby?', 'Remove player', { danger: true }).then(function (confirmed) { if (confirmed && state.phase === 'LOBBY') command('host:kick', { playerId: player.id }); });
+        window.confirmRemove(player.name, function () { if (state.phase === 'LOBBY') command('host:kick', { playerId: player.id }); });
       });
       const name = ui.name(player); name.style.color = '#1a1a1a';
       if (player.isBot) { const badge = document.createElement('span'); badge.className = 'cpu-badge'; badge.title = 'CPU player'; badge.setAttribute('aria-label', 'CPU player'); badge.innerHTML = ui.icon('bot'); row.append(badge); }
@@ -181,7 +181,7 @@
       const over = state.phase === 'GAME_OVER';
       el('matchOverlay').hidden = over || (!state.paused && state.phase !== 'COUNTDOWN');
       el('matchOverlayLabel').textContent = state.paused ? 'Match on hold' : 'Get ready';
-      el('matchOverlayTitle').textContent = state.paused ? 'Paused' : String(state.countdown || 'Go');
+      el('matchOverlayTitle').textContent = state.paused ? 'Paused' : state.countdown === null ? '\u00a0' : String(state.countdown || 'Go');
       el('matchHeading').classList.toggle('is-gameover', over);
       el('matchEyebrow').textContent = over ? 'Results in a moment...' : 'Battle live';
       if (over) el('aliveCount').textContent = 'Game over';

@@ -28,7 +28,7 @@
     if (canvas.width !== 300 || canvas.height !== 600) { canvas.width = 300; canvas.height = 600; }
     const context = canvas.getContext('2d');
     if (!context) return;
-    context.fillStyle = '#172422';
+    context.fillStyle = document.documentElement.dataset.game ? '#150b38' : '#172422';   // phones wear the Host's purple
     context.fillRect(0, 0, 300, 600);
     context.strokeStyle = '#22332f';
     context.lineWidth = 1;

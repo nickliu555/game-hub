@@ -1,5 +1,6 @@
 'use strict';
 
+const { START_LEAD_MS } = require('../lead');
 const { buildQueue, solutionFor } = require('./puzzles');
 const { replay, describeSolution } = require('./solver');
 
@@ -15,7 +16,7 @@ const PHASES = {
   RACE_REVEAL: 'RACE_REVEAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const SKIP_LOCKOUT_MS = 10 * 1000;
 // Kahoot/Trivia-style scoring: every solve awards 500-1000 points based on
 // how quickly the player solved (measured from when the puzzle was served).
@@ -190,7 +191,7 @@ class Game {
 
   // ---------------- Round control ----------------
 
-  start({ mode, difficulty, durationMin, targetScore, problemTimeLimitSec, autoAdvance } = {}) {
+  start({ mode, difficulty, durationMin, targetScore, problemTimeLimitSec, autoAdvance } = {}, leadMs = START_LEAD_MS) {
     if (this.phase !== PHASES.LOBBY) return { ok: false, reason: 'already-started' };
     if (this.players.size === 0) return { ok: false, reason: 'no-players' };
     const diff = ['easy', 'medium', 'hard', 'any'].includes(difficulty)
@@ -217,7 +218,7 @@ class Game {
     // Settings are locked in NOW, but the round timer + queue + puzzle
     // serves are deferred until _endIntro() so the "Get ready" countdown
     // is pure leeway and doesn't eat into playable time.
-    this._enterIntro();
+    this._enterIntro(leadMs);
     return { ok: true };
   }
 
@@ -242,7 +243,7 @@ class Game {
     this.phase = PHASES.LOBBY;
     let res;
     try {
-      res = this.start(settings);
+      res = this.start(settings, 0);
     } catch (_) {
       res = { ok: false, reason: 'start-failed' };
     }
@@ -270,17 +271,17 @@ class Game {
     return { ok: true };
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     if (this._introTimer) { clearTimeout(this._introTimer); this._introTimer = null; }
     this.phase = PHASES.INTRO;
     this.introStartTs = Date.now();
-    this.introEndsAt = this.introStartTs + INTRO_DURATION_MS;
+    this.introEndsAt = this.introStartTs + leadMs + INTRO_DURATION_MS;
     // Hold a beat past the visible countdown so clients can show "Go!"
     // before puzzles materialise.
     this._introTimer = setTimeout(() => {
       this._introTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
   }
 
   _endIntro() {

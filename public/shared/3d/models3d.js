@@ -40,6 +40,10 @@
   }
   const eyes = (x, y, z, r, o) => [-1, 1].flatMap((k) => [tint(orb(r, k * x, y, z, 0.9, 1.15, 0.6), 0x1b1518), tint(orb(r * 0.34, k * x - r * 0.25, y + r * 0.42, z + r * 0.5), 0xffffff)]);
 
+  /** The color of a volleyball at a point on its surface. */
+  const panels = (x, y, z) => { const a = Math.abs(x), c = Math.abs(y), d = Math.abs(z), m = Math.max(a, c, d), t = m === a ? y : m === c ? z : x, q = Math.abs(t) / m; return Math.abs(q - 0.33) < 0.045 || Math.abs(a - c) < 0.012 && m !== d || Math.abs(c - d) < 0.012 && m !== a || Math.abs(a - d) < 0.012 && m !== c ? 0xd9a21c : m === a ? 0xffd23f : m === c ? 0xffffff : 0x4f8dff; };
+  const volleyball = () => tint(new THREE.SphereGeometry(0.5, 120, 90), panels);
+
   /** A cow's head about 1.6 wide, looking along +z. Its patches take the player's color. */
   const fine = (r, x, y, z, sx, sy, sz) => new THREE.SphereGeometry(r, 110, 80).scale(sx || 1, sy || 1, sz || 1).translate(x || 0, y || 0, z || 0);   // smooth edges for painted patches
   function cowHead(patch, coat) {
@@ -137,7 +141,7 @@
     blobball(add) {
       const b = orb(0.95, 0, 0, 0, 1.15, 0.95, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.42) p.setY(i, -0.42 - (p.getY(i) + 0.42) * -0.12); b.computeVertexNormals();
       add(merge([tint(b.translate(-0.15, -0.35, 0), 0x22c7b8), ...[-1, 1].flatMap((k) => [tint(orb(0.2, k * 0.3 - 0.1, -0.05, 0.82, 0.95, 1.15, 0.6), 0xffffff), tint(orb(0.1, k * 0.3 - 0.05, -0.02, 0.94), 0x1b1518)]), tint(tube([[-0.28, -0.36, 0.9], [-0.1, -0.44, 0.94], [0.08, -0.36, 0.9]], 0.03), 0x0d5c55)]));
-      const ball = add(tint(new THREE.SphereGeometry(0.5, 120, 90), (x, y, z) => { const a = Math.abs(x), c = Math.abs(y), d = Math.abs(z), m = Math.max(a, c, d), t = m === a ? y : m === c ? z : x, q = Math.abs(t) / m; return Math.abs(q - 0.33) < 0.045 || Math.abs(a - c) < 0.012 && m !== d || Math.abs(c - d) < 0.012 && m !== a || Math.abs(a - d) < 0.012 && m !== c ? 0xd9a21c : m === a ? 0xffd23f : m === c ? 0xffffff : 0x4f8dff; })); ball.position.set(0.72, 0.82, 0.1); ball.rotation.set(0.4, 0.5, 0.2); return { y: -0.2 };
+      const ball = add(volleyball()); ball.position.set(0.72, 0.82, 0.1); ball.rotation.set(0.4, 0.5, 0.2); return { y: -0.2 };
     },
     ragdollrumble(add) {
       add(merge([tint(orb(0.8, 0, 0.28, 0, 1.02, 1, 0.86), 0xf0263f), tint(orb(0.6, 0.12, 0.52, 0.32, 1.1, 0.82, 0.8), 0xf0263f), tint(orb(0.32, -0.62, 0.1, 0.4, 0.95, 1.6, 1).rotateZ(-0.1), 0xf0263f), tint(new THREE.CylinderGeometry(0.56, 0.62, 0.62, 48).scale(1, 1, 0.85).translate(0.02, -0.72, 0), 0xffffff), tint(new THREE.TorusGeometry(0.6, 0.09, 16, 60).rotateX(Math.PI / 2).scale(1, 1, 0.85).translate(0.02, -1.03, 0), 0xf0263f), tint(new THREE.TorusGeometry(0.56, 0.06, 16, 60).rotateX(Math.PI / 2).scale(1, 1, 0.85).translate(0.02, -0.42, 0), 0xb5122a)]).rotateZ(-0.28)); return { y: -0.35, x: 0.12 };
@@ -170,5 +174,5 @@
     }
     gl.render(scene, cam); const url = gl.domElement.toDataURL(type || 'image/png', 0.92); gl.dispose(); gl.forceContextLoss(); return url;
   }
-  global.Models3D = { ids: Object.keys(MODELS), picture, build, studio, gloss, metal, rbox, orb, fine, tube, text, cowHead };
+  global.Models3D = { ids: Object.keys(MODELS), picture, build, studio, gloss, metal, rbox, orb, fine, tube, text, cowHead, panels };
 })(window);

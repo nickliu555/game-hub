@@ -134,7 +134,7 @@ async function scenario(engine, browserType) {
     const socket = connect(`${server.base}/stackingroyale`, { transports: ['websocket'], forceNew: true, reconnection: false });
     clients.push(socket);
     await check.poll(() => socket.connected).toBe(true);
-    const joined = await request(socket, 'player:join', { playerId: `cpu-browser-human-${index}`, name: `${String(index).padStart(2, '0')}${'W'.repeat(18)}` });
+    const joined = await request(socket, 'player:join', { playerId: `cpu-browser-human-${index}`, name: `${String(index).padStart(2, '0')}${'W'.repeat(16)}` });
     assert.equal(joined.ok, true, JSON.stringify(joined));
   }
   async function cpuControlsDisabled() {
@@ -205,7 +205,7 @@ async function scenario(engine, browserType) {
     assert.notEqual(firstBot.id, removedId);
     await phone.goto(`${server.base}/stackingroyale/join`);
     await check(phone.locator('#joinBtn')).toBeEnabled();
-    await phone.locator('#nameInput').fill('W'.repeat(20));
+    await phone.locator('#nameInput').fill('W'.repeat(18));
     await phone.locator('#joinBtn').tap();
     await phone.waitForURL('**/stackingroyale/play');
     await check(phone.locator('#waiting')).toBeVisible();

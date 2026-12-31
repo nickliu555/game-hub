@@ -103,7 +103,7 @@
 
   Renderer.prototype.resize = function () {
     const c = this.canvas;
-    const rect = c.getBoundingClientRect();
+    const rect = { width: c.offsetWidth, height: c.offsetHeight };   // laid-out size: it may be zooming in from the lobby
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
     this.dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
@@ -506,28 +506,44 @@
       ctx.quadraticCurveTo(-s * 0.45, s * 0.25, 0, -s * 0.25);
       ctx.fill();
     } else if (type === POW.SPEED) {
-      ctx.strokeStyle = '#0F3A26';
-      ctx.fillStyle = '#EAFFF3';
-      ctx.lineWidth = Math.max(2, ts * 0.03);
+      ctx.strokeStyle = '#EAFFF3';
+      ctx.lineWidth = Math.max(2, ts * 0.05);
       for (let i = -1; i <= 1; i++) {
         ctx.beginPath();
-        ctx.moveTo(-s * 0.75 + i * s * 0.62, -s * 0.85);
-        ctx.lineTo(-s * 0.1 + i * s * 0.62, 0);
-        ctx.lineTo(-s * 0.75 + i * s * 0.62, s * 0.85);
+        ctx.moveTo(-s * 0.325 + i * s * 0.62, -s * 0.85);
+        ctx.lineTo(s * 0.325 + i * s * 0.62, 0);
+        ctx.lineTo(-s * 0.325 + i * s * 0.62, s * 0.85);
         ctx.stroke();
       }
     } else {
-      // Kick: a boot silhouette.
-      ctx.fillStyle = '#2B2110';
+      // Kick: a hiking boot, toe to the right.
+      ctx.scale(s * 0.94, s * 0.94);
+      ctx.translate(-0.15, 0.07);
+      ctx.strokeStyle = '#2A1608';
+      ctx.lineWidth = 0.2;
+      ctx.fillStyle = '#A3561F';
       ctx.beginPath();
-      ctx.moveTo(-s * 0.55, -s * 0.9);
-      ctx.lineTo(s * 0.05, -s * 0.9);
-      ctx.lineTo(s * 0.05, s * 0.1);
-      ctx.lineTo(s * 1.0, s * 0.35);
-      ctx.lineTo(s * 1.0, s * 0.9);
-      ctx.lineTo(-s * 0.55, s * 0.9);
+      ctx.moveTo(-0.78, -1.0);
+      ctx.lineTo(0.14, -1.0);
+      ctx.lineTo(0.2, -0.25);
+      ctx.quadraticCurveTo(0.45, 0.02, 0.8, 0.08);
+      ctx.quadraticCurveTo(1.18, 0.18, 1.16, 0.72);
+      ctx.lineTo(-0.84, 0.72);
+      ctx.quadraticCurveTo(-0.66, -0.1, -0.78, -1.0);
       ctx.closePath();
-      ctx.fill();
+      ctx.stroke(); ctx.fill();
+      ctx.fillStyle = '#2A1608';   // sole, with a heel
+      ctx.beginPath();
+      ctx.moveTo(-0.92, 0.66); ctx.lineTo(1.24, 0.66); ctx.lineTo(1.2, 0.98); ctx.lineTo(0.02, 0.98);
+      ctx.lineTo(-0.08, 0.88); ctx.lineTo(-0.22, 1.06); ctx.lineTo(-0.9, 1.06);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#FFE9BF';   // cuff
+      ctx.beginPath(); ctx.rect(-0.9, -1.2, 1.16, 0.34); ctx.stroke(); ctx.fill();
+      ctx.strokeStyle = '#FFE9BF';   // laces
+      ctx.lineWidth = 0.15;
+      ctx.beginPath();
+      [[-0.2, -0.56, 0.14, -0.62], [-0.18, -0.26, 0.18, -0.32], [-0.02, 0.06, 0.34, -0.1]].forEach(function (l) { ctx.moveTo(l[0], l[1]); ctx.lineTo(l[2], l[3]); });
+      ctx.stroke();
     }
     ctx.restore();
   };

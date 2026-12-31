@@ -350,7 +350,7 @@
         kick.addEventListener('click', function (e) {
           e.stopPropagation();
           if (suppressClick) { suppressClick = false; return; }
-          socket.emit('host:kick', { playerId: p.id });
+          window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
         });
         row.appendChild(kick);
       }
@@ -617,7 +617,7 @@
     world.setupServe(Math.random() < 0.5 ? 0 : 1);
     startLoop();
     if (!resumed) playStart();
-    beginCountdown(resumed ? 'RESUMING' : 'GET READY');
+    onScreen(function () { beginCountdown(resumed ? 'RESUMING' : 'GET READY'); });
   }
 
   // ---------------- Transient overlays ----------------
@@ -642,6 +642,9 @@
       el.hidden = true;
     }, OVERLAY_FADE_MS);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   // Kick-off / resume countdown. The ball already hangs over the first server.
   function beginCountdown(note) {
@@ -831,7 +834,24 @@
       standingsEl.appendChild(li);
     });
 
+    podium(winner ? winSide : -1, quiet, function () { cheerFor(winner, winSide, quiet); });
     show('final');
+  }
+
+  /** The winning side up on the 3D podium. */
+  function podium(winSide, quiet, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const names = function (side) { return teamOf(side).map(function (r) { return r.name; }); };
+    window.Stage3D.final('blobball', {
+      roster: roster, teams: true, now: !!quiet, cheer: cheer, heading: 'Final score',
+      places: winSide < 0 ? [] : [teamOf(winSide).map(function (r) { return { id: r.id, name: r.name, score: sideScore(winSide) + ' – ' + sideScore(1 - winSide) }; })],
+      rows: [0, 1].filter(function (side) { return teamOf(side).length; }).sort(function (a, b) { return a === winSide ? -1 : b === winSide ? 1 : sideScore(b) - sideScore(a); }).map(function (side, i) {
+        return { rank: i + 1, name: names(side).join(' & '), color: teamColor(side), score: sideScore(side) };
+      }),
+    });
+  }
+
+  function cheerFor(winner, winSide, quiet) {
     if (quiet) return;
     const humanLost = winner && teamOf(winSide).every(function (r) { return r.isBot; }) && roster.some(function (r) { return !r.isBot; });
     if (winner && !humanLost) { playApplause(); confetti(teamColor(winSide)); }

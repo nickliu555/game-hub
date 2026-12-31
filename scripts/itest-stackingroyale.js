@@ -409,7 +409,7 @@ async function run() {
     const result = await request(host, 'host:start');
     assert.equal(result.ok, true, result.reason);
     assert.equal(result.state.phase, 'COUNTDOWN');
-    assert.equal(result.state.countdown, 3);
+    assert.equal(result.state.countdown, null, 'no number while the Host flies in from the lobby');
     assert.ok(result.state.players.every(entry => entry.survivalMs === 0));
     assert.ok([...game.players.values()].every(entry => entry.survivalMs === 0));
     return result.state.matchId;
@@ -468,7 +468,7 @@ async function run() {
       assert.equal(joined.player.id, `player-${index}`);
       assert.equal(player(index).survivalMs, 0);
       assert.equal(joined.state.players.find(entry => entry.id === `player-${index}`).survivalMs, 0);
-      assert.ok(Array.from(joined.player.name).length <= 20);
+      assert.ok(Array.from(joined.player.name).length <= 18);
       assert.ok(!joined.player.name.includes('<'));
       if (index === 0) {
         assert.equal((await request(outsider, 'player:join', { playerId: 'duplicate-name', name: joined.player.name.toUpperCase() })).reason, 'name-taken');

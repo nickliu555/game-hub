@@ -17,6 +17,7 @@
 // The only automatic actions are pre-actions the player chose themselves.
 // ─────────────────────────────────────────────────────────────────────────
 
+const { START_LEAD_MS } = require('../lead');
 const { makeRng, shuffle, buildDeck } = require('./deck');
 const { bestHand } = require('./evaluator');
 
@@ -33,7 +34,7 @@ const STREETS = ['preflop', 'flop', 'turn', 'river'];
 
 const MAX_PLAYERS = 8;
 const MIN_PLAYERS = 2;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const START_STACK = 1500;
 
 const HANDS_PER_LEVEL_OPTIONS = [2, 3, 5, 7];
@@ -368,7 +369,7 @@ class Game {
 
   // ─────────────────── Hand lifecycle ───────────────────
 
-  start() {
+  start(leadMs = START_LEAD_MS) {
     if (!this.canStart()) return { ok: false, reason: 'cannot-start' };
     for (const p of this.players.values()) {
       p.stack = START_STACK;
@@ -382,7 +383,7 @@ class Game {
     this.levelUpHand = 0;
     this.buttonId = null;
     this.winnerId = null;
-    this._startHand();
+    this._startHand(leadMs);
     return { ok: true };
   }
 
@@ -399,7 +400,7 @@ class Game {
     this._eventSeq = eventSeq;
     this._collectSeq = collectSeq;
     this._seq = seq + 1;
-    const res = this.start();
+    const res = this.start(0);
     if (!res.ok) {
       this.phase = PHASES.FINAL;
       this.winnerId = winnerId;
@@ -408,7 +409,7 @@ class Game {
     return { ok: true };
   }
 
-  _startHand() {
+  _startHand(leadMs = 0) {
     this._seq++;
     this._clearTimers();
     this.handNumber += 1;
@@ -473,7 +474,7 @@ class Game {
 
     this.phase = PHASES.DEAL;
     const levelUp = this.levelUpHand === this.handNumber;
-    const dealMs = levelUp ? LEVEL_UP_DEAL_MS : DEAL_DURATION_MS;
+    const dealMs = leadMs + (levelUp ? LEVEL_UP_DEAL_MS : DEAL_DURATION_MS);
     this._event('deal', { levelUp });
     this.phaseEndsAt = Date.now() + dealMs;
     this._arm('deal', dealMs, () => {

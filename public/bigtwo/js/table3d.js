@@ -60,7 +60,7 @@
         now = now || first;
       }
       if (kind === 'deal') return;
-      if (kind === 'handEnd') { table.setTurn(null); const best = Math.min(...s.seats.map((q) => q.place || 9)); s.seats.forEach((q) => table.feel(q.seat, q.place === best ? 'happy' : 'sad', 20, { party: q.place === best })); return; }
+      if (kind === 'handEnd') { table.setTurn(null); const best = Math.min(...s.seats.map((q) => q.place || 9)); s.seats.forEach((q) => table.feel(q.seat, q.place === best ? 'happy' : 'sad', 20, { party: q.place === best, cry: !!q.cardsLeft })); return; }
 
       const end = kind === 'trickEnd' ? s.result : null, cards = end ? end.cards || [] : s.top ? s.top.cards : [], key = cards.join(','), by = end ? end.winnerId : s.top && s.top.playerId, move = s.lastMove;
       if (key !== topKey) {
@@ -70,7 +70,10 @@
       s.seats.forEach((q) => { hold.count(q.seat, q.cardsLeft, now ? 0 : 0.35); hold.fan(q.seat, now ? 0 : 0.35); });
       if (!now && seq >= 0 && s.playSeq > seq && move && move.kind === 'pass') table.nope(seatOf[move.playerId]);
       seq = s.playSeq;
-      s.seats.forEach((q) => { if (q.place && !out[q.seat]) { out[q.seat] = true; if (!now) table.after(0.6, () => { table.feel(q.seat, 'happy', 3, { party: true }); table.burst(Object.assign({ y: 1 }, table.spot(q.seat, 0, -0.6)), [0xffcf4a, 0xfff3b0], 70, { v: 1.6, up: 5, s: 0.09 }); }, 'out' + q.seat); } });
+      s.seats.forEach((q) => { if (q.place && !out[q.seat]) { out[q.seat] = true; if (!now) table.after(0.6, () => {
+        // The last player is given their place while still holding cards: nothing to celebrate.
+        if (q.cardsLeft) { table.feel(q.seat, 'sad', 20, { cry: true }); return; }
+        table.feel(q.seat, 'happy', 3, { party: true }); table.burst(Object.assign({ y: 1 }, table.spot(q.seat, 0, -0.6)), [0xffcf4a, 0xfff3b0], 70, { v: 1.6, up: 5, s: 0.09 }); }, 'out' + q.seat); } });
       const round = s.handNumber + ':' + s.trickNumber;
       if (end && !end.handOver && swept !== round) { swept = round; table.after(now ? 0.2 : 1.4, () => { if (top.length) sweep(seatOf[end.winnerId]); }, 'sweep'); }
       table.setTurn(end ? null : seatOf[s.turnPlayerId]);

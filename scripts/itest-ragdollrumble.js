@@ -68,7 +68,7 @@ async function main() {
   await ask(host, 'host:kick', { playerId: 'p4' });
   players[3].close();
   const jl = await ask(longName, 'player:join', { playerId: 'p4', name: 'W'.repeat(40) + '<b>' });
-  check('long names are cut to 20 chars and stripped', jl && jl.ok && jl.player.name === 'W'.repeat(20));
+  check('long names are cut to 18 chars and stripped', jl && jl.ok && jl.player.name === 'W'.repeat(18));
   players[3] = longName;
 
   // ------------------------------------------------------------- ordering

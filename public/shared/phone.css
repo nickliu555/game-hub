@@ -1,0 +1,95 @@
+/* Game Hub — phones wear the Host screen's colors.
+ *
+ * Every page used on a phone has <html data-game="…">. Each game's five colors come from its 3D
+ * scene (accent, deep and ink are the ones its lobby's Start button uses; see SCENES in
+ * js/scene3d.js or shared/3d/worlds3d.js), so a new game copies them here. Load it after the
+ * page's own CSS.
+ *   --ph-top / --ph-low    the backdrop, top to bottom
+ *   --ph-accent / --ph-deep / --ph-ink    the main button, its edge, and the words on it
+ */
+html[data-game="empire"]         { --ph-top: #8e2020; --ph-low: #3d0c10; --ph-accent: #f0b429; --ph-deep: #a8740a; --ph-ink: #2a1a06; }
+html[data-game="trivia"]         { --ph-top: #46178f; --ph-low: #22094d; --ph-accent: #ffc700; --ph-deep: #b98500; --ph-ink: #241a08; }
+html[data-game="twentyfour"]     { --ph-top: #f97316; --ph-low: #c2520c; --ph-accent: #f97316; --ph-deep: #b34a08; --ph-ink: #fff; }
+html[data-game="herdmind"]       { --ph-top: #2f86cf; --ph-low: #3f8f34; --ph-accent: #e86aa6; --ph-deep: #b33f76; --ph-ink: #fff; }
+html[data-game="camo"]           { --ph-top: #2e1c47; --ph-low: #17351f; --ph-accent: #8fd12f; --ph-deep: #5a8a14; --ph-ink: #1a2408; }
+html[data-game="catclash"]       { --ph-top: #d3522b; --ph-low: #a5401f; --ph-accent: #e4572e; --ph-deep: #a83513; --ph-ink: #fff; }
+html[data-game="noggle"]         { --ph-top: #1e5f4f; --ph-low: #123e33; --ph-accent: #e6a93a; --ph-deep: #a06d12; --ph-ink: #241a08; }
+html[data-game="stackingroyale"] { --ph-top: #3d1f99; --ph-low: #180b45; --ph-accent: #a855f7; --ph-deep: #6d28d9; --ph-ink: #fff; }
+html[data-game="hearts"]         { --ph-top: #174f38; --ph-low: #0a2a1c; --ph-accent: #e0304c; --ph-deep: #9c1a30; --ph-ink: #fff; }
+html[data-game="spades"]         { --ph-top: #1f3468; --ph-low: #0c1734; --ph-accent: #4f7bff; --ph-deep: #2a49b0; --ph-ink: #fff; }
+html[data-game="bigtwo"]         { --ph-top: #124a42; --ph-low: #062522; --ph-accent: #e0304c; --ph-deep: #9c1a30; --ph-ink: #fff; }
+html[data-game="holdempoker"]    { --ph-top: #174f38; --ph-low: #0a2a1c; --ph-accent: #ffc53d; --ph-deep: #b98500; --ph-ink: #241a08; }
+html[data-game="liarsdice"]      { --ph-top: #3d2416; --ph-low: #1a0e07; --ph-accent: #ffc53d; --ph-deep: #b98500; --ph-ink: #241a08; }
+html[data-game="shootball"]      { --ph-top: #15703f; --ph-low: #0a3d22; --ph-accent: #2fbf5f; --ph-deep: #1a7a3a; --ph-ink: #fff; }
+html[data-game="rankfive"]       { --ph-top: #8c1730; --ph-low: #47101c; --ph-accent: #ffb52e; --ph-deep: #a86a08; --ph-ink: #241a08; }
+html[data-game="chompman"]       { --ph-top: #16164a; --ph-low: #08081f; --ph-accent: #ffd21f; --ph-deep: #b98f00; --ph-ink: #241a08; }
+html[data-game="bombbrawl"]      { --ph-top: #2a2260; --ph-low: #0f0b2a; --ph-accent: #ff7a1f; --ph-deep: #b34a08; --ph-ink: #fff; }
+html[data-game="nockey"]         { --ph-top: #1d4a72; --ph-low: #0c2136; --ph-accent: #3d9be8; --ph-deep: #22649e; --ph-ink: #fff; }
+html[data-game="nong"]           { --ph-top: #35125e; --ph-low: #0d0620; --ph-accent: #ff4d8d; --ph-deep: #b02a5c; --ph-ink: #fff; }
+html[data-game="blobball"]       { --ph-top: #15738a; --ph-low: #0b3650; --ph-accent: #ff9f2e; --ph-deep: #b8640c; --ph-ink: #fff; }
+html[data-game="ragdollrumble"]  { --ph-top: #4a2660; --ph-low: #1f1030; --ph-accent: #f0263f; --ph-deep: #a01428; --ph-ink: #fff; }
+html[data-game="endlessrun"]     { --ph-top: #1f6db8; --ph-low: #133a66; --ph-accent: #4aa8ff; --ph-deep: #2468b0; --ph-ink: #fff; }
+
+html[data-game] { --bg: var(--ph-top); --bg-deep: var(--ph-low); background: var(--ph-low); }
+/* Weak on purpose: pages that paint their own backdrop from --bg (a player's color, "your turn") keep it. */
+:where(html[data-game]) body { background: linear-gradient(180deg, var(--ph-top), var(--ph-low)) fixed; }
+
+/* The main button is the Host's Start button. */
+html[data-game] :is(.btn-primary, .primary, .join-btn) {
+  border: 0; border-radius: 16px; background: var(--ph-accent); box-shadow: 0 5px 0 var(--ph-deep);
+  color: var(--ph-ink); font-weight: 900; text-shadow: none;
+}
+html[data-game] :is(.btn-primary, .primary, .join-btn):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--ph-deep); }
+html[data-game] :is(.btn-primary, .primary, .join-btn):disabled { box-shadow: 0 5px 0 color-mix(in srgb, var(--ph-deep) 60%, transparent); }
+/* "Tap again": has to look different from the first tap. */
+html[data-game] .btn-primary.btn-accent { background: #1f9d4d; box-shadow: 0 5px 0 #126b32; color: #fff; }
+
+/* ---- Where a page paints with its own accent ---- */
+html[data-game="stackingroyale"] {
+  --accent: #a855f7; --accent-deep: #7c3aed; --accent-soft: rgba(168, 85, 247, 0.28); --paper: #2a1466; --yellow: #ffd23f;
+  --gtb-panel-bg: #2a1466; --board: #150b38;
+}
+html[data-game="stackingroyale"] :is(.p-header .score, .brand-bg, #cwBtn, .seg button[aria-pressed='true'], .host-absent-card .overlay-practice-link) { color: #fff; }
+html[data-game="stackingroyale"] :is(a, .eyebrow, .help-body h3, .board-label, .gameover-banner strong, .lobby-player-count strong, .roster-row .still-in) { color: #cda6ff; }
+html[data-game="stackingroyale"] a.overlay-practice-link { color: #fff; }
+html[data-game="stackingroyale"] a.practice-link { color: #fff; }
+html[data-game="stackingroyale"] :is(.board-frame, .spectate-board, .join-brand-art) { background: var(--board); }
+html[data-game="stackingroyale"] :is(.board-overlay, .gameover-banner) { background: #150b38ec; }
+html[data-game="stackingroyale"] .host-absent-overlay { background: rgba(24, 11, 69, 0.97); }
+html[data-game="stackingroyale"] .confirm-strip .secondary { background: #4c26b8; }
+html[data-game="stackingroyale"] .lobby-wait .pulse { animation-name: phPulse; }
+@keyframes phPulse { 0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.6); } 70% { box-shadow: 0 0 0 20px rgba(168, 85, 247, 0); } 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); } }
+
+html[data-game="spades"] { --accent: #4f7bff; --accent-deep: #2a49b0; --accent-bright: #7b9cff; }
+html[data-game="nockey"] { --accent: #3d9be8; --accent-deep: #22649e; }
+html[data-game="nong"] { --accent: #ff4d8d; --accent-deep: #b02a5c; }
+html[data-game="endlessrun"] { --accent: #4aa8ff; --accent-deep: #2468b0; }
+
+html[data-game="herdmind"] :is(.player-score, .join-brand) { color: #fff; }
+html[data-game="herdmind"] :is(.join-brand, .join-hero > h1, .join-hero > p, .player-name, .player-score) { text-shadow: 0 2px 6px rgba(8, 40, 70, 0.5); }
+html[data-game="catclash"] :is(.join-brand, .player-score) { color: #ffe9a8; }
+html[data-game="catclash"] #doneBtn { border: 3px solid #fff; }
+
+/* 24 plays on warm paper, like the floor of its 3D stage. */
+html[data-game="twentyfour"] body.player { background: linear-gradient(180deg, #ffb066 0%, #ffe2bd 26%, #fff4e4 100%) fixed; }
+
+/* Empire: the castle's royal red and gold, with the same white cards as everyone else. */
+html[data-game="empire"] { background-image: none; }
+html[data-game="empire"] body:not(.pink-theme) :is(.state-card, .submit-card, .host-absent-card) { border: 0; border-radius: 22px; background: #fff; color: #2a1a16; box-shadow: inset 0 -5px 0 rgba(40, 10, 10, 0.1), 0 14px 34px rgba(0, 0, 0, 0.35); }
+html[data-game="empire"] body:not(.pink-theme) :is(.state-card h2, .host-absent-card .title) { color: #8e2020; }
+html[data-game="empire"] body:not(.pink-theme) .state-card h2.is-success { color: #1f8a45; }
+html[data-game="empire"] body:not(.pink-theme) .state-card h2.is-warn { color: #9a6400; }
+html[data-game="empire"] body:not(.pink-theme) :is(.state-card p, .state-card .sc-pulse, .submit-card label, .host-absent-card .sub) { color: #6b5550; }
+html[data-game="empire"] body:not(.pink-theme) .submit-card input { border: 2px solid #ddd0c8; background: #fff; color: #2a1a16; }
+html[data-game="empire"] body:not(.pink-theme) .submit-card input:focus { border-color: #f0b429; }
+html[data-game="empire"] body:not(.pink-theme) .submit-card input::placeholder { color: #a3948d; }
+html[data-game="empire"] body:not(.pink-theme) .msg.error { background: #fde8e8; color: #a51f1f; }
+html[data-game="empire"] body:not(.pink-theme) .msg.success { background: #e4f6e9; color: #1f7a3c; }
+html[data-game="empire"] body:not(.pink-theme) .secret-card { border: 2px solid #f0b429; background: #fff6de; box-shadow: none; }
+html[data-game="empire"] body:not(.pink-theme) :is(.secret-label, .category-chip, .category-chip .cc-label) { color: #8a5b00; }
+html[data-game="empire"] body:not(.pink-theme) .secret-card .secret-word { color: #7a1a1a; }
+html[data-game="empire"] body:not(.pink-theme) .secret-card .secret-hint { color: #2a1a16; text-shadow: 0 0 8px #fff6de, 0 0 14px #fff6de; }
+html[data-game="empire"] body:not(.pink-theme) .category-chip { border-color: #f0b429; background: #fff1cc; }
+html[data-game="empire"] body:not(.pink-theme) :is(.join-brand, .player-header .ph-name) { color: #ffd75e; }
+html[data-game="empire"] body:not(.pink-theme) .empire-reaction-bar { border: 0; background: rgba(255, 255, 255, 0.95); }
+html[data-game="empire"] body:not(.pink-theme) .player-attribution { color: rgba(255, 255, 255, 0.55); }

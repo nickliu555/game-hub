@@ -187,3 +187,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
   .pulse-dot { animation: none; }
   * { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; }
 }
+
+/* The speed pickup's picture, sitting in a line of text like an emoji. */
+.speed-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; }
+.speed-icon + b { font-weight: inherit; }

@@ -24,7 +24,10 @@
       return (cups[id] = { g, n, dice: null, label: table.label('\u00d7' + n, { x: at.x + 0.95 * s.size, y: 0.35, z: at.z + 0.2 }) });
     }
     function shake(id, i) {
-      const c = cups[id], at = home(id); table.critters.get(id).reach = 1;
+      const c = cups[id], at = home(id);
+      T.onScreen(() => { if (cups[id] !== c) return; table.critters.get(id).reach = 1; roll(id, i, c, at); });
+    }
+    function roll(id, i, c, at) {
       table.tween(1.7, (k, raw) => {
         const live = 1 - Math.pow(raw, 4), t = raw * 34 + i * 1.7;
         c.g.position.set(at.x + Math.sin(t) * 0.22 * live, Math.abs(Math.sin(t * 0.5)) * 0.5 * live, at.z + Math.cos(t * 0.8) * 0.16 * live); c.g.rotation.set(Math.sin(t * 1.1) * 0.25 * live, 0, Math.cos(t) * 0.3 * live);

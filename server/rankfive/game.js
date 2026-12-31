@@ -36,7 +36,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const MAX_WORD_LEN = 50;
 const WORDS_PER_PLAYER = 5;
 const MIN_PLAYERS = 2;
@@ -45,6 +45,7 @@ const INTRO_DURATION_MS = 4000;
 const INTRO_GO_HOLD_MS = 1100;
 const REVEAL_TRANSITION_MS = 2500;   // "Let's see how the group did…" hold before results
 
+const { START_LEAD_MS } = require('../lead');
 const { buildPool } = require('./words');
 
 // Tier-A normalization for duplicate detection: lowercase, strip punctuation,
@@ -258,7 +259,7 @@ class Game {
       return { ok: true, phase: PHASES.COLLECT };
     }
     this.rounds = this._buildRounds(Array.from(this.players.keys()));
-    return this._enterIntro();
+    return this._enterIntro(START_LEAD_MS);
   }
 
   setCustomWords(on) {
@@ -371,15 +372,15 @@ class Game {
     if (this._revealTimer) { clearTimeout(this._revealTimer); this._revealTimer = null; }
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     this._clearTimers();
     this.phase = PHASES.INTRO;
     this.currentStartTs = Date.now();
-    this.currentEndsAt = this.currentStartTs + INTRO_DURATION_MS;
+    this.currentEndsAt = this.currentStartTs + leadMs + INTRO_DURATION_MS;
     this._introTimer = setTimeout(() => {
       this._introTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
     return { ok: true, phase: PHASES.INTRO };
   }
 

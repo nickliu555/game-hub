@@ -18,6 +18,7 @@
 // auto-played for, or removed. A dropped phone just means the table waits.
 // ─────────────────────────────────────────────────────────────────────────
 
+const { START_LEAD_MS } = require('../lead');
 const {
   suitOf,
   isSpade,
@@ -47,7 +48,7 @@ const PLAYER_COUNT = 4;
 const PER_TEAM = 2;
 const TRICKS_PER_HAND = 13;
 const MAX_BID = 13;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const TARGET_SCORES = [200, 300, 400, 500];
 const DEFAULT_TARGET = 500;
@@ -340,7 +341,7 @@ class Game {
 
   start() {
     if (!this.canStart()) return { ok: false, reason: 'cannot-start' };
-    this._beginGame();
+    this._beginGame(START_LEAD_MS);
     return { ok: true };
   }
 
@@ -357,19 +358,19 @@ class Game {
     return { ok: true };
   }
 
-  _beginGame() {
+  _beginGame(leadMs = 0) {
     this.teams = { red: { score: 0, bags: 0 }, blue: { score: 0, bags: 0 } };
     this.handIndex = 0;
     this.firstDealer = Math.floor(this.rng() * PLAYER_COUNT);
     this.winnerTeam = null;
     this.endReason = null;
-    this._enterDeal();
+    this._enterDeal(leadMs);
   }
 
   /** The deal passes one seat clockwise every hand. */
   dealerIndex() { return (this.firstDealer + this.handIndex) % PLAYER_COUNT; }
 
-  _enterDeal() {
+  _enterDeal(leadMs = 0) {
     this._seq++;
     this._clearTimers();
     this.phase = PHASES.DEAL;
@@ -394,8 +395,8 @@ class Game {
       p.revealed = !!p.isBot;
     });
 
-    this.phaseEndsAt = Date.now() + DEAL_DURATION_MS;
-    this._arm('deal', DEAL_DURATION_MS, () => {
+    this.phaseEndsAt = Date.now() + leadMs + DEAL_DURATION_MS;
+    this._arm('deal', leadMs + DEAL_DURATION_MS, () => {
       if (this.phase !== PHASES.DEAL) return;
       this._enterBid();
       if (this.onDealEnd) this.onDealEnd();

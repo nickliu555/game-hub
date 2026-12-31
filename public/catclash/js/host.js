@@ -120,9 +120,7 @@
     var chip = e.target.closest('.player-chip');
     if (!chip) return;
     var pid = chip.getAttribute('data-pid');
-    showConfirm('Remove this player?', 'Remove', { danger: true }).then(function (ok) {
-      if (ok) socket.emit('host:kick', { playerId: pid });
-    });
+    confirmRemove(chip.textContent, function () { socket.emit('host:kick', { playerId: pid }); });
   });
 
   startBtn.addEventListener('click', function () {
@@ -163,7 +161,7 @@
     var endsAt = (p && p.endsAt) || (serverNow() + 4000);
     function tick() {
       var left = Math.max(0, Math.ceil((endsAt - serverNow()) / 1000));
-      if (el) el.textContent = left <= 0 ? 'Go!' : String(left);
+      if (el) el.textContent = left <= 0 ? 'Go!' : left > 4 ? '\u00a0' : String(left);   // no number until the Host is in from the lobby
       if (left <= 0 && introTimer) { clearInterval(introTimer); introTimer = null; }
     }
     tick();

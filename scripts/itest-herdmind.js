@@ -101,7 +101,7 @@ async function verifyLeaderboard(count, playerId) {
       await expect(page.locator('#rvLeaderboardTitle')).toBeInViewport({ ratio: 1 });
       assert.ok(await board.evaluate(el => el.scrollTop > 0 && el.scrollWidth === el.clientWidth),
         `Leaderboard should scroll only vertically at ${viewport.width}px`);
-      assert.ok(await rows.getByText('W'.repeat(18) + '01', { exact: true }).evaluate(el => el.scrollWidth === el.clientWidth),
+      assert.ok(await rows.getByText('W'.repeat(16) + '01', { exact: true }).evaluate(el => el.scrollWidth === el.clientWidth),
         `A max-length name should fit at ${viewport.width}px`);
       if (viewport.width === 320) await nextButton.scrollIntoViewIfNeeded();
       await expect(nextButton).toBeInViewport({ ratio: 1 });
@@ -131,7 +131,7 @@ async function verifyLeaderboard(count, playerId) {
   for (const L of letters) {
     const s = await connect();
     const pid = 'pid_' + L;
-    const name = browserMode && (L === 'D' || L.length > 1) ? L.padStart(20, 'W') : L;
+    const name = browserMode && (L === 'D' || L.length > 1) ? L.padStart(18, 'W') : L;
     pidByLetter[L] = pid;
     await new Promise((res, rej) => {
       s.emit('player:join', { playerId: pid, name }, (ack) => {

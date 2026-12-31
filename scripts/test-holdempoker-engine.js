@@ -4,6 +4,7 @@
 // showdown and eliminations. No server, no network.
 //   node scripts/test-holdempoker-engine.js   (or: npm run test:holdempoker)
 
+const { START_LEAD_MS } = require('../server/lead');
 const assert = require('assert');
 const path = require('path');
 
@@ -193,7 +194,8 @@ test('blinds: a level-up hand holds the deal so nobody acts under the Blinds up!
       assert.ok(g.getTablePublic().levelUp, 'hand 3 opens a new level');
       assert.ok(hold > G.DEAL_DURATION_MS && hold <= G.LEVEL_UP_DEAL_MS, 'the deal is held for the banner');
     } else {
-      assert.ok(hold <= G.DEAL_DURATION_MS, 'a normal deal is not held');
+      // The very first deal also waits for the Host to fly in from the lobby.
+      assert.ok(hold <= G.DEAL_DURATION_MS + (h === 1 ? START_LEAD_MS : 0), 'a normal deal is not held');
     }
     assert.strictEqual(g.phase, PHASES.DEAL);
     assert.strictEqual(g.act({ playerId: 'A', type: 'fold' }).reason, 'not-betting', 'no action before the deal is released');

@@ -303,9 +303,7 @@
     if (!chip) return;
     const pid = chip.dataset.pid;
     const name = chip.textContent;
-    showInlineConfirm('Remove "' + name + '" from the game?', function () {
-      socket.emit('host:kick', { playerId: pid });
-    }, { okLabel: 'Kick', danger: true });
+    window.confirmRemove(name, function () { socket.emit('host:kick', { playerId: pid }); });
   });
 
   function setLoading(on) {
@@ -801,7 +799,7 @@
     const endsAt = (payload && payload.endsAt) || (Date.now() + 5000);
     function tick() {
       const left = Math.max(0, Math.ceil((endsAt - serverNow()) / 1000));
-      if (introCountdown) introCountdown.textContent = left <= 0 ? 'Go!' : String(left);
+      if (introCountdown) introCountdown.textContent = left <= 0 ? 'Go!' : left > 4 ? '\u00a0' : String(left);   // no number until the Host is in from the lobby
       if (left <= 0) stopIntroTimer();
     }
     tick();
@@ -1057,7 +1055,9 @@
     }
     var revealQueue = [];
     if (g3) revealQueue.push({ el: steps[2], group: g3, tier: 3, label: suspenseLabel(3, g3.players.length > 1), isWinner: false });
-    if (g2) revealQueue.push({ el: steps[0], group: g2, tier: 2, label: suspenseLabel(2, g2.players.length > 1), isWinner: false });
+    // One against one: naming second place would give the winner away. (The plain page's cards need both.)
+    var duel = g2 && !g3 && g1.players.length + g2.players.length === 2 && document.body.classList.contains('s3-game');
+    if (g2 && !duel) revealQueue.push({ el: steps[0], group: g2, tier: 2, label: suspenseLabel(2, g2.players.length > 1), isWinner: false });
     if (g1) revealQueue.push({ el: steps[1], group: g1, tier: 1, label: suspenseLabel(1, g1.players.length > 1), isWinner: true  });
 
     revealQueue.forEach(function (slot) {

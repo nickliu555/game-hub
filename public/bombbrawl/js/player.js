@@ -208,7 +208,7 @@
     };
     chips.bombs.textContent = '💣 ' + hud.bombs;
     chips.fire.textContent = '🔥 ' + hud.fire;
-    chips.speed.textContent = '👟 ' + hud.speed;
+    chips.speed.querySelector('b').textContent = hud.speed;
     chips.speed.classList.toggle('off', hud.speed <= 0);
     chips.kick.classList.toggle('off', !hud.kick);
     updateBombBtn();

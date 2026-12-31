@@ -156,7 +156,8 @@
       el('soundSeg').querySelectorAll('button').forEach(function (button) { activate(button, function () { soundOn = button.dataset.sound === 'on'; storage.set('sound', soundOn ? 'on' : 'off'); unlockAudio(); paintSound(); }); });
       paintSound();
     }
-    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    // iPhones only allow sound from the end of a touch.
+    ['pointerdown', 'touchend'].forEach(function (type) { document.addEventListener(type, unlockAudio, { once: true }); });
     icons();
   }
   function overlayOpen() { return !!((el('settingsPanel') && !el('settingsPanel').hidden) || (el('helpOverlay') && el('helpOverlay').classList.contains('is-open'))); }

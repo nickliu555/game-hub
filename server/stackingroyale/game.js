@@ -1,5 +1,6 @@
 'use strict';
 
+const { START_LEAD_MS } = require('../lead');
 const { randomBytes, randomUUID, randomInt } = require('crypto');
 const { BOT_SETTINGS, planMoves } = require('./bot');
 
@@ -7,6 +8,7 @@ const PHASES = Object.freeze({ LOBBY: 'LOBBY', COUNTDOWN: 'COUNTDOWN', PLAYING: 
 // Both screens hold the frozen end-of-match boards this long before the results.
 const GAME_OVER_MS = 5000;
 const MIN_PLAYERS = 1;
+const COUNTDOWN_MS = 3000;
 const MAX_PLAYERS = 30;
 const STEP_MS = 1000 / 60;
 const ACTIONS = new Set(['left', 'right', 'soft', 'rotateCW', 'rotateCCW', 'hold', 'drop']);
@@ -63,7 +65,7 @@ class Game {
     if (!this.hostPresent) return { ok: false, reason: 'host-absent' };
     if (this.players.size >= MAX_PLAYERS) return { ok: false, reason: 'game-full' };
     const clean = typeof name === 'string'
-      ? Array.from(name.normalize('NFC').replace(/[^\p{L}\p{N} '._-]/gu, '').trim().replace(/\s+/g, ' ')).slice(0, 20).join('')
+      ? Array.from(name.normalize('NFC').replace(/[^\p{L}\p{N} '._-]/gu, '').trim().replace(/\s+/g, ' ')).slice(0, 18).join('')
       : '';
     if (!clean) return { ok: false, reason: 'name-too-short' };
     if ([...this.players.values()].some(player => player.name.toLowerCase() === clean.toLowerCase())) {
@@ -127,7 +129,7 @@ class Game {
     return { ok: true, player };
   }
 
-  start() {
+  start(leadMs = START_LEAD_MS) {
     if (!this.hostPresent) return { ok: false, reason: 'host-absent' };
     if (this.phase !== PHASES.LOBBY) return { ok: false, reason: 'not-lobby' };
     if (this.players.size < MIN_PLAYERS || this.players.size > MAX_PLAYERS) {
@@ -138,7 +140,7 @@ class Game {
     const boards = [...this.players.values()].map(player => ({ player, board: new Board(seed) }));
     this.matchId = randomUUID();
     this.phase = PHASES.COUNTDOWN;
-    this.countdownMs = 3000;
+    this.countdownMs = COUNTDOWN_MS + leadMs;
     this.elapsedMs = 0;
     this.paused = false;
     this.winnerIds = [];
@@ -156,7 +158,7 @@ class Game {
     this.phase = PHASES.LOBBY;
     let result = null;
     try {
-      result = this.start();
+      result = this.start(0);
     } finally {
       if (!result || !result.ok) this.phase = PHASES.FINAL;
     }
@@ -238,6 +240,9 @@ class Game {
       break;
     }
   }
+
+  /** The number on screen; null while the Host is still flying in from the lobby. */
+  countdown() { return this.countdownMs > COUNTDOWN_MS + 0.001 ? null : Math.min(COUNTDOWN_MS / 1000, Math.ceil(this.countdownMs / 1000)); }
 
   step() {
     const events = [];
@@ -327,7 +332,7 @@ class Game {
   state(includeViews = false) {
     return {
       phase: this.phase, matchId: this.matchId, paused: this.paused,
-      countdown: Math.ceil(this.countdownMs / 1000), elapsedMs: this.elapsedMs,
+      countdown: this.countdown(), elapsedMs: this.elapsedMs,
       hostPresent: this.hostPresent, reactionsMuted: this.reactionsMuted, botDifficulty: this.botDifficulty,
       players: [...this.players.values()].map(player => ({
         id: player.id, name: player.name, color: player.color, connected: player.connected, isBot: player.isBot,

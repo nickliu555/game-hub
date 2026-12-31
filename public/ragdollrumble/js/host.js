@@ -383,7 +383,7 @@
       const label = document.createElement('span'); label.className = 'chip-name'; label.textContent = p.name;
       const kick = document.createElement('button'); kick.className = 'chip-kick'; kick.type = 'button'; kick.textContent = '✕';
       kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
-      kick.addEventListener('click', function (e) { e.stopPropagation(); socket.emit('host:kick', { playerId: p.id }); });
+      kick.addEventListener('click', function (e) { e.stopPropagation(); window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); }); });
       el.appendChild(grip); el.appendChild(seat); el.appendChild(label); el.appendChild(kick);
       slotList.appendChild(el);
     });
@@ -734,8 +734,11 @@
     requestAnimationFrame(function () { if (renderer) renderer.resize(); });
     socket.emit('host:roundStart', { round: round, seed: seed, stage: stageId, durationSec: roundLengthSec });
     playLookUp();
-    beginCountdown();
+    onScreen(beginCountdown);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   function beginCountdown() {
     matchState = 'countdown';
@@ -918,9 +921,7 @@
     updatePauseBtn();
     stopLoop();
     socket.emit('host:matchEnd', { winnerIds: champs, gamePoints: gamePoints });
-    renderFinal(champs);
-    playGameWin();
-    launchConfetti(colorOf(champs[0]));
+    renderFinal(champs, function () { playGameWin(); launchConfetti(colorOf(champs[0])); });
   }
 
   function nameOf(id) { const r = roster.find(function (x) { return x.id === id; }); return r ? r.name : '?'; }
@@ -1016,7 +1017,19 @@
     roundOverlay.hidden = false;
   }
 
-  function renderFinal(champs) {
+  /** Most rounds won, on the 3D podium. */
+  function podium(champs, cheer) {
+    if (!window.Stage3D) { if (cheer) cheer(); return; }
+    const won = function (n) { return n + (n === 1 ? ' round' : ' rounds'); };
+    const places = window.Stage3D.ranked(roster.map(function (r) { const n = gamePoints[r.id] || 0; return { id: r.id, name: r.name, value: n, score: won(n), color: r.color }; }), champs);
+    let rank = 1;
+    window.Stage3D.final('ragdollrumble', {
+      roster: roster, places: places, now: !views.match.classList.contains('active'), cheer: cheer, heading: 'Rounds won',
+      rows: places.reduce(function (out, g) { const at = rank; rank += g.length; return out.concat(g.map(function (q) { return { rank: at, name: q.name, color: q.color, score: q.value }; })); }, []),
+    });
+  }
+
+  function renderFinal(champs, cheer) {
     finalHeading.innerHTML = '';
     // A big tie is summarised ("A, B & 6 more win!") — the full list is right below.
     const shown = champs.length > 3 ? champs.slice(0, 2) : champs;
@@ -1030,6 +1043,7 @@
     finalHeading.appendChild(document.createTextNode(champs.length > 1 ? ' win!' : (champs.length ? ' wins!' : 'Game over')));
     finalList.innerHTML = '';
     sortedRoster().forEach(function (r) { finalList.appendChild(standingsRow(r, 'fn', champs)); });
+    podium(champs, cheer);
     show('final');
   }
 

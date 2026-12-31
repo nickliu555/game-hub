@@ -605,10 +605,7 @@
       kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
       kick.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (p.isBot) { socket.emit('host:kick', { playerId: p.id }); return; }
-        showInlineConfirm('Remove ' + p.name + ' from the table?', function () {
-          socket.emit('host:kick', { playerId: p.id });
-        }, { okLabel: 'Remove', danger: true });
+        window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
       });
       row.appendChild(kick);
       seatList.appendChild(row);
@@ -1313,6 +1310,9 @@
     bannerTimer = setTimeout(hideLevelBanner, ms);
   }
 
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
+
   /** Sounds and set-pieces for whatever just happened, once per event. `sweepMs`: when the bet sweep ends. */
   function playEvent(s, sweepMs) {
     const ev = s.lastEvent;
@@ -1323,7 +1323,7 @@
     const swept = sweepMs || 0;
     switch (ev.type) {
       case 'deal':
-        playDealRiffle();
+        onScreen(playDealRiffle);
         if (ev.levelUp) { playBlindsUp(); showLevelBanner(s); }
         break;
       // Player actions sound from lastActed (playActed): a closing action's event is overwritten before it arrives.
@@ -1933,6 +1933,17 @@
   });
 
   // ---------------- Final ----------------
+  function podium(s, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const all = (s.stats || []).map(function (r) { const won = r.playerId === s.winnerId; return { id: r.playerId, name: r.name, value: -(r.place || 1), won: won, score: won ? fmt(r.stack) : 'Hand ' + r.bustHand, color: 'var(--seat-' + r.seat + ')' }; });
+    const places = window.Stage3D.ranked(all, [s.winnerId]);
+    window.Stage3D.final('holdempoker', {
+      roster: (s.stats || []).map(function (r) { return { id: r.playerId, name: r.name, seat: r.seat, isBot: true }; }),
+      places: places, now: currentView !== 'table', cheer: cheer, sub: finalSub.textContent, heading: 'Final standings', more: 'Player stats',
+      rows: [].concat.apply([], places).map(function (q) { return { rank: -q.value, name: q.name, color: q.color, score: q.score }; }),
+    });
+  }
+
   function renderFinal(s) {
     clearAward();
     clearStackCounts();
@@ -1963,11 +1974,8 @@
       hands: function (r) { return r.playerId === s.winnerId ? s.handsPlayed + '+' : String(r.hands); },
     }));
 
-    if (currentView !== 'final') {
-      playCheerChord();
-      playApplause(4);
-      confetti();
-    }
+    const first = currentView !== 'final';
+    podium(s, function () { if (first) { playCheerChord(); playApplause(4); confetti(); } });
     show('final');
   }
 

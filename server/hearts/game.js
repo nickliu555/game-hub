@@ -17,6 +17,7 @@
 // auto-played for, or removed. A dropped phone just means the table waits.
 // ─────────────────────────────────────────────────────────────────────────
 
+const { START_LEAD_MS } = require('../lead');
 const {
   QUEEN_OF_SPADES,
   JACK_OF_DIAMONDS,
@@ -48,7 +49,7 @@ const PHASES = {
 const SEATS = ['N', 'E', 'S', 'W'];
 const PLAYER_COUNT = 4;
 const TRICKS_PER_HAND = 13;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 // Pass rotation, by hand index. The 4th hand is a "hold" hand — no passing.
 const PASS_DIRECTIONS = ['left', 'right', 'across', 'hold'];
@@ -283,7 +284,7 @@ class Game {
 
   start() {
     if (!this.canStart()) return { ok: false, reason: 'cannot-start' };
-    this._beginGame();
+    this._beginGame(START_LEAD_MS);
     return { ok: true };
   }
 
@@ -298,19 +299,19 @@ class Game {
     return { ok: true };
   }
 
-  _beginGame() {
+  _beginGame(leadMs = 0) {
     for (const p of this.players.values()) {
       p.total = 0;
       p.lastDelta = 0;
     }
     this.handIndex = 0;
     this.winnerIds = [];
-    this._enterDeal();
+    this._enterDeal(leadMs);
   }
 
   passDirection() { return PASS_DIRECTIONS[this.handIndex % PASS_DIRECTIONS.length]; }
 
-  _enterDeal() {
+  _enterDeal(leadMs = 0) {
     this._seq++;
     this._clearTimers();
     this.phase = PHASES.DEAL;
@@ -333,8 +334,8 @@ class Game {
       p.passed = false;
     });
 
-    this.phaseEndsAt = Date.now() + DEAL_DURATION_MS;
-    this._arm('deal', DEAL_DURATION_MS, () => {
+    this.phaseEndsAt = Date.now() + leadMs + DEAL_DURATION_MS;
+    this._arm('deal', leadMs + DEAL_DURATION_MS, () => {
       if (this.phase !== PHASES.DEAL) return;
       if (this.passDirection() === 'hold') this._enterTrick();
       else this._enterPass();

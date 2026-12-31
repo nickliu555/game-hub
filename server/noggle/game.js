@@ -8,6 +8,7 @@ const {
   MAX_TIME_SEC,
   generateBoard,
 } = require('./dice');
+const { START_LEAD_MS } = require('../lead');
 const { validatePath } = require('./board');
 const { isWord, boardStats, solveBoardWords } = require('./dictionary');
 const { pointsForWord } = require('./scoring');
@@ -19,7 +20,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const DEFAULT_SIZE = 4;
 
 // Pre-round "Get ready" splash so players aren't yanked straight from the
@@ -143,7 +144,7 @@ class Game {
     this.durationMs = secs * 1000;
     // Board + round timer are deferred to _endIntro() so the "Get ready"
     // countdown is pure leeway and doesn't eat into playable time.
-    this._enterIntro();
+    this._enterIntro(START_LEAD_MS);
     return { ok: true };
   }
 
@@ -156,15 +157,15 @@ class Game {
     return { ok: true };
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     if (this._introTimer) { clearTimeout(this._introTimer); this._introTimer = null; }
     this.phase = PHASES.INTRO;
     this.introStartTs = Date.now();
-    this.introEndsAt = this.introStartTs + INTRO_DURATION_MS;
+    this.introEndsAt = this.introStartTs + leadMs + INTRO_DURATION_MS;
     this._introTimer = setTimeout(() => {
       this._introTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
   }
 
   _endIntro() {

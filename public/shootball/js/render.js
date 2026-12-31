@@ -138,7 +138,7 @@
     }
 
     resize() {
-      const rect = this.canvas.getBoundingClientRect();
+      const rect = { width: this.canvas.offsetWidth, height: this.canvas.offsetHeight };   // laid-out size: it may be zooming in from the lobby
       const cw = Math.max(1, Math.round(rect.width * this.dpr));
       const ch = Math.max(1, Math.round(rect.height * this.dpr));
       if (this.canvas.width !== cw) this.canvas.width = cw;

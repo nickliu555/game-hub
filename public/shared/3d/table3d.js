@@ -120,7 +120,7 @@
       this.calm = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.t = 0; this.tweens = []; this.critters = new Map(); this.cards = new Set(); this.props = new Set();
       this.chips = new Map(); this.flying = []; this.debris = []; this.sparks = [];
-      this.shake = 0; this.gloom = 0; this.push = 0; this.turn = null; this.seatKey = '';
+      this.shake = 0; this.gloom = 0; this.push = 0; this.near = 0; this.turn = null; this.seatKey = '';
     }
 
     // ---------------- Scenery ----------------
@@ -517,6 +517,13 @@
       c.end();
     }
 
+    /** Straight from the lobby: glide in low over the table while everyone hops up into their seat. */
+    enter() {
+      if (this.calm) return;
+      this.near = 1; this.tween(0.85, (k) => { this.near = 1 - k; }, { ease: 'out', key: 'enter' });
+      let i = 0; this.critters.forEach((c, id) => { if (c.gone) return; c.sink = 1; this.tween(0.36, (k) => { c.sink = 1 - k; }, { ease: 'back', delay: 0.1 + i++ * 0.05, key: 'sit' + id }); });
+    }
+
     _camera(dt) {
       this.sun.intensity = 2.5 * (1 - this.gloom * 0.72); this.hemi.intensity = 1.35 * (1 - this.gloom * 0.5);
       this.hemi.color.set(0xfff1dc).lerp(this._night || (this._night = new THREE.Color(0x9b7bff)), this.gloom);
@@ -526,7 +533,7 @@
       this.shake = Math.max(0, this.shake - dt * 0.9);
       const j = this.shake * this.shake;
       cam.fov = 36; cam.aspect = aspect; cam.near = 1; cam.far = 110;
-      cam.position.set(Math.sin(t * 0.17) * 0.16 * drift + Math.sin(t * 71) * j, 13.4 * far + Math.sin(t * 83) * j, 9.6 * far + Math.cos(t * 0.13) * 0.1 * drift);
+      cam.position.set(Math.sin(t * 0.17) * 0.16 * drift + Math.sin(t * 71) * j, (13.4 - this.near * 4.6) * far + Math.sin(t * 83) * j, (9.6 - this.near * 3.4) * far + Math.cos(t * 0.13) * 0.1 * drift);
       cam.lookAt(0, -0.35, (-0.2 - this.push * 0.25) * size + (o.aim || 0)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     }
   }
@@ -537,6 +544,8 @@
    * hooks: { played(seat, card, code), taken(seat, codes, trickNo), settle(s) }
    */
   const PLAYED = { N: { x: 0, z: -1.5 }, E: { x: 2.95, z: 0 }, S: { x: 0, z: 1.5 }, W: { x: -2.95, z: 0 } }, PLAY = 1.42;
+  /** Nothing is dealt or rolled until the flight in from the lobby is over. */
+  const onScreen = (fn) => (global.Stage3D ? global.Stage3D.ready(fn) : fn());
   class Tricks {
     constructor(table, hooks) { this.t = table; this.h = hooks || {}; this.reset(); }
     reset() { this.hands = { N: [], E: [], S: [], W: [] }; this.trick = []; this.out = {}; this.hand = null; this.swept = null; this.raised = null; }
@@ -554,12 +563,13 @@
     deal(sizes) {
       this.clear();
       const seats = Object.keys(sizes), total = seats.reduce((a, s) => a + sizes[s], 0);
-      let k = 0;
+      let k = 0; const go = [];
       for (let i = 0; k < total; i++) seats.forEach((s) => {
         const n = sizes[s]; if (i >= n) return;
         const c = this.t.card(null, { x: 0, z: 0, y: 0.03 + (total - k) * 0.018, yaw: 0.12 + (k % 5) * 0.012, s: 1 });
-        this.hands[s][i] = c; this.t.move(c, this.t.fan(s, i, n), 0.42, { arc: 0.7, delay: 0.3 + k * (1.75 / total), ease: 'out' }); k++;
+        this.hands[s][i] = c; const at = 0.3 + k * (1.75 / total); go.push(() => this.t.move(c, this.t.fan(s, i, n), 0.42, { arc: 0.7, delay: at, ease: 'out' })); k++;
       });
+      const mine = this.hands; onScreen(() => { if (this.hands === mine) go.forEach((f) => f()); });
     }
     /** Pull a card from a hand and turn it into `code`. */
     draw(seat, code) { const h = this.hands[seat]; return this.t.reveal(h.length ? h.splice(Math.floor(h.length / 2 + wobble(code) * h.length / 2.2), 1)[0] : this.t.card(null, this.t.fan(seat, 0, 1)), code); }
@@ -631,7 +641,7 @@
       layer.hidden = was; canvas._view3d = table;
       return true;
     }
-    const live = () => !!table && !table.lost && (o.views.includes(view) || (o.back || []).includes(view));
+    const live = () => !!table && !table.lost && !(view === 'final' && document.body.classList.contains('s3-podium')) && (o.views.includes(view) || (o.back || []).includes(view));
     const says = new Map();   // seat id → the speech bubble at that player's head
     function hush(id) { says.forEach((el, k) => { if (id === undefined || k === id) { el.remove(); says.delete(k); } }); }
     function placeSays() {
@@ -699,6 +709,6 @@
     };
   }
 
-  Object.assign(Table3D, { start, Tricks, PLAYED, KINDS, wobble, close, DOWN });
+  Object.assign(Table3D, { start, onScreen, Tricks, PLAYED, KINDS, wobble, close, DOWN });
   global.Table3D = Table3D;
 })(window);

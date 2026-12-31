@@ -29,6 +29,8 @@ body.player input {
   -webkit-user-select: text;
   user-select: text;
 }
+/* The page itself never scrolls under a finger, only the region below. */
+html, body.player { touch-action: none; }
 body.player .scrollable-region { touch-action: pan-y; overflow-y: auto; }
 
 /* ═══════════════════════ Join screen ═══════════════════════ */

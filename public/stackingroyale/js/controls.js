@@ -3,7 +3,10 @@
   let zoomLocked = false;
   // iOS ignores user-scalable=no, and decides a touch is a pinch on its first
   // move, so every touchmove is swallowed unless it is a single finger inside a
-  // region that can actually scroll.
+  // region that can actually scroll. On the board pages the first touch is swallowed
+  // too: that is where the browser starts a long-press highlight, the magnifier, a
+  // double-tap zoom or a swipe back. Every control there acts on pointerdown, which
+  // still fires.
   function scroller(target) {
     for (let node = target && target.nodeType === 1 ? target : target && target.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
       if (node.tagName === 'SELECT') return node;
@@ -13,6 +16,13 @@
     }
     return null;
   }
+  /** Does the browser get to see this touch? Never in the header or on the board. */
+  function native(target) {
+    const node = target && target.nodeType === 1 ? target : target && target.parentElement;
+    if (!node || !document.body || !document.body.classList.contains('player')) return true;
+    if (node.closest('input,textarea,select,a[href],[contenteditable="true"]')) return true;
+    return !node.closest('.p-header,.session-heading,#playSurface') && !!scroller(node);
+  }
   function lockZoom() {
     if (zoomLocked) return;
     zoomLocked = true;
@@ -20,6 +30,7 @@
     const editable = function (target) { return target && target.closest && target.closest('input,textarea,select,[contenteditable="true"]'); };
     const stopSelection = function (event) { if (!editable(event.target)) stop(event); };
     const capture = { capture: true, passive: false };
+    let drag = null;
     document.addEventListener('selectstart', stopSelection, capture);
     document.addEventListener('contextmenu', stopSelection, capture);
     document.addEventListener('dragstart', stopSelection, capture);
@@ -28,14 +39,35 @@
     document.addEventListener('gesturechange', stop, capture);
     document.addEventListener('gestureend', stop, capture);
     document.addEventListener('touchstart', function (event) {
-      if (event.touches && event.touches.length > 1) stop(event);
+      const several = event.touches && event.touches.length > 1;
+      drag = null;
+      follow(event.target);
+      if (!several && native(event.target)) return;
+      stop(event);
+      // A long name in the header still slides under a finger; we move it ourselves.
+      const box = !several && scroller(event.target), touch = event.touches && event.touches[0];
+      if (box && touch) drag = { box: box, x: touch.clientX, y: touch.clientY };
     }, capture);
-    document.addEventListener('touchmove', function (event) {
+    function move(event) {
       if (event.touches && event.touches.length > 1) return stop(event);
       if (event.scale !== undefined && event.scale !== 1) return stop(event);
-      if (scroller(event.target)) return;
+      if (!drag && scroller(event.target) && native(event.target)) return;
       stop(event);
-    }, capture);
+      const touch = event.touches && event.touches[0];
+      if (!drag || !touch) return;
+      drag.box.scrollLeft += drag.x - touch.clientX; drag.box.scrollTop += drag.y - touch.clientY;
+      drag.x = touch.clientX; drag.y = touch.clientY;
+    }
+    document.addEventListener('touchmove', move, capture);
+    // A touch stays with the element it began on. If the page redraws and throws that
+    // element away, its events stop reaching the document, so listen on it as well.
+    const followed = new WeakSet();
+    function follow(target) {
+      if (!target || followed.has(target)) return;
+      followed.add(target);
+      target.addEventListener('touchmove', function (event) { if (!target.isConnected) move(event); }, capture);
+      target.addEventListener('touchend', function (event) { if (!target.isConnected) stop(event); }, capture);
+    }
     let lastTouchEnd = 0;
     document.addEventListener('touchend', function (event) {
       const now = Date.now();

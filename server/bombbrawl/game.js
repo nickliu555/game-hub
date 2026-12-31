@@ -30,7 +30,7 @@ const PHASES = {
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const MIN_ROUND_SEC = 60;
 const MAX_ROUND_SEC = 180;

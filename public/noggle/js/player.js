@@ -137,7 +137,7 @@
     const endsAt = (payload && payload.endsAt) || (Date.now() + 4000);
     function tick() {
       const left = Math.max(0, Math.ceil((endsAt - serverNow()) / 1000));
-      pIntroCountdown.textContent = left <= 0 ? 'Go!' : String(left);
+      pIntroCountdown.textContent = left <= 0 ? 'Go!' : left > 4 ? '\u00a0' : String(left);   // no number until the Host is in from the lobby
       if (left <= 0 && introTimer) { clearInterval(introTimer); introTimer = null; }
     }
     tick();

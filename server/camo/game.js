@@ -34,7 +34,7 @@ const PHASES = {
   FINAL: 'FINAL',
 };
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 8;
 const INTRO_DURATION_MS = 4000;
@@ -49,6 +49,7 @@ const POINTS_ESCAPE_GUESS = 1;  // caught, but guessed the secret word
 const POINTS_CATCH = 2;         // per regular player when the caught Chameleon guesses wrong
 const POINTS_SPOTTED = 1;       // per player who named the Chameleon in a round they escaped
 
+const { START_LEAD_MS } = require('../lead');
 const { buildQueue, GRID_SIZE } = require('./topics');
 
 function shuffle(arr) {
@@ -219,7 +220,7 @@ class Game {
       p.votedRound = -1;
       p.votedFor = null;
     }
-    return this._enterIntro();
+    return this._enterIntro(START_LEAD_MS);
   }
 
   _clearTimers() {
@@ -228,15 +229,15 @@ class Game {
     if (this._revealTimer) { clearTimeout(this._revealTimer); this._revealTimer = null; }
   }
 
-  _enterIntro() {
+  _enterIntro(leadMs = 0) {
     this._clearTimers();
     this.phase = PHASES.INTRO;
     this.currentStartTs = Date.now();
-    this.currentEndsAt = this.currentStartTs + INTRO_DURATION_MS;
+    this.currentEndsAt = this.currentStartTs + leadMs + INTRO_DURATION_MS;
     this._introTimer = setTimeout(() => {
       this._introTimer = null;
       this._endIntro();
-    }, INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
+    }, leadMs + INTRO_DURATION_MS + INTRO_GO_HOLD_MS);
     return { ok: true, phase: PHASES.INTRO };
   }
 

@@ -29,7 +29,7 @@
 
   Renderer.prototype.resize = function () {
     const c = this.canvas;
-    const rect = c.getBoundingClientRect();
+    const rect = { width: c.offsetWidth, height: c.offsetHeight };   // laid-out size: it may be zooming in from the lobby
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
     c.width = Math.floor(w * this.dpr);

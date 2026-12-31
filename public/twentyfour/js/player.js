@@ -417,7 +417,7 @@
     showView('intro');
     function tick() {
       const left = Math.max(0, Math.ceil((endsAt - serverNow()) / 1000));
-      if (pIntroCountdown) pIntroCountdown.textContent = left <= 0 ? 'Go!' : String(left);
+      if (pIntroCountdown) pIntroCountdown.textContent = left <= 0 ? 'Go!' : left > 4 ? '\u00a0' : String(left);   // no number until the Host is in from the lobby
       if (left <= 0) stopIntroTimer();
     }
     tick();

@@ -305,7 +305,7 @@
     kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
     kick.addEventListener('click', function (e) {
       e.stopPropagation();
-      socket.emit('host:kick', { playerId: p.id });
+      window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); });
     });
     el.appendChild(label);
     el.appendChild(kick);
@@ -636,7 +636,7 @@
     updateScoreboard();
     updatePauseBtn();
     startLoop();
-    beginCountdown(COUNTDOWN_START_FROM, 'FACE OFF');
+    onScreen(function () { beginCountdown(COUNTDOWN_START_FROM, 'FACE OFF'); });
   }
 
   // ---------------- Transient overlays ----------------
@@ -663,6 +663,9 @@
       el.hidden = true;
     }, OVERLAY_FADE_MS);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   function beginCountdown(from, note) {
     matchState = 'count';
@@ -793,6 +796,20 @@
     });
   }
 
+  /** The winning team up on the 3D podium; a draw puts everyone there. */
+  function podium(winner, score, cheer) {
+    if (!window.Stage3D) { cheer(); return; }
+    const label = { red: 'Team Red', blue: 'Team Blue' }, on = roster.filter(function (r) { return !winner || r.team === winner; });
+    window.Stage3D.final('nockey', {
+      roster: roster, teams: true, now: !views.match.classList.contains('active'), cheer: cheer,
+      places: [on.map(function (r) { return { id: r.id, name: r.name, score: winner ? score[winner] + ' – ' + score[winner === 'red' ? 'blue' : 'red'] : 'Draw' }; })],
+      heading: 'Final score',
+      rows: ['red', 'blue'].sort(function (a, b) { return score[b] - score[a]; }).map(function (t) {
+        return { rank: !winner || t === winner ? 1 : 2, name: label[t], color: 'var(--' + t + ')', score: score[t], note: roster.filter(function (r) { return r.team === t; }).map(function (r) { return r.name; }).join(', ') };
+      }),
+    });
+  }
+
   function endMatch(winner, hornPlayed) {
     matchState = 'over';
     if (world) world.frozen = true;
@@ -828,9 +845,8 @@
       finalRosters.appendChild(col);
     });
 
+    podium(winner, { red: redScore, blue: blueScore }, function () { playApplause(); if (winner) confetti(); });
     show('final');
-    playApplause();
-    if (winner) confetti();
     startFinalTicker();
   }
 

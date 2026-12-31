@@ -49,6 +49,23 @@ Reuse these patterns verbatim:
   - Real-time games draw with `public/shared/3d/kit3d.js` (copy `public/nong/js/render3d.js`), add
     a lobby world in `worlds3d.js`, and expose `figure()` so the lobby shows the **same**
     characters as the match.
+  - The lobby's centerpiece (`hero`) is an **object from the game** (ball, bomb, start line), never
+    something that looks like a player: the only blobs, beans or cows there are people who joined.
+  - **Starting a game flows out of the lobby.** `stage3d.js` does it for every game when the page
+    leaves `#view-lobby`: the panels slide off, then turn-based games carry on in the same world
+    and the rest dive into the match. Just switch views at once; don't cover the start with a
+    loading screen, and size match canvases from `offsetWidth/offsetHeight` (they zoom in).
+  - **No timer runs during that flight.** Countdowns, deals, dice rolls and clocks start once the
+    game is fully on screen: on the Host page wrap them in `Stage3D.ready(fn)`; on the server add
+    `START_LEAD_MS` (`server/lead.js`) to the first phase after the lobby only (not Play again),
+    and show no number on the Host or phones until the real count begins.
+  - **Every game ends on a podium** (Empire and Rank Five excepted). Turn-based scenes call
+    `S.podium()`; everything else calls `Stage3D.final(id, {...})` from `renderFinal()` **before**
+    switching to `#view-final`. Win sounds and confetti go in its `cheer`, so they wait for the
+    winner; pass `now: true` after a refresh so nobody is celebrated twice.
+    One winner and one loser (two players, or `teams: true`) get the **winner's stand**, never a
+    numbered 1st-place step, and nobody on the podium is ever seen on the ground first; both are
+    automatic.
   - Logos are 3D icons, never emojis: add a model in `models3d.js` and run
     `npm run assets:icons <id>`.
 
@@ -123,6 +140,9 @@ Recipe (host screens live inside an `overflow: hidden` centered stage):
 Always test the scalable view at ~25 players in a wide (TV/laptop) window, confirming the
 list scrolls and nothing is clipped top or bottom.
 
+**The game itself always comes first.** A side panel or scoreboard may only use space the board
+leaves free; making it bigger must never make the board, arena or maze smaller at any window size.
+
 ---
 
 ## ✅ Dynamic UI — any player/game-driven text MUST handle long & numerous content
@@ -133,6 +153,9 @@ counts, etc.) — i.e. the value isn't a fixed string you control — you **cann
 short or singular.** Always design for the worst case: a **maximally long value** (names are
 capped but can hit the limit; answers/questions can be long), **many values at once** (every
 player tying, a big roster), and **the two combined** (many long values joined together).
+
+**Player names are capped at 18 characters in every game**: `MAX_NAME_LEN = 18` on the server and
+`maxlength="18"` on the join page.
 
 Rules:
 - **Never let it overflow its container or the screen, and never silently clip/cut off**
@@ -304,61 +327,29 @@ source page passes the destination's theme into `Iris.transitionTo`, which stash
 - Kill double-tap-zoom with `touch-action: manipulation` on `body.<page> *`; disabled
   buttons need `pointer-events: none` (iOS ignores touch-action on disabled controls).
 - **Player pages must NEVER zoom, and text must NEVER be selectable or highlightable.**
-  This is absolute and applies to *every* player page, not just the gamepad ones: no
-  pinch-zoom, no double-tap-zoom, no long-press magnifier/callout, no text selection, no
-  tap highlight. A zoomed controller drifts off-screen and the buttons stop lining up under
-  the thumbs, and any two-thumb scheme (joystick + action button) is read as a pinch. Even
-  on tap/text games a stray long-press that selects a word or pops the iOS callout eats the
-  player's input.
-  CSS and the viewport meta are **not enough**: iOS Safari ignores
-  `user-scalable=no`/`maximum-scale`, so every player page needs **all three** of the meta
-  tag, the CSS, and the JS lock:
+  This is absolute and applies to *every* page used on a phone (join, player, practice): no
+  pinch or double-tap zoom, no long-press magnifier/callout, no selection, no tap highlight,
+  no underlined times or numbers, no swipe back. The shared touch lock does all of it, so
+  don't hand-roll one. In `<head>`:
   ```html
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="google" content="notranslate">
+  <script src="/shared/touchlock.js"></script>          <!-- sync, before the page's own scripts -->
+  …the page's own CSS…
+  <link rel="stylesheet" href="/shared/touchlock.css">  <!-- last -->
   ```
-  ```css
-  body.player * {
-    touch-action: none;                 /* or `manipulation` on non-gamepad pages */
-    -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;        /* no long-press magnifier / share sheet */
-  }
-  body.player input, body.player textarea { touch-action: auto; -webkit-user-select: text; user-select: text; }
-  ```
-  ```js
-  (function lockZoom() {
-    const stop = function (e) { e.preventDefault(); };
-    document.addEventListener('gesturestart', stop, { passive: false });   // iOS pinch
-    document.addEventListener('gesturechange', stop, { passive: false });
-    document.addEventListener('gestureend', stop, { passive: false });
-    document.addEventListener('touchmove', function (e) {
-      if (!e.cancelable) return;
-      if (e.target && e.target.closest && e.target.closest('.scrollable-region')) return;
-      e.preventDefault();
-    }, { passive: false });
-    let lastTouchEnd = 0;
-    document.addEventListener('touchend', function (e) {                    // double-tap zoom
-      const now = Date.now();
-      if (now - lastTouchEnd <= 350) e.preventDefault();
-      lastTouchEnd = now;
-    }, { passive: false });
-    document.addEventListener('dblclick', stop, { passive: false });
-    document.addEventListener('contextmenu', stop, { passive: false });
-    document.addEventListener('selectstart', stop, { passive: false });
-    document.addEventListener('dragstart', stop, { passive: false });
-    window.addEventListener('scroll', function () { window.scrollTo(0, 0); }, { passive: true });
-  })();
-  ```
-  **Swallow every `touchmove`, not just multi-finger ones.** Only prevent-defaulting when
-  `e.touches.length > 1` is not enough: iOS decides a gesture is a pinch on the *first*
-  move, and once it has, the follow-up events arrive with `cancelable === false` and can no
-  longer be stopped — so the page zooms while a thumb is on the stick. Let a move through
-  only if its target is inside a genuinely scrollable region (opt-in by selector, and give
-  that region `touch-action: pan-y`).
-  All listeners must be `{ passive: false }` or `preventDefault()` is ignored. Bind controls
-  to `pointerdown`/`touchstart` rather than `click`, so swallowing the double-tap default
-  can't eat a real input. Copy the block verbatim from `public/bombbrawl/js/player.js` or
-  `public/nockey/js/player.js`.
+  How it works: every one of those browser gestures starts with the **first touch**, so the
+  lock swallows `touchstart` everywhere except typing fields, links, regions that really
+  scroll, and buttons that act on an ordinary tap; if a swallowed touch was a tap, it passes
+  the `click` on. So:
+  - Bind controls to `pointerdown` and call `preventDefault()` in it; that marks the control
+    as press-driven, and it gets the strict lock.
+  - Give joysticks, boards and drag areas `touch-action: none`, and a list that should scroll
+    under a finger `overflow-y: auto` with `touch-action: pan-y`.
+  - Write pressed styles as plain `:active`; the lock mirrors them for swallowed touches.
+  - Stacking Royale has its own lock (`js/controls.js`) and loads this one only for the
+    pressed look (`data-pressed-only`).
 - **Two-tap confirm** for destructive/final actions (arm → "Tap again to…" → confirm).
   **Every "Tap again" arm MUST expire:** if the second tap doesn't come within a few seconds
   (default **4 s**, keep it in the 3–5 s range), the control quietly reverts to its original
@@ -371,6 +362,8 @@ source page passes the destination's theme into `Iris.transitionTo`, which stash
   never leaves a button half-committed. Bind both taps to `pointerdown` (see above) so a
   quick second tap isn't swallowed by the double-tap guard. Reference: `arm()`/`disarm()` and
   the outside-tap listener in `public/liarsdice/js/player.js`.
+- **Removing a player from a lobby always asks first**, with the same popup in every game and for
+  CPUs too: `window.confirmRemove(name, () => socket.emit('host:kick', …))` from `/shared/modal.js`.
 - `showConfirm`/`showAlert`/`showToast` (shared modal) are **host-only** — player pages
   don't load `modal.js`, so guard with two-tap UX instead.
 
@@ -436,5 +429,10 @@ code inspection alone.
   additionally gated by the host mute and host presence.
 - **A player's name inside a sentence always gets its own colour** (wrap it in the game's
   name span, e.g. `<span class="pname">`), so it reads as a person and not as body text.
+- **Phones wear the Host's colors.** Every phone page has `<html data-game="…">` and loads
+  `/shared/phone.css` after its own CSS; that file holds each game's backdrop and main-button
+  colors, copied from its 3D scene. A new game adds its line there (and a matching
+  `theme-color`), and the main button uses `.btn-primary`. If a Host scene changes color, change
+  the phone with it.
 - Only implement what's asked; don't add unrequested features, comments, or docs.
 - **Do not create markdown files to document changes** unless explicitly requested.

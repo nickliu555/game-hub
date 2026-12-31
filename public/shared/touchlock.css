@@ -1,0 +1,11 @@
+/* Goes with /shared/touchlock.js on every page used on a phone. Load it after the page's own CSS. */
+html, body { overscroll-behavior: none; }
+body, body * {
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body input, body textarea, body [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+body img, body a { -webkit-user-drag: none; }
+/* No double-tap zoom. A page's own touch-action always wins over this. */
+:where(body, body *) { touch-action: manipulation; }

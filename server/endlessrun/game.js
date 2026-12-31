@@ -15,7 +15,7 @@ const PHASES = {
 
 const MIN_PLAYERS = 1;
 const MAX_PLAYERS = 4;
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 const MIN_LIVES = 1;
 const MAX_LIVES = 5;
 const DEFAULT_LIVES = 3;

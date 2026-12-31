@@ -300,7 +300,7 @@
       const corner = document.createElement('span'); corner.className = 'chip-corner'; corner.textContent = p.corner || '';
       const kick = document.createElement('button'); kick.className = 'chip-kick'; kick.type = 'button'; kick.textContent = '✕';
       kick.title = p.isBot ? 'Remove CPU' : 'Remove player';
-      kick.addEventListener('click', function (e) { e.stopPropagation(); socket.emit('host:kick', { playerId: p.id }); });
+      kick.addEventListener('click', function (e) { e.stopPropagation(); window.confirmRemove(p.name, function () { socket.emit('host:kick', { playerId: p.id }); }); });
       el.appendChild(grip); el.appendChild(seat); el.appendChild(label); el.appendChild(corner); el.appendChild(kick);
       slotList.appendChild(el);
     });
@@ -637,8 +637,11 @@
     socket.emit('host:roundStart', { round: round, seed: seed, durationSec: roundLengthSec });
     socket.emit('host:board', { board: { round: round, gamePoints: gamePoints } });
     playLookUp();
-    beginCountdown();
+    onScreen(beginCountdown);
   }
+
+  /** Once the game is fully on screen: right away, or when the flight in from the lobby is over. */
+  function onScreen(fn) { if (window.Stage3D) window.Stage3D.ready(fn); else fn(); }
 
   function beginCountdown() {
     matchState = 'countdown';
@@ -811,10 +814,7 @@
     updatePauseBtn();
     stopLoop();
     socket.emit('host:matchEnd', { winnerIds: champs, gamePoints: gamePoints });
-    playGameWin();
-    renderFinal(champs);
-    const c = colorOf(champs[0]);
-    launchConfetti(c);
+    renderFinal(champs, function () { playGameWin(); launchConfetti(colorOf(champs[0])); });
   }
 
   function nameOf(id) { const r = roster.find(function (x) { return x.id === id; }); return r ? r.name : '?'; }
@@ -828,12 +828,13 @@
       card.style.setProperty('--pc', r.color);
       const top = document.createElement('div'); top.className = 'sc-top';
       const dot = document.createElement('span'); dot.className = 'sc-dot'; dot.style.background = r.color; dot.textContent = String(i + 1);
-      const name = document.createElement('span'); name.className = 'sc-name'; name.textContent = r.name;
+      const name = document.createElement('span'); name.className = 'sc-name' + (r.name.length > 13 ? ' long' : ''); name.textContent = r.name;
       top.appendChild(dot); top.appendChild(name);
       const pips = document.createElement('div'); pips.className = 'sc-pips';
       const stats = document.createElement('div'); stats.className = 'sc-stats';
       ['bombs', 'fire', 'speed', 'kick'].forEach(function (k) {
         const s = document.createElement('span'); s.dataset.stat = k; stats.appendChild(s);
+        if (k === 'speed') s.innerHTML = '<img class="speed-icon" src="/bombbrawl/speed.svg" alt="Speed" /> <b></b>';   // the pickup itself: a shoe would read as the kick
       });
       const out = document.createElement('div'); out.className = 'sc-out'; out.textContent = 'OUT';
       card.appendChild(top); card.appendChild(pips); card.appendChild(stats); card.appendChild(out);
@@ -846,6 +847,7 @@
     if (sbTarget) sbTarget.textContent = 'First to ' + roundsToWin;
     if (sbClock) {
       sbClock.textContent = sdStarted ? 'SUDDEN DEATH' : fmtClock(clockMs);
+      sbClock.classList.toggle('sudden', sdStarted);
       sbClock.classList.toggle('urgent', sdStarted || clockMs <= 30000);
     }
     const cards = scoreStrip.children;
@@ -865,7 +867,7 @@
       const h = p ? world.hudOf(p) : { bombs: 1, fire: 1, speed: 0, kick: false };
       setStat(card, 'bombs', '💣 ' + h.bombs, false);
       setStat(card, 'fire', '🔥 ' + h.fire, false);
-      setStat(card, 'speed', '👟 ' + h.speed, h.speed === 0);
+      setStat(card, 'speed', String(h.speed), h.speed === 0);
       setStat(card, 'kick', '🥾', !h.kick);
     }
   }
@@ -873,8 +875,9 @@
   function setStat(card, key, text, off) {
     const el = card.querySelector('[data-stat="' + key + '"]');
     if (!el) return;
-    if (el.textContent !== text) {
-      el.textContent = text;
+    const label = el.querySelector('b') || el;
+    if (label.textContent !== text) {
+      label.textContent = text;
       if (!reduceMotion) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     }
     el.classList.toggle('off', !!off);
@@ -898,7 +901,19 @@
     roundOverlay.hidden = false;
   }
 
-  function renderFinal(champs) {
+  /** Most rounds won, on the 3D podium. */
+  function podium(champs, cheer) {
+    if (!window.Stage3D) { if (cheer) cheer(); return; }
+    const won = function (n) { return n + (n === 1 ? ' round' : ' rounds'); };
+    const places = window.Stage3D.ranked(roster.map(function (r) { const n = gamePoints[r.id] || 0; return { id: r.id, name: r.name, value: n, score: won(n), color: r.color }; }), champs);
+    let rank = 1;
+    window.Stage3D.final('bombbrawl', {
+      roster: roster, places: places, now: !views.match.classList.contains('active'), cheer: cheer, heading: 'Rounds won',
+      rows: places.reduce(function (out, g) { const at = rank; rank += g.length; return out.concat(g.map(function (q) { return { rank: at, name: q.name, color: q.color, score: q.value }; })); }, []),
+    });
+  }
+
+  function renderFinal(champs, cheer) {
     const names = champs.map(nameOf);
     finalHeading.textContent = names.length > 1 ? (names.join(' & ') + ' win!') : ((names[0] || 'Someone') + ' wins!');
     finalHeading.style.setProperty('--wc', champs.length === 1 ? colorOf(champs[0]) : '#FFD23F');
@@ -916,6 +931,7 @@
       row.appendChild(dot); row.appendChild(nm); row.appendChild(pips);
       finalList.appendChild(row);
     });
+    podium(champs, cheer);
     show('final');
   }
 

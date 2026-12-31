@@ -182,7 +182,7 @@
     el('boardOverlay').hidden = lobby || ended || eliminated || !blocked;
     el('gameOverBanner').hidden = !holding;
     if (holding) el('gameOverTitle').textContent = (state.winnerIds || []).includes(playerId) ? 'You win!' : 'Game over';
-    el('overlayTitle').textContent = !ready || !socket.connected ? 'Reconnecting' : !board ? 'Syncing board' : state.paused ? 'Paused' : state.phase === 'COUNTDOWN' ? String(state.countdown || 'Ready') : 'Controls paused';
+    el('overlayTitle').textContent = !ready || !socket.connected ? 'Reconnecting' : !board ? 'Syncing board' : state.paused ? 'Paused' : state.phase === 'COUNTDOWN' ? (state.countdown === null ? '\u00a0' : String(state.countdown || 'Ready')) : 'Controls paused';
     el('overlayDetail').textContent = !ready ? 'Your match continues on the server' : state.paused ? 'Waiting for the host' : state.phase === 'COUNTDOWN' ? 'Get ready' : ui.overlayOpen() ? 'Close settings or help to play' : '';
     el('resumeBtn').hidden = true;
     el('controller').querySelectorAll('[data-action]').forEach(function (button) { button.disabled = !enabled(); });

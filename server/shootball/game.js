@@ -25,7 +25,7 @@ const PHASES = {
 const MAX_PER_TEAM = 3;   // up to 3 humans/CPUs share a side's 5 tokens
 const MAX_PLAYERS = MAX_PER_TEAM * 2;
 
-const MAX_NAME_LEN = 20;
+const MAX_NAME_LEN = 18;
 
 const MIN_GOAL_TARGET = 1;
 const MAX_GOAL_TARGET = 10;
