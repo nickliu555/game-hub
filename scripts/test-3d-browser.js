@@ -53,7 +53,7 @@ async function game(browser, id) {
   await context.close();
 }
 
-const PODIUM = ['shootball', 'nockey', 'nong', 'blobball', 'chompman', 'bombbrawl', 'ragdollrumble', 'endlessrun', 'hearts', 'spades', 'bigtwo', 'holdempoker', 'liarsdice'];
+const PODIUM = ['shootball', 'nockey', 'nong', 'blobball', 'chompman', 'bombbrawl', 'ragdollrumble', 'balloonkart', 'hearts', 'spades', 'bigtwo', 'holdempoker', 'liarsdice'];
 async function start(browser, id) {
   if (id === 'trivia') return;   // its questions come from the internet
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } }), errors = [], phones = [];

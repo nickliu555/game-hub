@@ -28,7 +28,7 @@ html[data-game="nockey"]         { --ph-top: #1d4a72; --ph-low: #0c2136; --ph-ac
 html[data-game="nong"]           { --ph-top: #35125e; --ph-low: #0d0620; --ph-accent: #ff4d8d; --ph-deep: #b02a5c; --ph-ink: #fff; }
 html[data-game="blobball"]       { --ph-top: #15738a; --ph-low: #0b3650; --ph-accent: #ff9f2e; --ph-deep: #b8640c; --ph-ink: #fff; }
 html[data-game="ragdollrumble"]  { --ph-top: #4a2660; --ph-low: #1f1030; --ph-accent: #f0263f; --ph-deep: #a01428; --ph-ink: #fff; }
-html[data-game="endlessrun"]     { --ph-top: #1f6db8; --ph-low: #133a66; --ph-accent: #4aa8ff; --ph-deep: #2468b0; --ph-ink: #fff; }
+html[data-game="balloonkart"] { --ph-top: #1c1150; --ph-low: #0d0826; --ph-accent: #ff2f86; --ph-deep: #a30f58; --ph-ink: #fff; }
 
 html[data-game] { --bg: var(--ph-top); --bg-deep: var(--ph-low); background: var(--ph-low); }
 /* Weak on purpose: pages that paint their own backdrop from --bg (a player's color, "your turn") keep it. */
@@ -63,7 +63,7 @@ html[data-game="stackingroyale"] .lobby-wait .pulse { animation-name: phPulse; }
 html[data-game="spades"] { --accent: #4f7bff; --accent-deep: #2a49b0; --accent-bright: #7b9cff; }
 html[data-game="nockey"] { --accent: #3d9be8; --accent-deep: #22649e; }
 html[data-game="nong"] { --accent: #ff4d8d; --accent-deep: #b02a5c; }
-html[data-game="endlessrun"] { --accent: #4aa8ff; --accent-deep: #2468b0; }
+html[data-game="balloonkart"] { --accent: #ff2f86; --accent-deep: #a30f58; }
 
 html[data-game="herdmind"] :is(.player-score, .join-brand) { color: #fff; }
 html[data-game="herdmind"] :is(.join-brand, .join-hero > h1, .join-hero > p, .player-name, .player-score) { text-shadow: 0 2px 6px rgba(8, 40, 70, 0.5); }

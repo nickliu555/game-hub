@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Balloon Kart · Host</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/shared/iris-preload.js"></script>
+  <link rel="stylesheet" href="/shared/iris.css">
+  <link rel="stylesheet" href="/shared/icons.css">
+  <link rel="stylesheet" href="/shared/topbar.css">
+  <link rel="stylesheet" href="/shared/modal.css">
+  <link rel="stylesheet" href="/balloonkart/css/base.css">
+  <link rel="stylesheet" href="/balloonkart/css/host.css">
+  <link rel="stylesheet" href="/shared/3d/stage3d.css">
+  <script src="/shared/topbar.js" defer></script>
+  <script src="/shared/confetti.js" defer></script>
+  <script src="/shared/modal.js" defer></script>
+  <script src="/shared/iris.js" defer></script>
+</head>
+<body class="host">
+  <header class="game-topbar">
+    <span class="gtb-brand"><img class="game-icon" src="/shared/icons/balloonkart.webp" alt=""> Balloon Kart</span>
+    <div class="gtb-controls">
+      <a href="/" id="hubBtn" class="gtb-btn">← Hub</a>
+      <button id="fullscreenBtn" class="gtb-btn" type="button">⛶ Fullscreen</button>
+      <div class="gtb-settings-wrapper">
+        <button class="gtb-btn" type="button" data-gtb-settings-toggle aria-controls="settingsPanel" aria-expanded="false">⚙️ Settings</button>
+        <div class="gtb-settings-panel" id="settingsPanel" hidden>
+          <button class="gtb-btn" type="button" data-gtb-help-open="helpOverlay">? Help</button>
+          <button id="muteReactionsBtn" class="gtb-btn" type="button" data-gtb-settings-keep-open>🔔 Reactions: On</button>
+          <button id="resetBtn" class="gtb-btn gtb-btn-danger" type="button">Reset game</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="host-main">
+    <section class="view active" id="view-lobby">
+      <div class="lobby-grid">
+        <div class="lobby-left">
+          <div class="qr-card">
+            <h2>Scan to join</h2>
+            <div id="qrSlot"></div>
+            <span id="joinUrl" class="join-url"></span>
+          </div>
+        </div>
+        <div class="lobby-right">
+          <div class="lobby-header"><h1>Balloon Kart</h1><b class="player-count"><span id="playerCount">0</span> / 4</b></div>
+          <div class="config-block">
+            <div class="config-row">
+              <label id="balloonsLabel">Balloons each</label>
+              <div class="seg" id="balloonsSeg" role="group" aria-labelledby="balloonsLabel">
+                <button type="button" class="seg-btn" data-value="1">1</button>
+                <button type="button" class="seg-btn" data-value="2">2</button>
+                <button type="button" class="seg-btn" data-value="3">3</button>
+                <button type="button" class="seg-btn" data-value="4">4</button>
+                <button type="button" class="seg-btn" data-value="5">5</button>
+              </div>
+            </div>
+            <div class="config-row">
+              <label id="cpuLabel">CPU difficulty</label>
+              <div class="seg" id="cpuSeg" role="group" aria-labelledby="cpuLabel">
+                <button type="button" class="seg-btn" data-value="easy">Easy</button>
+                <button type="button" class="seg-btn" data-value="normal">Normal</button>
+                <button type="button" class="seg-btn" data-value="hard">Hard</button>
+              </div>
+            </div>
+          </div>
+          <div class="players-panel"><div id="slotList" class="slot-list"></div></div>
+          <div class="lobby-foot">
+            <button id="addBotBtn" class="btn-ghost-bot" type="button">🤖 Add CPU</button>
+            <div class="config-hint" id="configHint"></div>
+            <button type="button" class="btn-primary" id="startBtn" disabled>Start battle</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="view" id="view-match">
+      <canvas id="stage"></canvas>
+      <div id="panes"></div>
+      <div class="match-hud">
+        <canvas id="map"></canvas>
+        <div class="scorebar" id="scorebar"></div>
+        <div class="feed" id="feed"></div>
+        <output id="bigCount" hidden></output>
+      </div>
+    </section>
+    <section class="view" id="view-final">
+      <h1 id="finalTitle"></h1>
+      <ol id="finalList" class="final-list"></ol>
+      <div class="final-actions">
+        <button type="button" class="btn-primary" id="playAgainBtn">Play again</button>
+        <button type="button" class="btn-secondary" id="backToLobbyBtn">Back to lobby</button>
+      </div>
+    </section>
+  </main>
+  <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
+  <div class="gtb-help-overlay" id="helpOverlay">
+    <div class="gtb-help-modal">
+      <button class="gtb-help-modal-close" type="button" data-gtb-help-close aria-label="Close help">&times;</button>
+      <h2>Balloon Kart</h2>
+      <p>Pop everyone else's balloons before they pop yours. Last kart with a balloon wins.</p>
+      <ul class="how">
+        <li><img src="/balloonkart/img/disc.webp" alt=""><span><b>Volt Disc</b><br>Fires ahead and bounces off walls</span></li>
+        <li><img src="/balloonkart/img/bomb.webp" alt=""><span><b>Blast Orb</b><br>Lobbed ahead, pops everyone near it</span></li>
+        <li><img src="/balloonkart/img/shield.webp" alt=""><span><b>Force Field</b><br>Blocks the next hit</span></li>
+        <li><img src="/balloonkart/img/overdrive.webp" alt=""><span><b>Overdrive</b><br>Unstoppable: ram karts to pop them</span></li>
+      </ul>
+      <ol>
+        <li>On your phone: stick to steer, GAS to go, BRAKE to stop and then back up.</li>
+        <li>Drive through a glowing box for an item, then tap its picture to use it.</li>
+        <li>Point your kart at someone to line up a Disc or Orb. When the brackets close and light up, the shot is good, unless they swerve.</li>
+        <li>Take the ramps up to the decks, or launch off the gold ones over the pit.</li>
+        <li>After 3 minutes, most balloons wins, then most pops, then whoever has gone longest without being hit.</li>
+      </ol>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/3d/three.min.js"></script>
+  <script src="/shared/3d/kit3d.js"></script>
+  <script src="/shared/3d/models3d.js"></script>
+  <script src="/shared/3d/cast3d.js"></script>
+  <script src="/shared/3d/stage3d.js"></script>
+  <script src="/balloonkart/js/arena.js"></script>
+  <script src="/balloonkart/js/models.js"></script>
+  <script src="/balloonkart/js/effects.js"></script>
+  <script src="/balloonkart/js/scenery.js"></script>
+  <script src="/balloonkart/js/render3d.js"></script>
+  <script src="/shared/3d/worlds3d.js"></script>
+  <script src="/balloonkart/js/sound.js"></script>
+  <script src="/balloonkart/js/balloons.js"></script>
+  <script src="/balloonkart/js/host.js"></script>
+</body>
+</html>

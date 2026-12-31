@@ -1,0 +1,80 @@
+body.join, body.player {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(46px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+body.join *, body.player * { touch-action: manipulation; }
+button:disabled { pointer-events: none; }
+.phone-card { width: min(100%, 390px); padding: 24px; border-radius: 22px; text-align: center; background: #170f3ad9; }
+.phone-card > .game-icon { width: 72px; height: 72px; }
+.phone-card h1 { margin-bottom: 8px; }
+.phone-card form { display: grid; gap: 10px; }
+.phone-card input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #6d5fd0; background: #1d1448; color: white; font-size: 16px; }
+#joinError { color: #ffd2e2; }
+.phone-overlay { position: fixed; inset: 0; z-index: 5; padding: 22px; display: grid; place-items: center; background: #0b0624e0; text-align: center; }
+.phone-overlay strong { font-size: clamp(22px, 8vw, 52px); overflow-wrap: anywhere; }
+
+body.driving { padding: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 0, #2b1c70, #0a0620 70%) fixed; }
+/* The count sits over the controls, so a thumb can already be on the gas. */
+.phone-overlay.see-through { background: none; pointer-events: none; align-items: start; padding-top: 24vh; }
+.phone-overlay.see-through strong { padding: 0 .35em; border-radius: .25em; background: rgba(10, 6, 32, .8); font-size: clamp(34px, 15vmin, 90px); }
+.controller {
+  position: fixed; inset: 0; display: grid; gap: clamp(8px, 2.4vmin, 20px);
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  grid-template: auto minmax(0, 1fr) minmax(0, auto) / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "dash dash" "item item" "stick pedals";
+}
+body.player .controller, body.player .controller * { touch-action: none; }
+.dash { grid-area: dash; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dash strong { min-width: 0; padding: 3px 12px 4px; border-radius: 9px; background: var(--pc); color: #0b0620; font-size: clamp(15px, 4.4vmin, 22px); font-weight: 900; overflow-wrap: anywhere; }
+.dash .bln-row { flex: none; font-size: clamp(24px, 7.4vmin, 36px); }
+.slot {
+  --ic: #6d5fd0; grid-area: item; place-self: center; width: min(52vw, 100%, 240px); max-height: 100%; aspect-ratio: 1; display: grid; place-items: center; padding: 0;
+  border: 5px solid rgba(170, 155, 255, .35); border-radius: 26%; background: radial-gradient(circle at 50% 32%, #3c2f8c, #150d3a);
+}
+.slot img { grid-area: 1 / 1; width: 84%; height: 84%; object-fit: contain; opacity: 0; transform: scale(.6); pointer-events: none; }
+.slot img.on { opacity: 1; transform: none; }
+.slot.empty { opacity: .45; pointer-events: none; }
+.slot.rolling { border-color: #fff; }
+.slot.rolling img.on { animation: roll .09s linear; }
+.slot.ready { border-color: var(--ic); box-shadow: 0 0 34px color-mix(in srgb, var(--ic) 60%, transparent), inset 0 0 26px color-mix(in srgb, var(--ic) 40%, transparent); }
+.slot.ready img.on { animation: got .45s cubic-bezier(.2, 1.7, .4, 1), idle 1.2s ease-in-out .45s infinite; }
+.slot.active { border-color: var(--ic); animation: live .45s ease-in-out infinite alternate; }
+.slot.ready:active { transform: scale(.93); }
+@keyframes roll { from { transform: translateY(-34%) scale(.9); } }
+@keyframes got { from { transform: scale(1.6) rotate(-14deg); } }
+@keyframes idle { 50% { transform: scale(1.08); } }
+@keyframes live { to { box-shadow: 0 0 44px var(--ic); } }
+.stick { grid-area: stick; place-self: center; position: relative; width: min(44vw, 230px, 100%); aspect-ratio: 1; display: grid; place-items: center; border: 4px solid rgba(170, 155, 255, .4); border-radius: 50%; background: radial-gradient(circle, #2c2168, #120b34 75%); }
+.arrows { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(200, 190, 255, .7); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+#knob { width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--pc) 60%, #fff), var(--pc) 55%, color-mix(in srgb, var(--pc) 60%, #000)); box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+.pedals { grid-area: pedals; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: end; gap: clamp(8px, 2.4vmin, 16px); }
+.pedal { position: relative; min-width: 0; padding: 0 2px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 0; border-radius: 18px; color: #fff; overflow: hidden; }
+.pedal i { position: absolute; inset: 12px 12px 44px; border-radius: 9px; background: repeating-linear-gradient(rgba(255, 255, 255, .32) 0 5px, transparent 5px 15px); }
+.pedal b { position: relative; font-size: clamp(13px, 3.9vmin, 20px); font-weight: 900; line-height: 1; }
+.pedal small { position: relative; margin-top: 3px; font-size: clamp(9px, 2.5vmin, 12px); font-weight: 800; opacity: .8; line-height: 1; }
+.gas { height: clamp(150px, 27vh, 250px); background: linear-gradient(#25d366, #0c7a3a); box-shadow: 0 9px 0 #06502a, 0 14px 22px rgba(0, 0, 0, .45); }
+.brake { height: clamp(116px, 20vh, 190px); background: linear-gradient(#ff4b5c, #a3112a); box-shadow: 0 9px 0 #6b0a1b, 0 14px 22px rgba(0, 0, 0, .45); }
+.pedal.down { transform: translateY(7px) perspective(400px) rotateX(-9deg); filter: brightness(1.25); }
+.gas.down { box-shadow: 0 2px 0 #06502a, 0 0 26px #25d36699; }
+.brake.down { box-shadow: 0 2px 0 #6b0a1b, 0 0 26px #ff4b5c99; }
+.ouch { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255, 255, 255, .5), #ff1238); }
+.ouch.go { animation: ouch .75s ease-out; }
+@keyframes ouch { 0% { opacity: .95; } 100% { opacity: 0; } }
+@media (orientation: landscape) {
+  .controller { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, .72fr) minmax(0, 1fr); grid-template-areas: "dash dash dash" "stick item pedals"; }
+  .slot { width: min(46vh, 100%, 240px); }
+  .stick { width: min(64vh, 100%, 260px); }
+  .gas { height: min(62vh, 260px); }
+  .brake { height: min(48vh, 200px); }
+}
+.reaction-bar {
+  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(27px + env(safe-area-inset-bottom, 0px));
+  width: min(100% - 16px, 350px); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
+}
+.reaction-bar button { min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: #2a1f60; font-size: 21px; }
+body.player .player-attribution, body.join .player-attribution {
+  position: fixed; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  text-align: center; color: rgba(255,255,255,0.55); font-size: 10px; line-height: 1.2;
+  padding: 0 12px; pointer-events: none; z-index: 6;
+}
+.player-attribution[hidden] { display: none; }

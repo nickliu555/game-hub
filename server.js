@@ -25,7 +25,7 @@ const mountNong = require('./server/nong');
 const mountBlobBall = require('./server/blobball');
 const mountStackingRoyale = require('./server/stackingroyale');
 const mountRagdollRumble = require('./server/ragdollrumble');
-const mountEndlessRun = require('./server/endlessrun');
+const mountBalloonKart = require('./server/balloonkart');
 const app = express();
 
 app.set('trust proxy', 1);
@@ -147,8 +147,8 @@ mountStackingRoyale(app, httpServer, { getPublicBaseUrl });
 // Mount the Ragdoll Rumble ragdoll brawler (Socket.IO namespace + REST + page routes).
 mountRagdollRumble(app, httpServer, { getPublicBaseUrl });
 
-// Mount the Bean Run split-screen 3D runner (Socket.IO namespace + REST + page routes).
-mountEndlessRun(app, httpServer, { getPublicBaseUrl });
+// Mount the Balloon Kart split-screen kart arena.
+mountBalloonKart(app, httpServer, { getPublicBaseUrl });
 
 httpServer.listen(PORT, '0.0.0.0', () => {
     console.log('');

@@ -146,8 +146,14 @@
     ragdollrumble(add) {
       add(merge([tint(orb(0.8, 0, 0.28, 0, 1.02, 1, 0.86), 0xf0263f), tint(orb(0.6, 0.12, 0.52, 0.32, 1.1, 0.82, 0.8), 0xf0263f), tint(orb(0.32, -0.62, 0.1, 0.4, 0.95, 1.6, 1).rotateZ(-0.1), 0xf0263f), tint(new THREE.CylinderGeometry(0.56, 0.62, 0.62, 48).scale(1, 1, 0.85).translate(0.02, -0.72, 0), 0xffffff), tint(new THREE.TorusGeometry(0.6, 0.09, 16, 60).rotateX(Math.PI / 2).scale(1, 1, 0.85).translate(0.02, -1.03, 0), 0xf0263f), tint(new THREE.TorusGeometry(0.56, 0.06, 16, 60).rotateX(Math.PI / 2).scale(1, 1, 0.85).translate(0.02, -0.42, 0), 0xb5122a)]).rotateZ(-0.28)); return { y: -0.35, x: 0.12 };
     },
-    endlessrun(add) {
-      add(merge([tint(orb(0.82, 0, -0.1, 0, 0.92, 1.15, 0.85), 0x9be15d), ...eyes(0.25, 0.12, 0.66, 0.13), tint(tube([[-0.16, -0.16, 0.7], [0, -0.24, 0.73], [0.16, -0.16, 0.7]], 0.028), 0x2f6b25), ...[-1, 1].flatMap((k) => [tint(orb(0.12, k * 0.46, -0.1, 0.6, 1.1, 0.7, 0.5), 0xff9db0), tint(orb(0.3, 0, 0, 0, 1.35, 0.5, 0.7).rotateZ(k * 0.5).translate(k * 0.36, 1.22, 0), 0x2fae4e), tint(orb(0.2, k * 0.32, -1.02, 0.12, 1, 0.7, 1.3), 0x6cbd3a)]), tint(rod([0, 0.75, 0], [0, 1.15, 0], 0.06, 14), 0x2fae4e)])); return { y: -0.25 };
+    balloonkart(add) {
+      const skin = (x, y, z, k, tilt) => K.lathe([[0, -0.6], [0.09, -0.57], [0.04, -0.49], ...new THREE.CatmullRomCurve3([[0.15, -0.41], [0.3, -0.24], [0.41, -0.02], [0.45, 0.17], [0.41, 0.36], [0.27, 0.51], [0.11, 0.575], [0, 0.585]].map((p) => V(p[0], p[1], 0))).getPoints(40).map((p) => [Math.max(0, p.x), p.y])], 80).scale(k, k, k).rotateZ(tilt).translate(x, y, z);
+      const line = (x, y, z) => tint(tube([[x, y, z], [x * 0.7, y - 0.45, z], [0, -1.12, 0]], 0.022, 30), 0xf4eaff);
+      add(merge([tint(skin(-0.52, 0.12, -0.12, 1.12, 0.3), 0x18c8ff), tint(skin(0.56, 0.18, -0.16, 1.12, -0.3), 0xffbf24), tint(skin(0, 0.52, 0.2, 1.4, 0), 0xff2f86)]), 'gloss', { roughness: 0.18, clearcoat: 1 });
+      add(merge([line(-0.33, -0.44, -0.12), line(0.37, -0.38, -0.16), line(0, -0.27, 0.2)]));
+      const s = new THREE.Shape([[0.13, 0.42], [-0.24, -0.04], [-0.03, -0.04], [-0.13, -0.42], [0.25, 0.1], [0.04, 0.1], [0.2, 0.42]].map(([x, y]) => new THREE.Vector2(x, y)));
+      add(tint(new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 5 }).translate(0, 0.76, 0.77), 0xffffff));
+      return { x: 0.05, y: -0.25 };
     },
   };
 

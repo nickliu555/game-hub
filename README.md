@@ -270,18 +270,19 @@ A wobbly ragdoll brawl for up to **4 fighters** on the Host screen — punch, gr
 
 The host can **Pause** at any time.
 
-### 🌱 Bean Run
-A split-screen 3D survival run on the Host screen — you're a little Bean dodging traps and staying ahead of the monster chasing you, through a **toy factory**, a **giant kitchen**, a **science lab** or a **jungle temple**.
+### 🎈 Balloon Kart
+Split-screen neon kart combat: pop everyone's balloons before they pop yours.
 
-1. Players scan the QR code to join (**1–4 players**); the host picks a **map** (or **Random**) and how many **lives** everyone gets, then hits **Start**
-2. You run automatically — steer with the **thumbstick** and tap **JUMP** (again in the air to **double jump**)
-3. Jump into a wall and keep holding toward it to **run along it**, then **JUMP** to kick off
-4. **Red** traps and pits **cost a life**, then you float back in a bubble; **yellow** obstacles trip you up and let the monster catch up; **purple** goo stops you jumping. Floor that **turns red** is about to be hit by a trap
-5. **Blue pads** boost your speed and **double your score** while they last — but everything comes at you faster, and the whole run keeps speeding up
-6. The **last Bean with lives left** wins
-7. Playing **solo**? Beat your best score, and tap **Play again** on your phone to go straight back in
-
-Every run is a new random course. The host can **Pause** at any time.
+1. **1–4 players** scan the QR code to join. The Host can **Add CPU** karts (Easy, Normal or Hard) and choose 1–5 balloons each. A match needs at least two karts.
+2. Drive from your phone: **stick** to steer, **GAS** to go, **BRAKE** to stop, and keep holding it to back up.
+3. Drive through a glowing box to roll a weapon, carried on your kart and shown on your phone's big button. Tap it to use it:
+   - **Volt Disc** fires ahead and bounces off walls
+   - **Blast Orb** is lobbed ahead and pops everyone near it
+   - **Force Field** blocks the next hit
+   - **Overdrive** makes you unstoppable: ram karts to pop them
+4. Point your kart at someone to line up a Disc or Orb. When the brackets around them close and light up, the shot is good, unless they swerve.
+5. Each hit bursts one balloon and spins you out. Use the ramps, raised decks and center pit to escape.
+6. **Last kart with a balloon wins.** After 3 minutes, most balloons wins, then most pops, then whoever has gone longest without being hit.
 
 ## How It Works
 

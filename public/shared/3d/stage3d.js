@@ -211,7 +211,8 @@
           if (now) b.position.y = h / 2; else this.tween(0.7, (k) => { b.position.y = -h + h * 1.5 * k; }, { ease: 'back' });
           team.forEach((p, k) => { const spot = { x: x + (k - (n - 1) / 2) * Math.min(1.1, 2.1 / n), y: h, z: 0.4 + (k % 2) * 0.35, size }; if (now) { this.go(p, spot, { now: true }); land(p, spot); } else this.fall(p, spot, 0.5).then(() => land(p, spot)); });
           if (duel) this.after(now ? 0 : 0.6, () => rest.forEach((p) => this.mood(p, 'sad')), 'beaten');
-          const s = this.label('s3-score', () => { const y = b.position.y + h / 2 - (duel ? 2.12 : 1.05); return [b.position.x, y < 0.2 ? -99 : y, 1.5]; });   // not until its step is out of the ground s.el.textContent = q.score; if (q.score === '') s.el.style.display = 'none';
+          const s = this.label('s3-score', () => { const y = b.position.y + h / 2 - (duel ? 2.12 : 1.05); return [b.position.x, y < 0.2 ? -99 : y, 1.5]; });   // not until its step is out of the ground
+          s.el.textContent = q.score; if (q.score === '') s.el.style.display = 'none';
           if (crowd) { const c2 = this.label('s3-tag s3-tie', () => [x, h + 4.1 * size + 0.75, 0.4]); c2.el.textContent = q.names.length > 3 ? q.names.slice(0, 2).join(', ') + ' & ' + (q.names.length - 2) + ' more' : q.names.join(', '); }
         };
       });

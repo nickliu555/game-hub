@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-game="balloonkart">
+<head>
+  <meta charset="utf-8">
+  <title>Balloon Kart · Join</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#1c1150">
+  <script src="/shared/touchlock.js"></script>
+  <script src="/shared/iris-preload.js"></script>
+  <link rel="stylesheet" href="/shared/iris.css">
+  <script src="/shared/iris.js" defer></script>
+  <link rel="stylesheet" href="/shared/icons.css">
+  <link rel="stylesheet" href="/balloonkart/css/base.css">
+  <link rel="stylesheet" href="/balloonkart/css/player.css">
+  <link rel="stylesheet" href="/shared/phone.css">
+  <link rel="stylesheet" href="/shared/touchlock.css">
+</head>
+<body class="join">
+  <main class="phone-card">
+    <img class="game-icon" src="/shared/icons/balloonkart.webp" alt="">
+    <h1>Balloon Kart</h1>
+    <form id="joinForm" autocomplete="off">
+      <label for="nameInput">Driver name</label>
+      <input id="nameInput" maxlength="18" autocomplete="given-name" enterkeyhint="go" required>
+      <button class="btn-primary" type="submit" disabled>Join battle</button>
+      <p id="joinError" role="status"></p>
+    </form>
+  </main>
+  <div class="phone-overlay" id="joinLock"><strong>Waiting for the host…</strong></div>
+  <footer class="player-attribution">Developed by Nick Liu</footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/balloonkart/js/join.js"></script>
+</body>
+</html>

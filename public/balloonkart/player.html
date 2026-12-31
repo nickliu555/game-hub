@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-game="balloonkart">
+<head>
+  <meta charset="utf-8">
+  <title>Balloon Kart · Controller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#1c1150">
+  <script src="/shared/touchlock.js"></script>
+  <script src="/shared/iris-preload.js"></script>
+  <link rel="stylesheet" href="/shared/iris.css">
+  <script src="/shared/iris.js" defer></script>
+  <link rel="stylesheet" href="/shared/icons.css">
+  <link rel="stylesheet" href="/balloonkart/css/base.css">
+  <link rel="stylesheet" href="/balloonkart/css/player.css">
+  <link rel="stylesheet" href="/shared/phone.css">
+  <link rel="stylesheet" href="/shared/touchlock.css">
+</head>
+<body class="player">
+  <main class="phone-card" id="info">
+    <img class="game-icon" src="/shared/icons/balloonkart.webp" alt="">
+    <h1 id="title">Connecting…</h1>
+    <p id="detail"></p>
+  </main>
+  <main class="controller" id="controller" hidden>
+    <header class="dash"><strong id="driver"></strong><div class="bln-row" id="balloons" role="img"></div></header>
+    <button class="slot" id="item" type="button" aria-label="Use item">
+      <img src="/balloonkart/img/disc.webp" data-type="disc" alt="" draggable="false">
+      <img src="/balloonkart/img/bomb.webp" data-type="bomb" alt="" draggable="false">
+      <img src="/balloonkart/img/shield.webp" data-type="shield" alt="" draggable="false">
+      <img src="/balloonkart/img/overdrive.webp" data-type="overdrive" alt="" draggable="false">
+    </button>
+    <div class="stick" id="stick" aria-label="Steer">
+      <svg class="arrows" viewBox="0 0 200 200" aria-hidden="true"><path d="M34 78 12 100l22 22M166 78l22 22-22 22"/></svg>
+      <div id="knob"></div>
+    </div>
+    <div class="pedals">
+      <button class="pedal brake" id="brake" type="button"><i></i><b>BRAKE</b><small>REVERSE</small></button>
+      <button class="pedal gas" id="gas" type="button"><i></i><b>GAS</b></button>
+    </div>
+  </main>
+  <div class="ouch" id="ouch" aria-hidden="true"></div>
+  <div class="phone-overlay" id="cover" hidden><strong id="coverText"></strong></div>
+  <div class="reaction-bar" id="reactions" hidden>
+    <button type="button" data-index="0" aria-label="laugh">😂</button>
+    <button type="button" data-index="1" aria-label="fire">🔥</button>
+    <button type="button" data-index="2" aria-label="party">🎉</button>
+    <button type="button" data-index="3" aria-label="shock">😱</button>
+    <button type="button" data-index="4" aria-label="cry">😭</button>
+    <button type="button" data-index="5" aria-label="angry">😡</button>
+  </div>
+  <footer class="player-attribution" id="attribution" hidden>Developed by Nick Liu</footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/balloonkart/js/balloons.js"></script>
+  <script src="/balloonkart/js/player.js"></script>
+</body>
+</html>
