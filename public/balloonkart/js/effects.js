@@ -1,4 +1,4 @@
-/* Balloon Kart — sparks, bursts, shockwaves, shields, and the glow over the whole picture. */
+/* Balloon Kart — sparks, bursts, shockwaves, energy bubbles, and the glow over the whole picture. */
 (function () {
   'use strict';
   const K = window.Kit3D, { THREE, tint } = K, B = window.BalloonModels;
@@ -138,5 +138,21 @@
     }
   }
 
-  window.BalloonFX = { Sparks, Scraps, Waves, Glow, field, rand };
+  /** Burning ground: churning flame with a bright edge where it starts to hurt. */
+  function fire(reach) {
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, power: { value: 1 }, reach: { value: reach } },
+      vertexShader: 'varying vec2 q; uniform float reach; void main(){ q = position.xz / reach; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 q; uniform float t, power;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.55); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+        void main(){ float r = length(q); if (r > 1.0) discard; vec2 p = q * 4.5;
+          float f = n(p + vec2(0.0, t * 1.6)) * 0.6 + n(p * 2.3 - vec2(t * 2.1, 0.0)) * 0.4; f = smoothstep(0.34, 0.8, f);
+          float edge = smoothstep(0.9, 0.955, r) * smoothstep(1.0, 0.975, r);
+          vec3 c = mix(vec3(0.34, 0.025, 0.01), vec3(1.5, 0.33, 0.03), f) * (0.45 + f * 0.75) + vec3(2.4, 0.42, 0.05) * edge;
+          gl_FragColor = vec4(c * power, 1.0); }`,
+    });
+  }
+
+  window.BalloonFX = { fire, Sparks, Scraps, Waves, Glow, field, rand };
 })();

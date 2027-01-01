@@ -23,7 +23,7 @@
       const f = r.f, W = f.W, H = f.H, D = f.GOAL_DEPTH, cc = f.CORNER_CHAMFER || 0;
       this.world = r.world;
       K.wipe(this.pitch); this.tokens.forEach((t) => { this.live.remove(t); K.wipe(t); }); this.tokens.clear();
-      if (this.ball) { this.live.remove(this.ball, this.hoop); K.wipe(this.ball); K.wipe(this.hoop); }
+      if (this.ball) { this.live.remove(this.ball, this.hoop, this.halo); K.wipe(this.ball); K.wipe(this.hoop); K.wipe(this.halo); this.halo.geometry.dispose(); this.halo.material.map.dispose(); this.halo.material.dispose(); }
 
       const m = 620, bg = K.canvasTex(1024, Math.round(1024 * (H + m * 2) / (W + m * 2)), (ctx, cw, ch) => {
         ctx.fillStyle = '#0f4026'; ctx.fillRect(0, 0, cw, ch);
@@ -82,8 +82,9 @@
       const seams = geo.seams.map((q) => { const a = up(q[0], 1.0), b = up(q[1], 1.0); return tint(rod(a.toArray(), b.toArray(), R * 0.022, 5), 0x4a525c); });
       this.ball = K.solid(merge([tint(new THREE.SphereGeometry(R, 28, 20), 0xffffff), tint(pent, 0x1c2530), ...seams]), K.shiny({ shininess: 70, specular: 0x555555 }), this.line);
       this.live.add(this.round(this.ball));
-      this.hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 4, 8), new THREE.MeshPhongMaterial({ color: '#f4c430', emissive: '#f4a010', specular: 0x888888, shininess: 60 }));
+      this.hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 4, 8), new THREE.MeshPhongMaterial({ color: '#ffd23a', emissive: '#ffb400', specular: 0xffffff, shininess: 80 }));
       this.hoop.rotation.x = -Math.PI / 2; this.hoop.castShadow = true; this.live.add(this.hoop);
+      this.halo = this._glow(r.world.tokens[0].r, '255,214,50'); this.live.add(this.halo);
       this.shade(W / 2, H / 2, W * 0.62);
     }
 
@@ -105,24 +106,44 @@
       return g;
     }
 
-    draw(r, rect, active) {
+    /** Light on the turf round a token of radius R, in an 'r,g,b' color. `line`: with a crisp white ring. */
+    _glow(R, c, line) {
+      const size = R * 4.6, tex = K.canvasTex(256, 256, (ctx) => {
+        const k = 256 / size, g = ctx.createRadialGradient(128, 128, R * k, 128, 128, 126);
+        g.addColorStop(0, 'rgba(' + c + ',0.95)'); g.addColorStop(0.35, 'rgba(' + c + ',0.5)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+        if (!line) return;
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 5.5 * k; ctx.beginPath(); ctx.arc(128, 128, (R + 7) * k, 0, Math.PI * 2); ctx.stroke();
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      m.position.y = 1.4; m.visible = false; return m;
+    }
+
+    draw(r, rect, active, up) {
       const w = r.world, t = global.performance.now() / 1000;
       if (w !== this.world) this._reset(r);
       this.over(rect, { tilt: 0.65 });
+      const beat = 0.5 + 0.5 * Math.sin(t * 3.4);   // every glow breathes together
       w.tokens.forEach((k) => {
         const id = k.team + k.idx;
         let g = this.tokens.get(id);
-        if (!g) this.tokens.set(id, g = this._token(k));
+        if (!g) { this.tokens.set(id, g = this._token(k)); g.add(g.userData.glow = this._glow(k.r, k.team === 'red' ? '255,96,80' : '110,180,255', true)); }
         g.position.set(k.x, 0, k.y);
+        const glow = g.userData.glow, on = up === k.team;
+        glow.userData.k = Math.max(0, Math.min(1, (glow.userData.k || 0) + (on ? 0.07 : -0.1)));
+        glow.visible = glow.userData.k > 0; glow.material.opacity = glow.userData.k * (0.7 + beat * 0.3); glow.scale.setScalar(1 + beat * 0.07);
       });
       // The selected token wears a glowing hoop around its middle.
       const pick = active && w.tokens.find((k) => k.team === active.team && k.idx === active.idx);
       this.hoop.visible = !!pick;
+      this.halo.userData.k = pick ? Math.min(1, (this.halo.userData.k || 0) + 0.12) : 0;
+      this.halo.visible = !!pick;
       if (pick) {
         if (!this.hoop.geometry.parameters || this.hoop.geometry.parameters.radius !== pick.r + 4.5) { this.hoop.geometry.dispose(); this.hoop.geometry = new THREE.TorusGeometry(pick.r + 4.5, 3.6, 16, 80); }
         const pulse = 0.5 + 0.5 * Math.sin(t * 7);
         this.hoop.position.set(pick.x, TOKEN_H / 2, pick.y); this.hoop.scale.set(1 + pulse * 0.07, 1 + pulse * 0.07, 1);
-        this.hoop.material.emissiveIntensity = 0.12 + pulse * 0.28;
+        this.hoop.material.emissiveIntensity = 0.45 + pulse * 0.4;
+        this.halo.position.set(pick.x, 1.8, pick.y); this.halo.scale.setScalar(1 + beat * 0.07); this.halo.material.opacity = this.halo.userData.k * (0.7 + beat * 0.3);
       }
       const b = w.ball, m = r._ballRot;
       this.ball.position.set(b.x, b.r, b.y);

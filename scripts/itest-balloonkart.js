@@ -45,50 +45,59 @@ function engine() {
   }
   {
     const { game, run, a, b, put } = match();
-    put(b, 28, 24); put(a, -28, -20, 0);
+    put(b, 36, 30); put(a, -35, -20, 0);
     run(500); assert(Math.abs(a.speed) < 0.1, 'karts wait for the gas');
     game.input('p1', { g: 1 }); run(900); const quick = a.speed; assert(quick > 10, 'gas drives forward');
     game.input('p1', { g: 0, b: 1 }); run(250); assert(a.speed < quick - 6 && a.speed >= 0, 'the brake slows it first');
     run(900); assert(a.speed < -5, 'then backs it up');
     const heading = a.a; game.input('p1', { d: 1 }); run(300); assert(a.a > heading, 'steering flips in reverse');
-    game.release('p1'); put(a, -28, -20, 0); game.input('p1', { d: 1, g: 1 }); run(900); assert(a.a < -0.3, 'right on the stick turns right');
+    game.release('p1'); put(a, -35, -20, 0); game.input('p1', { d: 1, g: 1 }); run(900); assert(a.a < -0.3, 'right on the stick turns right');
   }
   {
     const { game, run, a, b, put } = match();
-    put(b, 28, 24); put(a, 0, 20, 0); game.input('p1', { g: 1 }); run(1500);
-    assert(a.z < 30 && a.y < 0.1, 'a deck wall stops a kart');
-    put(a, 27, 36, -Math.PI / 2); run(1600); assert(a.y > 2.9, 'its ramp leads up to it');
-    put(a, 32, 0, -Math.PI / 2); let top = 0, flew = false; for (let i = 0; i < 130; i++) { run(FRAME); top = Math.max(top, a.y); flew = flew || a.air; }
+    put(b, 36, 30); put(a, 9, 32, 0); game.input('p1', { g: 1 }); run(1500);
+    assert(a.z < 42 && a.y < 0.1, 'a deck wall stops a kart');
+    put(a, 32, 49, -Math.PI / 2); run(1900); assert(a.y > 2.9, 'its ramp leads up to it');
+    put(a, 36, 0, -Math.PI / 2); let top = 0, flew = false; for (let i = 0; i < 130; i++) { run(FRAME); top = Math.max(top, a.y); flew = flew || a.air; }
     assert(flew && top > 2.4, 'a gold ramp launches it');
   }
   {
     const { game, clock, run, a, b, put } = match();
-    game.boxes = [{ x: -28, z: -20, y: 0, ready: 0 }];
-    put(b, 28, 24); put(a, -28, -20);
+    game.boxes = [{ x: -35, z: -20, y: 0, ready: 0 }];
+    put(b, 36, 30); put(a, -35, -20);
     assert(run(50).some((e) => e.type === 'pickup')); assert(a.item);
     assert.equal(game.use(a, clock.t), false, 'not while it is still rolling');
     assert(run(ROLL_MS + 40).some((e) => e.type === 'ready')); assert.equal(game.use(a, clock.t), true); assert.equal(a.item, null);
   }
   {
     const { game, clock, run, a, b, put } = match({ balloons: 2 });
-    const fire = (item, gap) => { put(a, -28, -26); put(b, -28, -26 + gap); a.item = item; assert(game.use(a, clock.t)); return run(1500); };
-    b.shieldUntil = clock.t + 5000;
-    assert(fire('disc', 8).some((e) => e.type === 'block')); assert.equal(b.balloons, 2, 'a force field takes the hit');
+    const fire = (item, gap) => { put(a, -35, -26); put(b, -35, -26 + gap); a.item = item; assert(game.use(a, clock.t)); return run(1500); };
     const hit = fire('disc', 8).find((e) => e.type === 'pop');
     assert.deepEqual({ ...hit }, { type: 'pop', id: 'p2', by: 'p1', how: 'disc', left: 1, out: false });
     fire('disc', 8); assert.equal(b.balloons, 1, 'a flashing kart cannot be hit again');
     run(SAFE_MS);
-    b.overUntil = clock.t + 1600; fire('disc', 8); assert.equal(b.balloons, 1, 'nothing stops Overdrive');
+    b.overUntil = clock.t + 1600; fire('disc', 8); assert.equal(b.balloons, 1, 'nothing gets through Spike Armor');
     run(200); const blast = fire('bomb', 13); assert(blast.some((e) => e.type === 'boom'));
     assert(blast.some((e) => e.type === 'pop' && e.how === 'bomb' && e.out));
     assert.equal(game.phase, PHASES.FINAL); assert.equal(game.winnerId, 'p1'); assert.deepEqual([a.place, b.place, a.pops], [1, 2, 2]);
     assert(game.start(clock.t, true)); assert.equal(game.snapshot(clock.t).count, 3, 'a rematch counts at once'); assert.equal(game.karts[1].balloons, 2);
   }
   {
+    // A Blast Orb goes off as it lands and burns on, but never takes two balloons off one kart.
+    const { game, clock, run, a, b, put } = match();
+    const drop = (x) => { b.safeUntil = 0; b.balloons = 3; put(a, -35, -20); put(b, x, -20); game.shots = [{ id: 1, owner: a.id, type: 'bomb', x: -35, z: -20, y: 1, vx: 0, vz: 0, vy: 0, until: clock.t + 6000 }]; };
+    const pops = (events) => events.filter((e) => e.type === 'pop').length;
+    drop(-27); const first = run(200); assert(first.some((e) => e.type === 'boom') && pops(first) === 1, 'it explodes the moment it lands');
+    let more = []; for (let i = 0; i < 40; i++) { put(b, -32, -20); more = more.concat(run(50)); }
+    assert(more.some((e) => e.type === 'erupt') && !pops(more) && b.balloons === 2, 'one bomb, one balloon, even parked in the fire'); assert.equal(a.balloons, 3, 'your own fire is safe');
+    drop(-15); assert.equal(pops(run(1000)), 0); put(b, -30, -20); assert.equal(pops(run(100)), 1, 'driving into it later still counts');
+    drop(-15); run(Arena.ORB.ms + 200); put(b, -30, -20); assert.equal(pops(run(500)), 0, 'then it burns out'); assert.equal(game.shots.length, 0);
+  }
+  {
     // Soft lock-on: small misses are put right, bigger ones and dodges aren't, and CPUs get no help.
     const { game, clock, run, a, b, put } = match({ balloons: 5 });
     const shoot = (item, angle, { gap = 20, swerve = 0, cpu = false, drift = 0 } = {}) => {
-      b.safeUntil = b.shieldUntil = 0; put(a, -26, -20, angle * Math.PI / 180); put(b, -26, -20 + gap, Math.PI / 2); b.vx = drift; b.speed = drift;
+      b.safeUntil = 0; put(a, -35, -20, angle * Math.PI / 180); put(b, -35, -20 + gap, Math.PI / 2); b.vx = drift; b.speed = drift;
       a.item = item; a.cpu = cpu; const aim = game.findAim(a, item, clock.t); assert(game.use(a, clock.t)); a.cpu = false;
       if (swerve) { b.x += swerve; }
       return { aim, hit: run(1400).some((e) => e.type === 'pop') };
@@ -99,16 +108,16 @@ function engine() {
     const dodge = shoot('disc', 0, { swerve: 5 }); assert(dodge.aim.on && !dodge.hit, 'a locked shot can still be dodged');
     const orb = shoot('bomb', 3, { gap: 15 }); assert(orb.aim.on && orb.hit, 'an orb is thrown a touch further to reach');
     assert.equal(shoot('bomb', 0, { gap: 27 }).aim.on, false, 'but not from anywhere');
-    put(a, 0, 20); put(b, 0, 36); assert.equal(game.findAim(a, 'disc', clock.t + 9000), null, 'no locking on through a wall');
+    put(a, 9, 32); put(b, 9, 47); assert.equal(game.findAim(a, 'disc', clock.t + 9000), null, 'no locking on through a wall');
   }
   {
     const { game, clock, run, a, b, put } = match();
-    put(a, -28, -20); put(b, -28, -17); a.overUntil = clock.t + 3000; game.input('p1', { g: 1 });
-    assert(run(600).some((e) => e.type === 'pop' && e.how === 'overdrive' && e.by === 'p1'), 'ramming in Overdrive pops');
+    put(a, -35, -20); put(b, -35, -16); a.overUntil = clock.t + 3000; game.input('p1', { g: 1 });
+    assert(run(600).some((e) => e.type === 'pop' && e.how === 'spikes' && e.by === 'p1'), 'ramming with Spike Armor pops');
   }
   {
     const { game, run, a, b, put } = match();
-    put(a, -28, -20); put(b, 28, 24); b.balloons = 2; run(ROUND_MS + 100);
+    put(a, -35, -20); put(b, 36, 30); b.balloons = 2; run(ROUND_MS + 100);
     assert.equal(game.phase, PHASES.FINAL); assert.equal(game.winnerId, 'p1', 'most balloons wins on time');
   }
   {

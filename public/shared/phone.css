@@ -13,26 +13,29 @@ html[data-game="twentyfour"]     { --ph-top: #f97316; --ph-low: #c2520c; --ph-ac
 html[data-game="herdmind"]       { --ph-top: #2f86cf; --ph-low: #3f8f34; --ph-accent: #e86aa6; --ph-deep: #b33f76; --ph-ink: #fff; }
 html[data-game="camo"]           { --ph-top: #2e1c47; --ph-low: #17351f; --ph-accent: #8fd12f; --ph-deep: #5a8a14; --ph-ink: #1a2408; }
 html[data-game="catclash"]       { --ph-top: #d3522b; --ph-low: #a5401f; --ph-accent: #e4572e; --ph-deep: #a83513; --ph-ink: #fff; }
-html[data-game="noggle"]         { --ph-top: #1e5f4f; --ph-low: #123e33; --ph-accent: #e6a93a; --ph-deep: #a06d12; --ph-ink: #241a08; }
+html[data-game="noggle"]         { --ph-top: #9c5f31; --ph-low: #6b3d1c; --ph-accent: #e6a93a; --ph-deep: #a06d12; --ph-ink: #241a08; }
 html[data-game="stackingroyale"] { --ph-top: #3d1f99; --ph-low: #180b45; --ph-accent: #a855f7; --ph-deep: #6d28d9; --ph-ink: #fff; }
 html[data-game="hearts"]         { --ph-top: #174f38; --ph-low: #0a2a1c; --ph-accent: #e0304c; --ph-deep: #9c1a30; --ph-ink: #fff; }
 html[data-game="spades"]         { --ph-top: #1f3468; --ph-low: #0c1734; --ph-accent: #4f7bff; --ph-deep: #2a49b0; --ph-ink: #fff; }
 html[data-game="bigtwo"]         { --ph-top: #124a42; --ph-low: #062522; --ph-accent: #e0304c; --ph-deep: #9c1a30; --ph-ink: #fff; }
 html[data-game="holdempoker"]    { --ph-top: #174f38; --ph-low: #0a2a1c; --ph-accent: #ffc53d; --ph-deep: #b98500; --ph-ink: #241a08; }
 html[data-game="liarsdice"]      { --ph-top: #3d2416; --ph-low: #1a0e07; --ph-accent: #ffc53d; --ph-deep: #b98500; --ph-ink: #241a08; }
-html[data-game="shootball"]      { --ph-top: #15703f; --ph-low: #0a3d22; --ph-accent: #2fbf5f; --ph-deep: #1a7a3a; --ph-ink: #fff; }
+html[data-game="shootball"]      { --ph-top: #17573a; --ph-low: #0e1a3c; --ph-accent: #2fbf5f; --ph-deep: #1a7a3a; --ph-ink: #fff; }
 html[data-game="rankfive"]       { --ph-top: #8c1730; --ph-low: #47101c; --ph-accent: #ffb52e; --ph-deep: #a86a08; --ph-ink: #241a08; }
 html[data-game="chompman"]       { --ph-top: #16164a; --ph-low: #08081f; --ph-accent: #ffd21f; --ph-deep: #b98f00; --ph-ink: #241a08; }
 html[data-game="bombbrawl"]      { --ph-top: #2a2260; --ph-low: #0f0b2a; --ph-accent: #ff7a1f; --ph-deep: #b34a08; --ph-ink: #fff; }
 html[data-game="nockey"]         { --ph-top: #1d4a72; --ph-low: #0c2136; --ph-accent: #3d9be8; --ph-deep: #22649e; --ph-ink: #fff; }
 html[data-game="nong"]           { --ph-top: #35125e; --ph-low: #0d0620; --ph-accent: #ff4d8d; --ph-deep: #b02a5c; --ph-ink: #fff; }
-html[data-game="blobball"]       { --ph-top: #15738a; --ph-low: #0b3650; --ph-accent: #ff9f2e; --ph-deep: #b8640c; --ph-ink: #fff; }
+html[data-game="blobball"]       { --ph-top: #6a3d86; --ph-low: #1b2250; --ph-accent: #ff9f2e; --ph-deep: #b8640c; --ph-ink: #fff; }
 html[data-game="ragdollrumble"]  { --ph-top: #4a2660; --ph-low: #1f1030; --ph-accent: #f0263f; --ph-deep: #a01428; --ph-ink: #fff; }
 html[data-game="balloonkart"] { --ph-top: #1c1150; --ph-low: #0d0826; --ph-accent: #ff2f86; --ph-deep: #a30f58; --ph-ink: #fff; }
 
 html[data-game] { --bg: var(--ph-top); --bg-deep: var(--ph-low); background: var(--ph-low); }
 /* Weak on purpose: pages that paint their own backdrop from --bg (a player's color, "your turn") keep it. */
 :where(html[data-game]) body { background: linear-gradient(180deg, var(--ph-top), var(--ph-low)) fixed; }
+
+/* "The host left" and "match in progress" cover the whole phone, so they wear the same backdrop. */
+html[data-game] body:not(.pink-theme) .host-absent-overlay { background: linear-gradient(180deg, var(--ph-top), var(--ph-low)); }
 
 /* The main button is the Host's Start button. */
 html[data-game] :is(.btn-primary, .primary, .join-btn) {
@@ -55,7 +58,6 @@ html[data-game="stackingroyale"] a.overlay-practice-link { color: #fff; }
 html[data-game="stackingroyale"] a.practice-link { color: #fff; }
 html[data-game="stackingroyale"] :is(.board-frame, .spectate-board, .join-brand-art) { background: var(--board); }
 html[data-game="stackingroyale"] :is(.board-overlay, .gameover-banner) { background: #150b38ec; }
-html[data-game="stackingroyale"] .host-absent-overlay { background: rgba(24, 11, 69, 0.97); }
 html[data-game="stackingroyale"] .confirm-strip .secondary { background: #4c26b8; }
 html[data-game="stackingroyale"] .lobby-wait .pulse { animation-name: phPulse; }
 @keyframes phPulse { 0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.6); } 70% { box-shadow: 0 0 0 20px rgba(168, 85, 247, 0); } 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); } }
@@ -72,6 +74,27 @@ html[data-game="catclash"] #doneBtn { border: 3px solid #fff; }
 
 /* 24 plays on warm paper, like the floor of its 3D stage. */
 html[data-game="twentyfour"] body.player { background: linear-gradient(180deg, #ffb066 0%, #ffe2bd 26%, #fff4e4 100%) fixed; }
+
+/* Noggle: the Host's wooden table, with the letters in its green tray. */
+html[data-game="noggle"] { --gold: #ffe08a; --tray: #1e6b57; --rim: #6d3c1f; }
+html[data-game="noggle"] :is(body, body .host-absent-overlay.host-absent-overlay) {
+  background:
+    repeating-linear-gradient(180deg, rgba(52, 24, 6, 0.55) 0 2px, rgba(255, 214, 160, 0.12) 2px 3px, transparent 3px 104px),
+    repeating-linear-gradient(180deg, rgba(255, 205, 140, 0.09) 0 104px, transparent 104px 208px, rgba(50, 22, 6, 0.1) 208px 312px),
+    repeating-linear-gradient(179.3deg, rgba(64, 30, 8, 0.13) 0 1px, transparent 1px 6px, rgba(64, 30, 8, 0.07) 6px 8px, transparent 8px 15px),
+    linear-gradient(180deg, var(--ph-top), var(--ph-low)) fixed;
+}
+/* Drawn as shadows, so the board keeps its exact size and the traced line stays on the letters. */
+html[data-game="noggle"] .b-board { border-radius: 8px; background: var(--tray); box-shadow: 0 0 0 5px var(--tray), 0 0 0 11px var(--rim), 0 0 0 12px rgba(255, 205, 150, 0.35), 0 16px 22px 8px rgba(40, 18, 4, 0.4); }
+html[data-game="noggle"] .board-holder { margin: 10px 0 14px; }
+html[data-game="noggle"] .found-section { background: var(--tray); box-shadow: inset 0 0 0 4px var(--rim), inset 0 6px 12px 4px rgba(0, 0, 0, 0.22); margin-bottom: 12px; padding: 14px 16px; }
+html[data-game="noggle"] .tc-btn:not(.tc-submit) { background: rgba(52, 24, 6, 0.5); }
+html[data-game="noggle"] .current-word.empty { color: rgba(255, 255, 255, 0.8); }
+html[data-game="noggle"] :is(.join-brand, .join-hero h1, .join-hero p, .join-form label, .p-header .name, .current-word, .lobby-wait, .word-feedback, .final-card h1, .rank-line) { text-shadow: 0 1px 3px rgba(40, 18, 4, 0.65); }
+html[data-game="noggle"] .lobby-wait .pulse { background: var(--tray); box-shadow: 0 0 0 6px var(--rim); animation: none; }
+html[data-game="noggle"] .player-attribution { color: rgba(255, 255, 255, 0.72); }
+html[data-game="noggle"] :is(.host-absent-card, .size-card) { background: rgba(52, 24, 6, 0.42); }
+html[data-game="noggle"] .practice-overlay { background: rgba(40, 18, 4, 0.74); }
 
 /* Empire: the castle's royal red and gold, with the same white cards as everyone else. */
 html[data-game="empire"] { background-image: none; }

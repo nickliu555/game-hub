@@ -54,6 +54,10 @@ class Game {
       currentTeam: null,      // 'red' | 'blue' — whose turn it is
       currentPlayerId: null,  // player id allowed to aim right now
       currentPlayerName: null,
+      // Who shot last on each side, and who's due once the shot or goal being shown is over:
+      // a refreshed host picks the shooting order back up from these.
+      lastShooter: { red: null, blue: null },
+      next: null,             // { team, kickoff } or null while a turn is under way
       winner: null,           // 'red' | 'blue' | null
       // Resting board snapshot pushed by the host each turn boundary so a host
       // refresh can restore the exact positions (turn-based => cheap + exact).
@@ -248,8 +252,14 @@ class Game {
     if (team === 'red' || team === 'blue') this.match.currentTeam = team;
     if (typeof playerId === 'string' || playerId === null) this.match.currentPlayerId = playerId;
     if (typeof playerName === 'string' || playerName === null) this.match.currentPlayerName = playerName;
+    if (this.match.currentTeam && typeof playerId === 'string') this.match.lastShooter[this.match.currentTeam] = playerId;
+    this.match.next = null;
     if (Number.isFinite(red)) this.match.redScore = red | 0;
     if (Number.isFinite(blue)) this.match.blueScore = blue | 0;
+  }
+  /** The current turn is over and `team` is up next, with a kickoff if there was a goal. */
+  setNext(team, kickoff) {
+    if (TEAMS.includes(team)) this.match.next = { team, kickoff: !!kickoff };
   }
   setScore(redScore, blueScore) {
     if (Number.isFinite(redScore)) this.match.redScore = redScore | 0;
@@ -265,6 +275,7 @@ class Game {
     this.match.winner = winner === 'red' || winner === 'blue' ? winner : null;
     this.match.currentPlayerId = null;
     this.match.currentTeam = null;
+    this.match.next = null;
   }
 
   /** Reactions are a downtime-only thing: lobby and final results. */
@@ -311,6 +322,8 @@ class Game {
       currentTeam: this.match.currentTeam,
       currentPlayerId: this.match.currentPlayerId,
       currentPlayerName: this.match.currentPlayerName,
+      lastShooter: this.match.lastShooter,
+      next: this.match.next,
       winner: this.match.winner,
       board: this.match.board,
     };

@@ -331,9 +331,10 @@ function mountShootBall(app, httpServer, opts) {
         goalTarget: game.match.goalTarget,
       });
     });
-    socket.on('host:board', ({ tokens, ball } = {}) => {
+    socket.on('host:board', ({ tokens, ball, next } = {}) => {
       if (role !== 'host') return;
       game.setBoard({ tokens, ball });
+      if (next) game.setNext(next, false);
     });
     socket.on('host:countdown', ({ n } = {}) => {
       if (role !== 'host') return;
@@ -355,6 +356,7 @@ function mountShootBall(app, httpServer, opts) {
       if (role !== 'host') return;
       touchActivity();
       game.setScore(red, blue);
+      if (team === 'red' || team === 'blue') game.setNext(team === 'red' ? 'blue' : 'red', true);
       ns.to(PLAYER_ROOM).emit('m:goal', { team, red: game.match.redScore, blue: game.match.blueScore });
     });
     socket.on('host:matchEnd', ({ winner, red, blue } = {}) => {

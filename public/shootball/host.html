@@ -90,20 +90,17 @@
     <!-- ============ MATCH ============ -->
     <section class="view match" id="view-match">
       <div class="scoreboard">
-        <div class="sb-team sb-red">
-          <span class="sb-name" id="sbRedName">Red</span>
+        <div class="sb-team sb-red" id="sbRed">
+          <div class="sb-names" id="sbRedNames"></div>
           <span class="sb-score" id="sbRedScore">0</span>
         </div>
         <div class="sb-mid">
           <div class="sb-target" id="sbTarget">First to 3</div>
         </div>
-        <div class="sb-team sb-blue">
+        <div class="sb-team sb-blue" id="sbBlue">
           <span class="sb-score" id="sbBlueScore">0</span>
-          <span class="sb-name" id="sbBlueName">Blue</span>
+          <div class="sb-names" id="sbBlueNames"></div>
         </div>
-      </div>
-      <div class="turn-banner red" id="turnBanner">
-        <span id="turnText"><b>Red</b> to shoot</span>
       </div>
       <div class="pitch-wrap">
         <canvas id="pitch"></canvas>

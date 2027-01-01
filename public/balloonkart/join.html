@@ -11,25 +11,43 @@
   <script src="/shared/iris-preload.js"></script>
   <link rel="stylesheet" href="/shared/iris.css">
   <script src="/shared/iris.js" defer></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/icons.css">
   <link rel="stylesheet" href="/balloonkart/css/base.css">
-  <link rel="stylesheet" href="/balloonkart/css/player.css">
+  <link rel="stylesheet" href="/balloonkart/css/join.css">
   <link rel="stylesheet" href="/shared/phone.css">
   <link rel="stylesheet" href="/shared/touchlock.css">
 </head>
 <body class="join">
-  <main class="phone-card">
-    <img class="game-icon" src="/shared/icons/balloonkart.webp" alt="">
-    <h1>Balloon Kart</h1>
-    <form id="joinForm" autocomplete="off">
-      <label for="nameInput">Driver name</label>
-      <input id="nameInput" maxlength="18" autocomplete="given-name" enterkeyhint="go" required>
-      <button class="btn-primary" type="submit" disabled>Join battle</button>
-      <p id="joinError" role="status"></p>
+  <div class="join-brand"><img class="game-icon" src="/shared/icons/balloonkart.webp" alt=""> Balloon Kart</div>
+
+  <div class="join-hero">
+    <h1>Join the game</h1>
+    <p>Enter your name to grab a kart</p>
+
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <label for="nameInput">Your Name:</label>
+      <input id="nameInput" type="text" maxlength="18" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Enter your name" required>
+      <button type="submit" class="btn-primary" disabled>Join</button>
+      <div id="errorMsg" class="error-msg" aria-live="polite"></div>
     </form>
-  </main>
-  <div class="phone-overlay" id="joinLock"><strong>Waiting for the host…</strong></div>
-  <footer class="player-attribution">Developed by Nick Liu</footer>
+  </div>
+
+  <div class="player-attribution"><div>Developed by Nick Liu (with help from Claude)</div></div>
+
+  <div class="host-absent-overlay" id="joinLock">
+    <div class="host-absent-card">
+      <div class="icon"><img class="game-icon" src="/shared/icons/balloonkart.webp" alt=""></div>
+      <div class="title" id="lockTitle">Connecting…</div>
+      <div class="sub"><span class="pulse-dot"></span> <span id="lockText">Finding the game.</span></div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/balloonkart/js/join.js"></script>
 </body>

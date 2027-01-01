@@ -5,41 +5,33 @@
   if (!playerId) { leave(); return; }
   const $ = id => document.getElementById(id);
   const socket = io('/balloonkart', { transports: ['polling', 'websocket'] });
-  const WEAPONS = ['disc', 'bomb', 'shield', 'overdrive'], tint = { disc: '#25e0ff', bomb: '#ff6a2a', shield: '#3dffa0', overdrive: '#ffd21f' };
+  const WEAPONS = ['disc', 'bomb', 'spikes'], tint = { disc: '#25e0ff', bomb: '#ff6a2a', spikes: '#ffd21f' };
   const row = new window.BalloonRow($('balloons'));
-  const buttons = [...$('reactions').querySelectorAll('button')];
-  let state, player, present = true, muted, seated = false, pointer = null, origin = 0;
-  let cooldown, timer, lastSend = 0, roller, sent = '';
+  const bar = $('reactionBar'), buttons = [...bar.querySelectorAll('.reaction-btn')];
+  let state, player, present = true, muted, seated = false, kicked = false, pointer = null, origin = 0;
+  let reactAt = 0, ticking, timer, lastSend = 0, roller, sent = '';
   const held = { d: 0, g: 0, b: 0 };
 
   function vibrate(value) { if (typeof navigator.vibrate === 'function') navigator.vibrate(value); }
-  function message(title, detail, name) {
-    const output = $('title');
-    output.textContent = title;
-    if (name) {
-      const el = document.createElement('span'); el.className = 'pname'; el.style.color = name.color; el.textContent = name.name;
-      output.prepend(el);
-    }
-    $('detail').textContent = detail;
-  }
+  function show(name) { for (const v of ['lobby', 'controller', 'out', 'final', 'kicked']) $(`view-${v}`).hidden = v !== name; document.body.classList.toggle('driving', name === 'controller'); }
   function render() {
-    if (!state || !seated) return;
-    const { phase, balloons, count, winner } = state;
-    const drive = (phase === 'COUNTDOWN' || phase === 'PLAYING') && balloons > 0;
-    $('info').hidden = drive; $('controller').hidden = !drive; document.body.classList.toggle('driving', drive);
+    if (!state || !seated || kicked) return;
+    const { phase, balloons, count, place, winner } = state, playing = phase === 'COUNTDOWN' || phase === 'PLAYING', drive = playing && balloons > 0;
+    show(phase === 'LOBBY' ? 'lobby' : phase === 'FINAL' ? 'final' : drive ? 'controller' : 'out');
     if (!drive || !present) release();
-    $('driver').textContent = player.name;
+    $('driver').textContent = $('lobbyName').textContent = player.name;
     row.set(balloons, state.max); drawSlot();
-    const cover = !present ? 'Waiting for the host…' : phase === 'COUNTDOWN' && drive ? (count || 'Get ready') : '';
-    $('cover').hidden = !cover; $('cover').classList.toggle('see-through', !!present && phase === 'COUNTDOWN'); $('coverText').textContent = cover;
-    const downtime = phase === 'LOBBY' || phase === 'FINAL';
-    $('reactions').hidden = !downtime || !present || !!muted;
+    $('count').hidden = !(drive && present && phase === 'COUNTDOWN'); $('count').textContent = count || 'Get ready';
+    if (phase === 'FINAL' && winner) {
+      const won = winner.id === playerId, who = document.createElement('span'); who.className = 'pname'; who.style.color = winner.color; who.textContent = winner.name;
+      $('finalEmoji').textContent = won ? '🏆' : '🏁'; $('finalTitle').replaceChildren(...(won ? ['You win!'] : [who, ' wins!']));
+      const pops = `${state.pops} ${state.pops === 1 ? 'pop' : 'pops'}`;
+      $('finalSub').textContent = won ? pops : `You came ${['1st', '2nd', '3rd', '4th'][place - 1] || 'last'} · ${pops}`;
+    }
+    $('hostAbsent').hidden = present;
+    const react = (phase === 'LOBBY' || phase === 'FINAL') && present && !muted;
+    bar.hidden = !react; document.body.classList.toggle('reactions-on', react);
     $('attribution').hidden = phase !== 'LOBBY';
-    if (phase === 'LOBBY') message("You're in!", 'Look at the shared screen. Waiting for the host…');
-    else if (phase === 'FINAL' && winner) {
-      if (winner.id === playerId) message('You win!', 'Look up for the results.');
-      else message(' wins!', 'Look up for the results.', winner);
-    } else if (!balloons) message("You're out!", 'Watch the surviving karts on the shared screen.');
   }
   function replay(node, name) { node.classList.remove(name); void node.offsetWidth; node.classList.add(name); }
   /** The item button is the item: spinning while it's being picked, glowing once it's ready. */
@@ -60,14 +52,14 @@
     state = next; render();
   }
   socket.on('connect', () => socket.timeout(5000).emit('player:reconnect', { playerId }, (err, result) => {
-    if (err) { $('cover').classList.remove('see-through'); $('coverText').textContent = 'Could not reconnect. Reload to try again.'; $('cover').hidden = false; return; }
+    if (err) { disconnected(); return; }
     if (!result?.ok) { leave(); return; }
-    sent = ''; player = result.player; present = result.hostPresent; muted = result.muted; seated = true;
+    sent = ''; player = result.player; present = result.hostPresent; muted = result.muted; seated = true; $('reconnect').hidden = true;
     document.body.style.setProperty('--pc', player.color); update(result.state);
   }));
   function disconnected() {
-    seated = false; $('reactions').hidden = true; $('cover').hidden = false;
-    $('cover').classList.remove('see-through'); $('coverText').textContent = 'Reconnecting…'; release();
+    if (kicked) return;
+    seated = false; bar.hidden = true; $('count').hidden = true; $('reconnect').hidden = false; release();
   }
   socket.on('disconnect', disconnected);
   socket.on('connect_error', disconnected);
@@ -76,10 +68,10 @@
   socket.on('state:reactionsMuted', p => { muted = p.muted; render(); });
   socket.on('state:reset', leave);
   socket.on('player:rejected', () => {
-    release(); seated = false;
-    $('cover').hidden = false; $('coverText').textContent = 'Removed from the lobby';
-    setTimeout(leave, 1200);
+    release(); kicked = true; seated = false; localStorage.removeItem(`${key}playerId`);
+    show('kicked'); bar.hidden = $('attribution').hidden = true; document.body.classList.remove('reactions-on');
   });
+  $('rejoinBtn').addEventListener('click', leave);
 
   // ---------------- Driving ----------------
   const stick = $('stick'), knob = $('knob');
@@ -126,15 +118,17 @@
   $('item').addEventListener('pointerdown', e => { e.preventDefault(); if (canUse()) { socket.emit('item', {}); vibrate(20); } });
   $('item').addEventListener('click', e => { if (e.detail === 0 && canUse()) socket.emit('item', {}); });
 
-  function lockReactions(ms) {
-    clearTimeout(cooldown);
-    buttons.forEach(b => { b.disabled = true; });
-    cooldown = setTimeout(() => buttons.forEach(b => { b.disabled = false; }), ms);
+  // ---------------- Reactions ----------------
+  function cool() {
+    cancelAnimationFrame(ticking);
+    const left = reactAt - Date.now(), on = left > 0;
+    buttons.forEach(b => { b.disabled = on; }); $('reactionCooldown').hidden = !on;
+    if (on) { $('reactionCooldown').textContent = `${Math.ceil(left / 1000)}s`; ticking = requestAnimationFrame(cool); }
   }
-  buttons.forEach(button => button.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (button.disabled || !seated || !socket.connected) return;
-    lockReactions(5000);
-    socket.emit('player:reaction', { index: Number(button.dataset.index) }, res => { if (res?.retryInMs) lockReactions(res.retryInMs); });
-  }));
+  bar.addEventListener('pointerdown', e => {
+    const button = e.target.closest('.reaction-btn');
+    if (!button || button.disabled || !seated || !socket.connected) return;
+    e.preventDefault(); reactAt = Date.now() + 5000; cool();
+    socket.emit('player:reaction', { index: Number(button.dataset.reaction) }, res => { if (res?.retryInMs) { reactAt = Date.now() + res.retryInMs; cool(); } });
+  });
 })();

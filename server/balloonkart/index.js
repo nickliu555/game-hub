@@ -22,7 +22,7 @@ module.exports = function mountBalloonKart(app, httpServer, { getPublicBaseUrl }
     return {
       phase: game.phase, count: counting ? Math.max(1, Math.ceil((game.goAt - now) / 1000)) : 0, max: game.config.balloons,
       balloons: k ? k.balloons : 0, pops: k ? k.pops : 0, place: k ? k.place : 0, item: k ? k.item : null, rolling: !!k && k.rollUntil > now,
-      active: k && k.overUntil > now ? 'overdrive' : k && k.shieldUntil > now ? 'shield' : null,
+      active: k && k.overUntil > now ? 'spikes' : null,
       winner: winner ? { id: winner.id, name: winner.name, color: winner.color } : null,
     };
   }

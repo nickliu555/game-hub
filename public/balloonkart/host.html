@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/shared/iris-preload.js"></script>
   <link rel="stylesheet" href="/shared/iris.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/icons.css">
   <link rel="stylesheet" href="/shared/topbar.css">
   <link rel="stylesheet" href="/shared/modal.css">
@@ -65,7 +68,7 @@
               </div>
             </div>
           </div>
-          <div class="players-panel"><div id="slotList" class="slot-list"></div></div>
+          <div id="slotList" class="player-list"></div>
           <div class="lobby-foot">
             <button id="addBotBtn" class="btn-ghost-bot" type="button">🤖 Add CPU</button>
             <div class="config-hint" id="configHint"></div>
@@ -101,9 +104,8 @@
       <p>Pop everyone else's balloons before they pop yours. Last kart with a balloon wins.</p>
       <ul class="how">
         <li><img src="/balloonkart/img/disc.webp" alt=""><span><b>Volt Disc</b><br>Fires ahead and bounces off walls</span></li>
-        <li><img src="/balloonkart/img/bomb.webp" alt=""><span><b>Blast Orb</b><br>Lobbed ahead, pops everyone near it</span></li>
-        <li><img src="/balloonkart/img/shield.webp" alt=""><span><b>Force Field</b><br>Blocks the next hit</span></li>
-        <li><img src="/balloonkart/img/overdrive.webp" alt=""><span><b>Overdrive</b><br>Unstoppable: ram karts to pop them</span></li>
+        <li><img src="/balloonkart/img/bomb.webp" alt=""><span><b>Blast Orb</b><br>Lobbed ahead: explodes on landing and keeps erupting for 2 seconds</span></li>
+        <li><img src="/balloonkart/img/spikes.webp" alt=""><span><b>Spike Armor</b><br>Spikes burst out of your kart: ram people to pop them, and nothing can hit you</span></li>
       </ul>
       <ol>
         <li>On your phone: stick to steer, GAS to go, BRAKE to stop and then back up.</li>

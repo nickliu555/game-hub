@@ -11,6 +11,12 @@
   <script src="/shared/iris-preload.js"></script>
   <link rel="stylesheet" href="/shared/iris.css">
   <script src="/shared/iris.js" defer></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/icons.css">
   <link rel="stylesheet" href="/balloonkart/css/base.css">
   <link rel="stylesheet" href="/balloonkart/css/player.css">
@@ -18,18 +24,41 @@
   <link rel="stylesheet" href="/shared/touchlock.css">
 </head>
 <body class="player">
-  <main class="phone-card" id="info">
-    <img class="game-icon" src="/shared/icons/balloonkart.webp" alt="">
-    <h1 id="title">Connecting…</h1>
-    <p id="detail"></p>
-  </main>
-  <main class="controller" id="controller" hidden>
+  <section class="pview" id="view-lobby" hidden>
+    <div class="lobby-brand"><img class="game-icon" src="/shared/icons/balloonkart.webp" alt=""> Balloon Kart</div>
+    <div class="lobby-card">
+      <div class="lc-you">You're in!</div>
+      <div class="lc-name" id="lobbyName"></div>
+      <div class="lc-wait"><span class="pulse-dot"></span> Waiting for the host to start…</div>
+    </div>
+  </section>
+
+  <section class="pview" id="view-out" hidden>
+    <div class="final-emoji">💥</div>
+    <div class="final-title">You're out!</div>
+    <div class="final-sub">Keep watching the screen.</div>
+  </section>
+
+  <section class="pview" id="view-final" hidden>
+    <div class="final-emoji" id="finalEmoji"></div>
+    <div class="final-title" id="finalTitle"></div>
+    <div class="final-sub" id="finalSub"></div>
+    <div class="final-wait"><span class="pulse-dot"></span> Waiting for the host…</div>
+  </section>
+
+  <section class="pview" id="view-kicked" hidden>
+    <div class="final-emoji">👋</div>
+    <div class="final-title">You were removed</div>
+    <div class="final-sub">The host removed you from the lobby.</div>
+    <button type="button" class="btn-primary" id="rejoinBtn">Join again</button>
+  </section>
+
+  <main class="controller" id="view-controller" hidden>
     <header class="dash"><strong id="driver"></strong><div class="bln-row" id="balloons" role="img"></div></header>
     <button class="slot" id="item" type="button" aria-label="Use item">
       <img src="/balloonkart/img/disc.webp" data-type="disc" alt="" draggable="false">
       <img src="/balloonkart/img/bomb.webp" data-type="bomb" alt="" draggable="false">
-      <img src="/balloonkart/img/shield.webp" data-type="shield" alt="" draggable="false">
-      <img src="/balloonkart/img/overdrive.webp" data-type="overdrive" alt="" draggable="false">
+      <img src="/balloonkart/img/spikes.webp" data-type="spikes" alt="" draggable="false">
     </button>
     <div class="stick" id="stick" aria-label="Steer">
       <svg class="arrows" viewBox="0 0 200 200" aria-hidden="true"><path d="M34 78 12 100l22 22M166 78l22 22-22 22"/></svg>
@@ -41,16 +70,34 @@
     </div>
   </main>
   <div class="ouch" id="ouch" aria-hidden="true"></div>
-  <div class="phone-overlay" id="cover" hidden><strong id="coverText"></strong></div>
-  <div class="reaction-bar" id="reactions" hidden>
-    <button type="button" data-index="0" aria-label="laugh">😂</button>
-    <button type="button" data-index="1" aria-label="fire">🔥</button>
-    <button type="button" data-index="2" aria-label="party">🎉</button>
-    <button type="button" data-index="3" aria-label="shock">😱</button>
-    <button type="button" data-index="4" aria-label="cry">😭</button>
-    <button type="button" data-index="5" aria-label="angry">😡</button>
+  <output class="count" id="count" hidden></output>
+
+  <div class="reaction-bar" id="reactionBar" hidden>
+    <button type="button" class="reaction-btn" data-reaction="0" aria-label="laugh">😂</button>
+    <button type="button" class="reaction-btn" data-reaction="1" aria-label="fire">🔥</button>
+    <button type="button" class="reaction-btn" data-reaction="2" aria-label="party">🎉</button>
+    <button type="button" class="reaction-btn" data-reaction="3" aria-label="shock">😱</button>
+    <button type="button" class="reaction-btn" data-reaction="4" aria-label="cry">😭</button>
+    <button type="button" class="reaction-btn" data-reaction="5" aria-label="angry">😡</button>
+    <div class="reaction-cooldown" id="reactionCooldown" hidden></div>
   </div>
-  <footer class="player-attribution" id="attribution" hidden>Developed by Nick Liu</footer>
+
+  <div class="player-attribution" id="attribution" hidden><div>Developed by Nick Liu (with help from Claude)</div></div>
+
+  <div class="host-absent-overlay" id="hostAbsent" hidden>
+    <div class="host-absent-card">
+      <div class="icon"><img class="game-icon" src="/shared/icons/balloonkart.webp" alt=""></div>
+      <div class="title">Host disconnected</div>
+      <div class="sub"><span class="pulse-dot"></span> Hang tight. This unlocks when the host is back.</div>
+    </div>
+  </div>
+
+  <div class="pause-cover" id="reconnect" hidden>
+    <div class="pc-icon">📶</div>
+    <div class="pc-title">Reconnecting…</div>
+    <div class="pc-sub"><span class="pulse-dot"></span> You still have your kart. Hang tight.</div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/balloonkart/js/balloons.js"></script>
   <script src="/balloonkart/js/player.js"></script>

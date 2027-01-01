@@ -316,6 +316,33 @@ source page passes the destination's theme into `Iris.transitionTo`, which stash
 
 ---
 
+## ✅ The player screen wears the Host screen's color AND theme
+
+Someone looking from the TV to their phone should see the same place. This covers **every**
+phone page (join, player, practice) and **every** state: lobby, gameplay, results, "host left",
+"match in progress", pause, popovers.
+
+- **Match what fills the Host screen, not the brand color.** Look at the Host's lobby **and**
+  its match, and take the phone's backdrop from what covers most of them. (Noggle's logo is
+  green, but its Host is a wooden table with a green tray, so the phone is too.)
+- **Carry over the material when there is one.** If the Host is wood, felt, paper or a night
+  sky, a flat color is too plain: give the phone that surface and frame the main control the
+  way the Host does.
+- **Where it lives:** the page has `<html data-game="…">` and loads `/shared/phone.css` after its
+  own CSS. Each game has a line there: `--ph-top` / `--ph-low` (backdrop) and `--ph-accent` /
+  `--ph-deep` / `--ph-ink` (the Host's Start button). Textures go further down in the same file.
+  Set the same `theme-color` in every phone page's `<head>`, and use `.btn-primary` for the
+  main button.
+- **No leftover colors in the game's own CSS.** Controls, panels, popovers and overlays must use
+  the theme's variables or shades of them, never a hard-coded color from an older look.
+- **Colors with a meaning stay:** a player's or team's color, right/wrong, suits, and warnings.
+- **Changing one means changing the other.** A new sky, table or time of day on the Host (lobby,
+  match or podium) changes the phone in the same piece of work.
+- **Check it side by side** before calling it done: the Host's lobby and match next to the phone's
+  join, lobby, in-game and "host left" screens, with all text still easy to read.
+
+---
+
 ## Mobile / touch (player pages)
 
 - **Mobile-first & cross-browser:** player pages are used on real phones, so they must be
@@ -429,10 +456,5 @@ code inspection alone.
   additionally gated by the host mute and host presence.
 - **A player's name inside a sentence always gets its own colour** (wrap it in the game's
   name span, e.g. `<span class="pname">`), so it reads as a person and not as body text.
-- **Phones wear the Host's colors.** Every phone page has `<html data-game="…">` and loads
-  `/shared/phone.css` after its own CSS; that file holds each game's backdrop and main-button
-  colors, copied from its 3D scene. A new game adds its line there (and a matching
-  `theme-color`), and the main button uses `.btn-primary`. If a Host scene changes color, change
-  the phone with it.
 - Only implement what's asked; don't add unrequested features, comments, or docs.
 - **Do not create markdown files to document changes** unless explicitly requested.

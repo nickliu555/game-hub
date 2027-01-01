@@ -5,8 +5,8 @@
   const render3d = window.BalloonKart3D;
   const stage = window.Stage3D;
   const reactions = ['😂', '🔥', '🎉', '😱', '😭', '😡'];
-  const sound = window.BalloonSound, WEAPONS = ['disc', 'bomb', 'shield', 'overdrive'];
-  const tint = { disc: '#25e0ff', bomb: '#ff6a2a', shield: '#3dffa0', overdrive: '#ffd21f' };
+  const sound = window.BalloonSound, WEAPONS = ['disc', 'bomb', 'spikes'];
+  const tint = { disc: '#25e0ff', bomb: '#ff6a2a', spikes: '#ffd21f' };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer, view = 'lobby', total, muted = false, snapshot, ready = false, frame = 0, last = 0;
   let shownCount = 0, shownPhase, shownSeconds, finalTimer, epoch = 0, wakeLock, cues = [];
@@ -139,7 +139,7 @@
     clock.id = 'clock'; $('scorebar').replaceChildren(...bar.slice(0, half), clock, ...bar.slice(half));
   }
   function setSlot(p, k) {
-    const active = k.over ? 'overdrive' : k.shield ? 'shield' : null, state = k.rolling ? 'rolling' : k.item ? 'ready' : active ? 'active' : '';
+    const active = k.over ? 'spikes' : null, state = k.rolling ? 'rolling' : k.item ? 'ready' : active ? 'active' : '';
     const type = k.rolling ? WEAPONS[Math.floor(performance.now() / 85) % WEAPONS.length] : k.item || active, key = state + type;
     if (p.shown === key) return;
     p.shown = key; p.slot.className = `slot ${state}`; if (type) p.slot.style.setProperty('--ic', tint[type]);
@@ -188,7 +188,7 @@
     } else if (e.type === 'use') { if (play[e.item]) play[e.item](); }
     else if (e.type === 'pickup' || e.type === 'ready') { if (human) play[e.type](); }
     else if (e.type === 'bump') { if (human) play.bump(e.power); }
-    else if (e.type === 'boom' || e.type === 'block' || e.type === 'ricochet') play[e.type]();
+    else if (e.type === 'boom' || e.type === 'erupt' || e.type === 'ricochet') play[e.type]();
   }
   function draw(now) {
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60, map = $('map');

@@ -1,22 +1,87 @@
-body.join, body.player {
-  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(46px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-}
-body.join *, body.player * { touch-action: manipulation; }
-button:disabled { pointer-events: none; }
-.phone-card { width: min(100%, 390px); padding: 24px; border-radius: 22px; text-align: center; background: #170f3ad9; }
-.phone-card > .game-icon { width: 72px; height: 72px; }
-.phone-card h1 { margin-bottom: 8px; }
-.phone-card form { display: grid; gap: 10px; }
-.phone-card input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #6d5fd0; background: #1d1448; color: white; font-size: 16px; }
-#joinError { color: #ffd2e2; }
-.phone-overlay { position: fixed; inset: 0; z-index: 5; padding: 22px; display: grid; place-items: center; background: #0b0624e0; text-align: center; }
-.phone-overlay strong { font-size: clamp(22px, 8vw, 52px); overflow-wrap: anywhere; }
+html { height: 100%; overflow: hidden; }
+body.player { position: fixed; inset: 0; margin: 0; overflow: hidden; overscroll-behavior: none; color: #fff; }
+body.player * { touch-action: manipulation; }
+body.player button:disabled { pointer-events: none; }
 
-body.driving { padding: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 0, #2b1c70, #0a0620 70%) fixed; }
+.pview {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+  text-align: center;
+  min-width: 0;
+}
+/* Leave room for the attribution under the lobby. */
+#view-lobby { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+
+/* ---------------- Lobby / waiting ---------------- */
+.lobby-brand { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.lobby-card {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: inset 0 5px 0 var(--pc);
+  border-radius: 20px;
+  padding: 26px 22px;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.lc-you { font-size: 15px; color: rgba(255,255,255,0.7); font-weight: 700; }
+.lc-name { font-size: 30px; font-weight: 900; overflow-wrap: anywhere; color: var(--pc); }
+.lc-seat { font-size: 16px; font-weight: 800; color: rgba(255,255,255,0.85); overflow-wrap: anywhere; }
+.lc-seat:empty { display: none; }
+.lc-wait { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.72); display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ---------------- Out / final / kicked ---------------- */
+.final-emoji { font-size: 76px; }
+.final-title { font-size: 28px; font-weight: 900; overflow-wrap: anywhere; max-width: 100%; }
+.final-sub { font-size: 18px; font-weight: 700; color: rgba(255,255,255,0.82); overflow-wrap: anywhere; max-width: 100%; }
+.final-wait { margin-top: 10px; font-size: 14px; color: rgba(255,255,255,0.68); display: flex; align-items: center; gap: 8px; }
+#view-kicked .btn-primary {
+  margin-top: 16px;
+  padding: 14px 28px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+/* ---------------- Pause / reconnect covers ---------------- */
+.pause-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(10,6,24,0.92);
+  text-align: center;
+  padding: 26px;
+}
+.pause-cover[hidden] { display: none; }
+#reconnectOverlay { z-index: 45; }
+.pc-icon { font-size: 66px; }
+.pc-title { font-size: 30px; font-weight: 900; }
+.pc-sub { font-size: 15px; color: rgba(255,255,255,0.78); }
+
+@media (max-height: 520px) {
+  .final-emoji { font-size: 52px; }
+  .lobby-card { padding: 16px 20px; }
+  .lc-name { font-size: 24px; }
+}
+
+/* ---------------- Driving ---------------- */
+body.driving { background: radial-gradient(ellipse at 50% 0, #2b1c70, #0a0620 70%) fixed; }
 /* The count sits over the controls, so a thumb can already be on the gas. */
-.phone-overlay.see-through { background: none; pointer-events: none; align-items: start; padding-top: 24vh; }
-.phone-overlay.see-through strong { padding: 0 .35em; border-radius: .25em; background: rgba(10, 6, 32, .8); font-size: clamp(34px, 15vmin, 90px); }
+.count { position: fixed; left: 50%; top: 24vh; z-index: 5; transform: translateX(-50%); padding: 0 .35em; border-radius: .25em; background: rgba(10, 6, 32, .8); font-size: clamp(34px, 15vmin, 90px); font-weight: 900; white-space: nowrap; pointer-events: none; }
 .controller {
   position: fixed; inset: 0; display: grid; gap: clamp(8px, 2.4vmin, 20px);
   padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
@@ -67,14 +132,37 @@ body.player .controller, body.player .controller * { touch-action: none; }
   .gas { height: min(62vh, 260px); }
   .brake { height: min(48vh, 200px); }
 }
+/* ---------------- Reactions ---------------- */
+/* Page-level bar, pinned above the attribution footer: lobby and final only.
+   While it shows, those views keep their content clear of it. */
 .reaction-bar {
-  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(27px + env(safe-area-inset-bottom, 0px));
-  width: min(100% - 16px, 350px); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
+  position: fixed;
+  left: 50%; transform: translateX(-50%);
+  width: min(440px, calc(100% - 24px));
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 999px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  display: flex; align-items: center; justify-content: space-around; gap: 2px;
+  z-index: 7;
 }
-.reaction-bar button { min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: #2a1f60; font-size: 21px; }
-body.player .player-attribution, body.join .player-attribution {
-  position: fixed; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom, 0px));
-  text-align: center; color: rgba(255,255,255,0.55); font-size: 10px; line-height: 1.2;
-  padding: 0 12px; pointer-events: none; z-index: 6;
+.reaction-bar[hidden] { display: none; }
+.reaction-btn {
+  appearance: none; -webkit-appearance: none; background: transparent; border: none;
+  font-size: 30px; line-height: 1; padding: 8px 4px; border-radius: 999px;
+  flex: 1 1 0; min-width: 0; color: inherit;
+  transition: transform 0.08s ease, opacity 0.2s ease;
 }
-.player-attribution[hidden] { display: none; }
+.reaction-btn:not(:disabled):active { transform: scale(1.25); }
+.reaction-btn:disabled { opacity: 0.3; pointer-events: none; }
+.reaction-cooldown {
+  position: absolute; top: -22px; right: 14px; font-size: 11px; color: #fff;
+  background: rgba(0, 0, 0, 0.55); padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
+}
+.reaction-cooldown[hidden] { display: none; }
+body.reactions-on #view-lobby,
+body.reactions-on #view-final { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 360px) {
+  .reaction-btn { font-size: 25px; padding: 8px 0; }
+}

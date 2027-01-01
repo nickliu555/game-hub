@@ -44,13 +44,13 @@
   const startBtn = document.getElementById('startBtn');
 
   const canvas = document.getElementById('pitch');
-  const sbRedName = document.getElementById('sbRedName');
-  const sbBlueName = document.getElementById('sbBlueName');
+  const sbTeams = {
+    red: { el: document.getElementById('sbRed'), names: document.getElementById('sbRedNames') },
+    blue: { el: document.getElementById('sbBlue'), names: document.getElementById('sbBlueNames') },
+  };
   const sbRedScore = document.getElementById('sbRedScore');
   const sbBlueScore = document.getElementById('sbBlueScore');
   const sbTarget = document.getElementById('sbTarget');
-  const turnBanner = document.getElementById('turnBanner');
-  const turnText = document.getElementById('turnText');
   const countOverlay = document.getElementById('countOverlay');
   const coNum = document.getElementById('coNum');
   const turnCard = document.getElementById('turnCard');
@@ -582,8 +582,7 @@
     blueScore = initial ? initial.blue : 0;
     redNames = rosterNames('red');
     blueNames = rosterNames('blue');
-    sbRedName.textContent = redNames.length > 20 ? 'Red' : redNames;
-    sbBlueName.textContent = blueNames.length > 20 ? 'Blue' : blueNames;
+    buildTeamNames();
     sbTarget.textContent = 'First to ' + goalTarget;
 
     world = new window.ShootBall.World();
@@ -599,7 +598,19 @@
     updateScoreboard();
     startLoop();
 
-    if (initial && initial.currentTeam) {
+    if (initial) restoreOrder(initial.lastShooter);
+    if (initial && initial.next) {
+      // Refreshed between turns: a goal was being celebrated, or a shot had just settled.
+      if (initial.next.kickoff && (redScore >= goalTarget || blueScore >= goalTarget)) {
+        endMatch(redScore > blueScore ? 'red' : 'blue', true);
+      } else if (initial.next.kickoff) {
+        world.setFormation();
+        socket.emit('host:board', world.snapshot());
+        beginKickoff(initial.next.team);
+      } else {
+        beginTurn(initial.next.team);
+      }
+    } else if (initial && initial.currentTeam) {
       // Host refreshed mid-match: resume the exact turn from the cached meta.
       resumeTurn(initial.currentTeam, initial.currentPlayerId, initial.currentPlayerName);
     } else {
@@ -628,6 +639,14 @@
     return members[rrIndex[team]];
   }
 
+  /** After a refresh: each team carries on from whoever shot last. */
+  function restoreOrder(lastShooter) {
+    ['red', 'blue'].forEach(function (team) {
+      const id = lastShooter && lastShooter[team];
+      rrIndex[team] = id ? teamMembers(team).findIndex(function (m) { return m.id === id; }) : -1;
+    });
+  }
+
   // `silent` suppresses the turn chime when another cue just played (the kickoff whistle).
   function beginTurn(team, silent) {
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
@@ -638,7 +657,7 @@
       if (!alt) {
         matchState = 'aim';
         currentTeam = team; currentPlayerId = null; currentPlayerName = null;
-        setTurnBanner();
+        showTurn();
         return;
       }
       beginTurnFor(other(team), alt, silent);
@@ -656,7 +675,7 @@
     aimVec = null;
     turnSeq++;
     const waiting = !member.isBot && member.connected === false;
-    setTurnBanner(waiting);
+    showTurn(waiting);
     // Announce whose turn it is before handing over control: 'intro' fails
     // aimAllowed(), so the board stays locked for the length of the card.
     matchState = 'intro';
@@ -691,7 +710,7 @@
     matchState = 'aim';
     turnSeq++;
     const rmember = roster.find(function (r) { return r.id === currentPlayerId; });
-    setTurnBanner(!!(rmember && !rmember.isBot && rmember.connected === false));
+    showTurn(!!(rmember && !rmember.isBot && rmember.connected === false));
     socket.emit('host:turn', {
       team: currentTeam, playerId: currentPlayerId, playerName: currentPlayerName,
       red: redScore, blue: blueScore,
@@ -700,22 +719,32 @@
     if (member && member.isBot) scheduleBotShot(turnSeq, member);
   }
 
-  function setTurnBanner(waiting) {
-    if (!turnBanner) return;
-    turnBanner.classList.remove('red', 'blue');
-    turnBanner.classList.add(currentTeam === 'blue' ? 'blue' : 'red');
-    const teamLabel = currentTeam === 'blue' ? 'Blue' : 'Red';
-    if (waiting && currentPlayerName) {
-      turnText.innerHTML = 'Waiting for <span class="turn-name">' + escapeHtml(currentPlayerName) + '</span> to reconnect\u2026';
-    } else if (currentPlayerName) {
-      turnText.innerHTML = '<b>' + teamLabel + '</b> to shoot \u2014 <span class="turn-name">' + escapeHtml(currentPlayerName) + '</span>';
-    } else {
-      turnText.innerHTML = '<b>' + teamLabel + '</b> to shoot';
-    }
+  function buildTeamNames() {
+    ['red', 'blue'].forEach(function (team) {
+      const box = sbTeams[team].names;
+      box.textContent = '';
+      teamMembers(team).forEach(function (m) {
+        const chip = document.createElement('span'), name = document.createElement('span');
+        chip.className = 'sb-player';
+        chip.dataset.pid = m.id;
+        name.className = 'sb-pname';
+        name.textContent = m.name;
+        chip.appendChild(name);
+        box.appendChild(chip);
+      });
+    });
   }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  /** Light up the team that's shooting and the player taking the shot. `waiting`: they've dropped out for now. */
+  function showTurn(waiting) {
+    ['red', 'blue'].forEach(function (team) {
+      const t = sbTeams[team];
+      t.el.classList.toggle('up', team === currentTeam);
+      t.el.classList.toggle('resting', !!currentTeam && team !== currentTeam);
+      Array.prototype.forEach.call(t.names.children, function (chip) {
+        const on = team === currentTeam && chip.dataset.pid === String(currentPlayerId);
+        chip.classList.toggle('shooting', on);
+        chip.classList.toggle('waiting', on && !!waiting);
+      });
     });
   }
 
@@ -788,11 +817,7 @@
     currentTeam = team;
     currentPlayerId = null; currentPlayerName = null;
     selectedIdx = null; aimVec = null;
-    if (turnBanner) {
-      turnBanner.classList.remove('red', 'blue');
-      turnBanner.classList.add(team === 'blue' ? 'blue' : 'red');
-      turnText.innerHTML = '<b>Team ' + (team === 'blue' ? 'Blue' : 'Red') + '</b> kicking off\u2026';
-    }
+    showTurn();
     onScreen(function () { countIn(team); });
   }
   function countIn(team) {
@@ -832,8 +857,8 @@
     if (respawned.length && renderer) {
       for (const t of respawned) renderer.spawnBurst(t.x, t.y, '#ffffff', 10);
     }
-    socket.emit('host:board', world.snapshot());
     const next = other(currentTeam);
+    socket.emit('host:board', Object.assign(world.snapshot(), { next: next }));
     // Let the board rest for a beat — longer when a token had to pop back out
     // of a net — before the turn card covers the pitch.
     matchState = 'settle';
@@ -942,7 +967,9 @@
         ? { team: currentTeam, idx: selectedIdx, dx: aimVec.dx, dy: aimVec.dy } : null;
       const active = (selectedIdx != null && (matchState === 'aim' || matchState === 'sim'))
         ? { team: currentTeam, idx: selectedIdx } : null;
-      renderer.render({ aim: aim, active: active, dt: dt });
+      // The team that's up glows until somebody picks a token.
+      const up = (matchState === 'intro' || matchState === 'aim') && selectedIdx == null ? currentTeam : null;
+      renderer.render({ aim: aim, active: active, up: up, dt: dt });
     }
   }
 
@@ -1066,7 +1093,7 @@
       clearTurnHold();
       matchState = 'aim';
       selectedIdx = null; aimVec = null;
-      setTurnBanner(true);
+      showTurn(true);
     }
   });
   socket.on('player:rejoined', function (d) {
@@ -1075,7 +1102,7 @@
     if (m) m.connected = true;
     // The player we were waiting on is back — un-wait + resync their controller.
     if (matchState === 'aim' && d.id === currentPlayerId) {
-      setTurnBanner(false);
+      showTurn(false);
       socket.emit('host:turn', {
         team: currentTeam, playerId: currentPlayerId, playerName: currentPlayerName,
         red: redScore, blue: blueScore,
@@ -1128,6 +1155,8 @@
           currentTeam: res.match.currentTeam,
           currentPlayerId: res.match.currentPlayerId,
           currentPlayerName: res.match.currentPlayerName,
+          lastShooter: res.match.lastShooter,
+          next: res.match.next,
         });
       } else if (res.phase === 'FINAL' && res.match) {
         roster = res.match.roster || [];

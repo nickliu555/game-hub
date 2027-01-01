@@ -1,7 +1,7 @@
 :root {
   /* Blob Ball palette: deep sea teal with a sunset-yellow accent. */
-  --bg: #0E4D64;
-  --bg-deep: #081F2D;
+  --bg: #4a2f78;
+  --bg-deep: #171a42;
   --surface: #FFFFFF;
   --ink: #0F2430;
   --ink-soft: #3C5866;
@@ -26,7 +26,7 @@
   --gtb-btn-hover-bg: rgba(255, 255, 255, 0.26);
   --gtb-accent: var(--accent);
   --gtb-danger: #FF5A5A;
-  --gtb-panel-bg: #0B3446;
+  --gtb-panel-bg: #2f2159;
   --gtb-panel-fg: #ffffff;
 
   /* Shared modal theme. */

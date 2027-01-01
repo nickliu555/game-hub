@@ -169,7 +169,7 @@
       if (in3d) {
         const s = this.scale;
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        v.draw(this, { x0: -this.offX / s, x1: (this.canvas.width - this.offX) / s, y0: -this.offY / s, y1: (this.canvas.height - this.offY) / s }, opts.active);
+        v.draw(this, { x0: -this.offX / s, x1: (this.canvas.width - this.offX) / s, y0: -this.offY / s, y1: (this.canvas.height - this.offY) / s }, opts.active, opts.up);
       } else {
         ctx.fillStyle = COL.surround;
         ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -185,7 +185,7 @@
       // Aim (drawn under the tokens so the disc + number stay crisp on top).
       if (opts.aim) this._drawAim(opts.aim);
       if (!in3d) this._drawBall();
-      this._drawTokens(opts.active);
+      this._drawTokens(opts.active, opts.up);
       this._updateParticles(opts.dt || 0.016);
       this._drawParticles();
     }
@@ -373,12 +373,17 @@
       }
     }
 
-    _drawTokens(active) {
+    _drawTokens(active, up) {
       const ctx = this.ctx;
       for (const t of this.world.tokens) {
         const isRed = t.team === 'red';
         const isActive = active && active.team === t.team && active.idx === t.idx;
-        if (this._in3d) continue;   // the 3D view draws the token and its selection hoop
+        if (this._in3d) continue;   // the 3D view draws the token, its glow and its selection hoop
+        if (up === t.team) {
+          const k = 0.5 + 0.5 * Math.sin(performance.now() / 320);
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 + k * 0.4).toFixed(2) + ')'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 7 + k * 5, 0, Math.PI * 2); ctx.stroke();
+        }
         // Shadow.
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.beginPath(); ctx.ellipse(t.x + 3, t.y + 5, t.r, t.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
@@ -404,9 +409,13 @@
     }
     _drawHighlight(t) {
       const ctx = this.ctx, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 140);
+      const R = t.r + 8 + pulse * 4, g = ctx.createRadialGradient(t.x, t.y, t.r, t.x, t.y, R + 7);
+      g.addColorStop(0, 'rgba(255,214,50,0.6)'); g.addColorStop(1, 'rgba(255,214,50,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(t.x, t.y, R + 7, 0, Math.PI * 2); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2, true); ctx.fill();
       ctx.strokeStyle = COL.aim;
       ctx.lineWidth = 4 + pulse * 3;
-      ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 8 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, Math.PI * 2); ctx.stroke();
     }
 
     // Rotate the ball's orientation matrix by rolling it `ang` radians about the

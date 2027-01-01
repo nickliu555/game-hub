@@ -5,20 +5,22 @@
   else root.BalloonArena = make();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const HALF = 42, CORNER = 66;
+  const ORB = { reach: 9.5, ms: 2000 };                // a Blast Orb's fire: how wide, and how long it keeps erupting
+  const HALF = 56, CORNER = 88;
   const STEP = 0.45;                                   // the tallest edge a wheel rolls over
-  const PIT = { r: 12.5, flat: 6, depth: 2.6 };
+  const PIT = { r: 15, flat: 7.5, depth: 2.8 };
   const PAD_H = 3;
-  const DECKS = [-1, 1].map((s) => ({ x0: -10, x1: 10, z0: s < 0 ? -HALF : 30, z1: s < 0 ? -30 : HALF, h: PAD_H }));
+  const DECKS = [-1, 1].map((s) => ({ x0: -13, x1: 13, z0: s < 0 ? -HALF : 42, z1: s < 0 ? -42 : HALF, h: PAD_H }));
   // A ramp climbs along `axis` from height 0 at `from` to `h` at `to`.
   const RAMPS = [];
-  for (const d of DECKS) for (const s of [-1, 1]) RAMPS.push({ axis: 'x', from: s * 23, to: s * 10, a0: d.z0, a1: d.z1, h: PAD_H });
-  for (const s of [-1, 1]) RAMPS.push({ axis: 'x', from: s * 26, to: s * 16.5, a0: -4, a1: 4, h: 2.3, kick: true });
+  for (const d of DECKS) for (const s of [-1, 1]) RAMPS.push({ axis: 'x', from: s * 27, to: s * 13, a0: d.z0, a1: d.z1, h: PAD_H });
+  for (const s of [-1, 1]) RAMPS.push({ axis: 'x', from: s * 30, to: s * 20, a0: -4.5, a1: 4.5, h: 2.5, kick: true });
   const WALLS = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) WALLS.push({ x0: sx * 33 - 1, x1: sx * 33 + 1, z0: sz * 14 - 4.5, z1: sz * 14 + 4.5, h: 1.7 });
-  const PYLONS = [[-20, -17], [20, -17], [-20, 17], [20, 17]].map(([x, z]) => ({ x, z, r: 1.7, h: 9 }));
-  const BOXES = [[0, 0], [0, -36], [0, 36], [-37.5, 0], [37.5, 0], [-11, -23], [11, -23], [-11, 23], [11, 23], [-29, -21], [29, -21], [-29, 21], [29, 21]];
-  const STARTS = [[-26, -26.5], [26, 26.5], [26, -26.5], [-26, 26.5]];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) WALLS.push({ x0: sx * 44 - 1, x1: sx * 44 + 1, z0: sz * 18 - 5, z1: sz * 18 + 5, h: 1.7 });
+  for (const sz of [-1, 1]) WALLS.push({ x0: -5, x1: 5, z0: sz * 28 - 1, z1: sz * 28 + 1, h: 1.7 });
+  const PYLONS = [[-27, -23], [27, -23], [-27, 23], [27, 23]].map(([x, z]) => ({ x, z, r: 1.7, h: 9 }));
+  const BOXES = [[0, 0], [0, -49], [0, 49], [-50.5, 0], [50.5, 0], [-14, -31], [14, -31], [-14, 31], [14, 31], [-36, -25], [36, -25], [-36, 25], [36, 25], [0, -21], [0, 21], [-36.5, 0], [36.5, 0]];
+  const STARTS = [[-35, -36], [35, 36], [35, -36], [-35, 36]];
 
   function pit(x, z) {
     const r = Math.hypot(x, z);
@@ -63,5 +65,5 @@
     const n = Math.hypot(nx, nz);
     return n ? { x: nx / n, z: nz / n } : null;
   }
-  return { HALF, CORNER, STEP, PIT, DECKS, RAMPS, WALLS, PYLONS, BOXES, STARTS, pit, height, inside, contain };
+  return { ORB, HALF, CORNER, STEP, PIT, DECKS, RAMPS, WALLS, PYLONS, BOXES, STARTS, pit, height, inside, contain };
 });

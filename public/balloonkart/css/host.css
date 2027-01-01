@@ -19,9 +19,8 @@ body.host { height: 100vh; display: flex; flex-direction: column; overflow: hidd
 .seg { display: flex; flex: 1 1 200px; gap: 3px; padding: 3px; border-radius: 12px; background: #1d1640; }
 .seg-btn { flex: 1; min-width: 0; padding: 9px 10px; border: 0; border-radius: 9px; background: none; color: #b9b0e0; font-weight: 800; }
 .seg-btn.on { background: var(--accent); color: #fff; }
-.players-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.slot-list, #finalList { overflow-y: auto; min-height: 0; }
-.slot-list { display: flex; flex-direction: column; gap: 6px; }
+.player-list, #finalList { overflow-y: auto; min-height: 0; }
+.player-list { display: flex; flex-direction: column; gap: 6px; }
 .player-chip, .slot-empty { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #1d1640; font-weight: 700; }
 .slot-empty { justify-content: center; background: none; border: 2px dashed #463b7c; color: #8d83bb; }
 .player-chip .pname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -114,7 +113,7 @@ body.host { height: 100vh; display: flex; flex-direction: column; overflow: hidd
 @keyframes rise { to { transform: translateY(-70vh) rotate(12deg); opacity: 0; } }
 
 /* Help */
-.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; padding: 0; list-style: none; text-align: left; }
+.how { display: grid; gap: 10px; margin: 14px 0; padding: 0; list-style: none; text-align: left; }
 .how li { display: flex; align-items: center; gap: 10px; }
 .how img { width: 54px; height: 54px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .pane.hit .hurt { animation-duration: .4s; } .slot img.on, #clock.hurry { animation: none !important; } }

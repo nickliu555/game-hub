@@ -277,9 +277,8 @@ Split-screen neon kart combat: pop everyone's balloons before they pop yours.
 2. Drive from your phone: **stick** to steer, **GAS** to go, **BRAKE** to stop, and keep holding it to back up.
 3. Drive through a glowing box to roll a weapon, carried on your kart and shown on your phone's big button. Tap it to use it:
    - **Volt Disc** fires ahead and bounces off walls
-   - **Blast Orb** is lobbed ahead and pops everyone near it
-   - **Force Field** blocks the next hit
-   - **Overdrive** makes you unstoppable: ram karts to pop them
+   - **Blast Orb** is lobbed ahead: it explodes where it lands and keeps erupting for 2 seconds
+   - **Spike Armor** covers your kart in spikes: you go faster, nothing can hit you, and ramming people pops them
 4. Point your kart at someone to line up a Disc or Orb. When the brackets around them close and light up, the shot is good, unless they swerve.
 5. Each hit bursts one balloon and spins you out. Use the ramps, raised decks and center pit to escape.
 6. **Last kart with a balloon wins.** After 3 minutes, most balloons wins, then most pops, then whoever has gone longest without being hit.

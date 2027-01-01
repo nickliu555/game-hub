@@ -7,8 +7,8 @@
   const ring = (r, t, seg = 40) => new THREE.TorusGeometry(r, t, 8, seg);
   const both = (fn) => [-1, 1].flatMap(fn);
 
-  const COLORS = { disc: 0x25e0ff, bomb: 0xff5a1f, shield: 0x3dffa0, overdrive: 0xffd21f };
-  const NAMES = { disc: 'Volt Disc', bomb: 'Blast Orb', shield: 'Force Field', overdrive: 'Overdrive' };
+  const COLORS = { disc: 0x25e0ff, bomb: 0xff5a1f, spikes: 0xffd21f };
+  const NAMES = { disc: 'Volt Disc', bomb: 'Blast Orb', spikes: 'Spike Armor' };
 
   const paint = (o) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
   const matte = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25, ...o });
@@ -55,6 +55,26 @@
     g.add(spin); g.userData.spin = spin;
     return g;
   }
+  /** Bright steel spikes with red-hot tips and a dark outline. list: [base point, direction, length, width]. */
+  function spikes(list, parent, line = 0.045) {
+    const up = new THREE.Vector3(0, 1, 0), steel = [], hot = [], shade = new THREE.Color(), bright = new THREE.Color(0xf2f5ff);
+    for (const [at, way, len, r] of list) {
+      const q = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(...way).normalize()), put = (geo) => geo.applyQuaternion(q).translate(...at);
+      const cone = tint(new THREE.ConeGeometry(r, len, 6, 5).translate(0, len / 2, 0), (_x, y) => shade.set(0x4a5390).lerp(bright, Math.min(1, y / len * 1.5)));
+      steel.push(put(cone));
+      hot.push(tint(put(new THREE.ConeGeometry(r * 0.27, len * 0.24, 6).translate(0, len * 0.9, 0)), 0xff5a10));
+    }
+    const body = merge(steel);
+    mesh(body, paint({ metalness: 0.55, roughness: 0.2, emissive: 0xaebcff, emissiveIntensity: 0.12, flatShading: true }), parent); mesh(body, K.outline(line, 0x0b0620), parent, false); mesh(merge(hot), neon(2.2), parent, false);
+  }
+  /** Spikes on every side of a kart, clear of the driver and the balloon strings. */
+  const ARMOR = [
+    ...both((s) => [-0.42, 0.06, 0.5].map((z) => [[s * 0.92, 0.6, z], [s, 0.22, 0], 1.15, 0.22])),
+    ...both((s) => [0.92, -0.92].map((z) => [[s * 1.1, 0.42, z], [s, 0, 0], 0.85, 0.2])),
+    ...both((s) => [-0.12, 0.5].map((z) => [[s * 0.66, 0.74, z], [s * 0.75, 1, 0], 0.95, 0.19])),
+    ...[-0.72, 0, 0.72].map((x) => [[x, 0.42, 1.5], [x * 0.35, 0.1, 1], x ? 1.1 : 1.35, 0.23]),
+    ...both((s) => [[[s * 0.34, 0.72, 1.12], [s * 0.4, 1, 0.6], 0.85, 0.19], [[s * 0.74, 0.55, -1.4], [s * 0.45, 0.25, -1], 1.05, 0.22], [[s * 0.86, 1.4, -1.28], [s * 0.85, 1, -0.25], 0.95, 0.19]]),
+  ];
   function kart(p, balloons = 3) {
     const g = new THREE.Group(), body = new THREE.Group(), base = new THREE.Color(p.color);
     const col = base.getHex(), deep = base.clone().multiplyScalar(0.42).getHex(), pale = base.clone().lerp(new THREE.Color(0xffffff), 0.55).getHex();
@@ -110,9 +130,10 @@
     const wheels = both((s) => [[s * 0.95, 0.92, 0.3, true], [s * 0.98, -0.92, 0.38, false]]).map(([x, z, wide, front]) => {
       const w = wheel(col, wide); w.position.set(x, 0.4, z); w.userData.front = front; g.add(w); return w;
     });
+    const armor = new THREE.Group(); spikes(ARMOR, armor); armor.visible = false; body.add(armor);
     const air = bunch(p.color, balloons); body.add(air.group);
     const hand = new THREE.Group(); hand.position.set(0, 1.98, -1.32); body.add(hand);
-    g.userData = { body, head, driver, wheels, brake, hand, balloons: air.list };
+    g.userData = { body, armor, head, driver, wheels, brake, hand, balloons: air.list };
     return g;
   }
 
@@ -129,15 +150,8 @@
       mesh(merge([tint(orb(0.62, 0, 0, 0), 0x1d1a2c), tint(new THREE.CylinderGeometry(0.2, 0.26, 0.16, 20).translate(0, 0.64, 0), 0x8f94b5), tint(new THREE.CylinderGeometry(0.26, 0.2, 0.16, 20).translate(0, -0.64, 0), 0x8f94b5)]), paint({ metalness: 0.55, roughness: 0.22 }), g);
       mesh(merge([tint(ring(0.62, 0.075, 48).rotateX(Math.PI / 2), COLORS.bomb), tint(orb(0.12, 0, 0.75, 0), 0xffd9a8), ...studs]), neon(2.4), g, false);
     },
-    shield(g) {
-      const pts = [[0, 0.78], [0.3, 0.64], [0.64, 0.56], [0.62, 0.02], [0.42, -0.42], [0, -0.78], [-0.42, -0.42], [-0.62, 0.02], [-0.64, 0.56], [-0.3, 0.64]], small = (k) => pts.map(([x, y]) => [x * k, y * k]);
-      mesh(tint(outlineShape(small(0.88), 0.2, 0.05), 0x123c36), paint({ metalness: 0.5 }), g);
-      mesh(merge([tint(outlineShape(pts, 0.08, 0.03), COLORS.shield), tint(outlineShape([[0, 0.36], [0.33, 0.17], [0.33, -0.17], [0, -0.36], [-0.33, -0.17], [-0.33, 0.17]], 0.34, 0.02), 0x8dffc6), tint(outlineShape([[0, 0.16], [0.14, 0.07], [0.14, -0.08], [0, -0.16], [-0.14, -0.08], [-0.14, 0.07]], 0.42, 0.02), 0xffffff)]), neon(1.8), g, false);
-    },
-    overdrive(g) {
-      const bolt = [[0.16, 0.86], [-0.46, -0.1], [-0.06, -0.1], [-0.2, -0.86], [0.48, 0.18], [0.07, 0.18], [0.36, 0.86]];
-      mesh(tint(outlineShape(bolt, 0.26, 0.07), 0xffc400), paint({ emissive: 0xffa800, emissiveIntensity: 0.75, metalness: 0.2 }), g);
-      mesh(merge([tint(ring(0.8, 0.045, 48).rotateX(1.25).rotateY(0.3), COLORS.overdrive), tint(ring(0.8, 0.045, 48).rotateX(1.25).rotateY(-0.7).rotateZ(1.1), 0xff7a1f)]), neon(2.6), g, false);
+    spikes(g) {
+      spikes([[0, 1.95, 0.27, 0, 0], [-0.3, 1.5, 0.22, -0.33, 0.12], [0.3, 1.5, 0.22, 0.33, 0.12], [-0.56, 1.05, 0.18, -0.72, 0.2], [0.56, 1.05, 0.18, 0.72, 0.2], [-0.15, 0.85, 0.17, -0.16, -0.24], [0.17, 0.7, 0.16, 0.2, -0.24]].map(([x, len, r, lean, back]) => [[x, -0.9, -back], [lean, 1, 0], len, r]), g, 0.04);
     },
   };
   function weapon(type) { const g = new THREE.Group(); MAKE[type](g); return g; }
@@ -170,9 +184,9 @@
     scene.environment = window.Models3D.studio(gl);
     const key = new THREE.DirectionalLight(0xffffff, 3), rim = new THREE.DirectionalLight(COLORS[type], 3);
     key.position.set(-2, 4, 5); rim.position.set(3, 1, -3); scene.add(key, rim);
-    const m = weapon(type), turn = { disc: [0.95, 0.3, 0.18], bomb: [0.32, 0.4, 0.2], shield: [0, -0.42, 0], overdrive: [0, -0.35, 0] }[type];
-    m.rotation.set(...turn); scene.add(m); cam.position.z = type === 'overdrive' ? 4.75 : 4.2;
-    m.traverse((o) => { if (o.isMesh && o.material.isMeshBasicMaterial) { o.material.color.setScalar(1); o.material.toneMapped = false; } });
+    const m = weapon(type), turn = { disc: [0.95, 0.3, 0.18], bomb: [0.32, 0.4, 0.2], spikes: [0.08, -0.12, 0] }[type];
+    m.rotation.set(...turn); scene.add(m); cam.position.z = type === 'spikes' ? 5.1 : 4.2;
+    m.traverse((o) => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.side !== THREE.BackSide) { o.material.color.setScalar(1); o.material.toneMapped = false; } });
     gl.render(scene, cam);
     const url = gl.domElement.toDataURL('image/webp', 0.92); gl.dispose(); gl.forceContextLoss(); return url;
   }

@@ -143,6 +143,17 @@ async function main() {
   await wait(40);
   check('players got m:goal', pEvents.p1.some((e) => e[0] === 'm:goal' && e[1].red === 1));
 
+  // What a refreshed host needs to keep the shooting order: who shot last, and who's due.
+  const order = async () => (await ask(host, 'host:auth', {})).match;
+  let m = await order();
+  check('a goal leaves the other team due to kick off', m.next && m.next.team === 'blue' && m.next.kickoff === true && m.lastShooter.red === 'p1');
+  host.emit('host:turnIntro', { team: 'blue', playerId: 'p2', playerName: 'Bob', red: 1, blue: 0 });
+  await wait(40); m = await order();
+  check('each side\'s last shooter is kept, and a new turn clears what was due', m.lastShooter.red === 'p1' && m.lastShooter.blue === 'p2' && m.next === null);
+  host.emit('host:board', { tokens: [], ball: { x: 1, y: 1 }, next: 'red' });
+  await wait(40); m = await order();
+  check('a settled shot leaves the other team due, without a kickoff', m.next && m.next.team === 'red' && m.next.kickoff === false && m.currentPlayerId === 'p2');
+
   // Reconnect p1 mid-match -> gets match meta.
   const rec = await new Promise((r) => p1.emit('player:reconnect', { playerId: 'p1' }, r));
   check('reconnect returns PLAYING + match meta', rec && rec.ok && rec.phase === 'PLAYING' && rec.match && rec.match.goalTarget === 2);
@@ -164,6 +175,7 @@ async function main() {
     re.roster.map((x) => x.id + ':' + x.team).sort().join() === start.roster.map((x) => x.id + ':' + x.team).sort().join());
   check('players got a fresh m:start', pEvents.p2.filter((e) => e[0] === 'm:start').length > startsBefore);
   const reRec = await new Promise((r) => p2.emit('player:reconnect', { playerId: 'p2' }, r));
+  check('a rematch starts a fresh order', reRec.match.next === null && !reRec.match.lastShooter.red && !reRec.match.lastShooter.blue);
   check('rematch is PLAYING from 0–0', reRec && reRec.phase === 'PLAYING' && reRec.match.redScore === 0 && reRec.match.blueScore === 0);
   check('no rematch mid-match', !(await new Promise((r) => host.emit('host:rematch', {}, r))).ok);
   const rRematch = await ask(p2, 'player:reaction', { index: 0 });

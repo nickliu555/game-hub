@@ -18,6 +18,56 @@ button:disabled { opacity: .48; cursor: default; }
 .btn-secondary { background: #322a5c; }
 h1, h2, p { margin: 0; overflow-wrap: anywhere; }
 
+/* A player's name inside a sentence always reads as a person, not body text. */
+.pname {
+  color: var(--accent);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- Host-absent / lock overlays (join + player) ---------------- */
+.host-absent-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 24px;
+}
+.host-absent-overlay[hidden] { display: none; }
+.host-absent-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 34px 30px;
+  text-align: center;
+  max-width: 360px;
+  color: #fff;
+}
+.host-absent-card .icon { font-size: 54px; margin-bottom: 12px; }
+.host-absent-card .title { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+.host-absent-card .sub { font-size: 15px; color: rgba(255, 255, 255, 0.78); line-height: 1.5; }
+.pulse-dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 7px;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+  vertical-align: middle;
+}
+@keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+
+/* Attribution: join + player lobby only, pinned to the very bottom edge. */
+body.player .player-attribution, body.join .player-attribution {
+  position: fixed; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  text-align: center; color: rgba(255,255,255,0.55); font-size: 10px; line-height: 1.2;
+  padding: 0 12px; pointer-events: none; z-index: 6;
+}
+.player-attribution[hidden] { display: none; }
+
 /* Balloon counter */
 .bln-row { display: flex; gap: .14em; }
 .bln { position: relative; display: block; width: 1em; height: 1.34em; }

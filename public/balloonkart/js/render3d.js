@@ -84,13 +84,12 @@
       const humans = state.karts.filter((k) => !k.cpu);
       this.karts = new Map(state.karts.map((k) => {
         const g = B.kart(k, state.max), tag = nameTag(k.name, k.color), seat = humans.findIndex((h) => h.id === k.id);
-        const bubble = new THREE.Mesh(new THREE.SphereGeometry(2.05, 36, 24), F.field(B.COLORS.shield, 1)); bubble.position.y = 0.95; bubble.visible = false; g.add(bubble);
         const pool = K.glow(k.color, 1); pool.material.dispose();
         const under = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pool.material.map, color: new THREE.Color(k.color).multiplyScalar(0.85), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); under.position.y = 0.07; g.add(under);
-        const flames = B.mesh(K.merge([-1, 1].map((s) => K.tint(new THREE.ConeGeometry(0.17, 1.5, 12).rotateX(-Math.PI / 2).translate(s * 0.36, 0.76, -2.3), 0xffa21f))), B.neon(3, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), g, false); flames.visible = false;
+        const flames = B.mesh(K.merge([-1, 1].map((s) => K.tint(new THREE.ConeGeometry(0.15, 1, 12).rotateX(-Math.PI / 2).translate(s * 0.36, 0.76, -2.05), 0xffa21f))), B.neon(3, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), g, false); flames.visible = false;
         const items = {}; for (const type of Object.keys(B.COLORS)) { const m = B.weapon(type); m.visible = false; m.scale.setScalar(0.62); g.userData.hand.add(m); items[type] = m; }
         if (seat >= 0) tag.layers.set(seat + 1); this.live.add(g, tag);
-        return [k.id, { g, tag, bubble, flames, under, items, seat, left: k.balloons, drawn: k, roll: 0, pitch: 0, wheel: 0, turn: 0, speed: 0, gone: !k.balloons, squash: 0 }];
+        return [k.id, { g, tag, flames, spike: 0, under, items, seat, left: k.balloons, drawn: k, roll: 0, pitch: 0, wheel: 0, turn: 0, speed: 0, gone: !k.balloons, squash: 0 }];
       }));
       this.boxes = A.BOXES.map(([x, z]) => { const g = B.itemBox(); g.position.set(x, A.height(x, z), z); g.userData.show = 1; this.live.add(g); return g; });
       const rects = layout(humans.length);
@@ -131,15 +130,18 @@
           S.burst(at.x, at.y + 0.8, at.z, 50, 11, { color: 0xffb03a, power: 3.5, size: 1, life: 0.7, drag: 2.6 });
           this.waves.add('ring', at.x, A.height(at.x, at.z) + 0.15, at.z, color, 9, 0.75, 2); this.waves.add('shell', at.x, at.y + 0.8, at.z, 0xffffff, 5, 0.5, 1.4); shake(e.id, 1.5);
         }
+      } else if (e.type === 'erupt') {
+        this.waves.add('shell', e.x, e.y + 0.6, e.z, 0xff6a1f, F.rand(2.2, 3.4), 0.34, 1.9); this.flash(e, 0xff7a2a, 45);
+        S.burst(e.x, e.y + 0.5, e.z, 26, 9, { color: 0xff7a1f, power: 3, size: 0.65, life: 0.5, drag: 2.6, fall: 4, up: 6 }); S.burst(e.x, e.y + 0.6, e.z, 8, 4, { color: 0xffe2a8, power: 3.4, size: 1.1, life: 0.28, drag: 3, up: 3 });
+        this.views.forEach((v) => { const o = this.karts.get(v.id).g.position, d = Math.hypot(o.x - e.x, o.z - e.z); if (d < 14) shake(v.id, 0.35 * (1 - d / 14)); });
       } else if (e.type === 'boom') {
-        this.waves.add('ring', e.x, A.height(e.x, e.z) + 0.15, e.z, 0xff7a2a, 6.4, 0.55, 2.4); this.waves.add('shell', e.x, e.y, e.z, 0xff6a1f, 5.6, 0.45, 2);
-        S.burst(e.x, e.y, e.z, 90, 19, { color: 0xff7a1f, power: 3, size: 0.75, life: 0.7, drag: 3, fall: 2, up: 3 }); S.burst(e.x, e.y, e.z, 26, 7, { color: 0xffe2a8, power: 3.4, size: 1.6, life: 0.4, drag: 3 });
+        this.waves.add('ring', e.x, A.height(e.x, e.z) + 0.15, e.z, 0xff7a2a, A.ORB.reach * 1.1, 0.55, 2.4); this.waves.add('shell', e.x, e.y, e.z, 0xff6a1f, A.ORB.reach, 0.45, 2);
+        S.burst(e.x, e.y, e.z, 120, 25, { color: 0xff7a1f, power: 3, size: 0.75, life: 0.7, drag: 3, fall: 2, up: 3 }); S.burst(e.x, e.y, e.z, 26, 7, { color: 0xffe2a8, power: 3.4, size: 1.6, life: 0.4, drag: 3 });
         this.flash(e, 0xff7a2a, 160);
         this.views.forEach((v) => { const o = this.karts.get(v.id).g.position, d = Math.hypot(o.x - e.x, o.z - e.z); if (d < 26) shake(v.id, 0.8 * (1 - d / 26)); });
       } else if (e.type === 'pickup') { S.burst(e.x, e.y + 1.3, e.z, 34, 8, { color: 0xb07aff, power: 2.6, size: 0.4, life: 0.5, drag: 3 }); this.waves.add('ring', e.x, e.y + 0.2, e.z, 0x8a6bff, 2.6, 0.4, 1.6); }
-      else if (e.type === 'block') { this.waves.add('shell', at.x, at.y + 0.9, at.z, B.COLORS.shield, 3.8, 0.5, 2); S.burst(at.x, at.y + 0.9, at.z, 50, 12, { color: B.COLORS.shield, power: 2.6, size: 0.45, life: 0.6, drag: 3 }); shake(e.id, 0.4); }
       else if (e.type === 'ricochet' || e.type === 'fizzle') S.burst(e.x, e.y, e.z, e.type === 'fizzle' ? 26 : 14, 9, { color: B.COLORS.disc, power: 3, size: 0.32, life: 0.35, drag: 3, fall: 8 });
-      else if (e.type === 'use') { S.burst(at.x, at.y + 1, at.z, 18, 7, { color: B.COLORS[e.item], power: 2.6, size: 0.4, life: 0.4, drag: 3 }); if (e.item === 'shield' || e.item === 'overdrive') this.waves.add('ring', at.x, at.y + 0.2, at.z, B.COLORS[e.item], 4, 0.45, 2); }
+      else if (e.type === 'use') { S.burst(at.x, at.y + 1, at.z, 18, 7, { color: B.COLORS[e.item], power: 2.6, size: 0.4, life: 0.4, drag: 3 }); if (e.item === 'spikes') this.waves.add('ring', at.x, at.y + 0.2, at.z, B.COLORS[e.item], 4, 0.45, 2); }
       else if (e.type === 'bump') { const a = k.drawn.a; S.burst(at.x + Math.sin(a) * 1.3, at.y + 0.5, at.z + Math.cos(a) * 1.3, 14, 8, { color: 0xffc56b, power: 3, size: 0.24, life: 0.35, drag: 2, fall: 14 }); shake(e.id, clamp(e.power / 45, 0.12, 0.4)); }
       else if (e.type === 'land') { k.squash = 0.8; S.burst(at.x, at.y + 0.15, at.z, 16, 5, { color: 0x8f86d8, power: 0.7, size: 0.9, life: 0.4, drag: 4 }); shake(e.id, 0.22); }
     }
@@ -179,38 +181,52 @@
       if (shown) { const it = m.items[shown], pop = k.rolling ? 0.52 : 0.62 + Math.max(0, 0.25 - (now - (m.gotAt || 0))) * 1.6; it.scale.setScalar(pop); it.rotation.y = shown === 'disc' || shown === 'bomb' ? now * 5 : Math.sin(now * 2.4) * 0.6; it.rotation.x = shown === 'disc' ? 0.5 : 0; it.position.y = Math.sin(now * 3) * 0.06; }
       if (k.rolling || !k.item) m.gotAt = now;
 
-      const field = k.over ? B.COLORS.overdrive : B.COLORS.shield, on = k.over || k.shield;
-      m.bubble.visible = on; if (on) { const f = m.bubble.material.uniforms; f.c.value.set(field); f.t.value = now * (k.over ? 2.4 : 1); f.power.value = k.over ? 0.75 + Math.sin(now * 26) * 0.18 : 0.95; m.bubble.scale.setScalar(k.over ? 0.97 : 1 + Math.sin(now * 3) * 0.015); }
-      m.flames.visible = k.over; if (k.over) { m.flames.scale.set(1, 1, 0.8 + Math.random() * 0.5); m.flames.position.z = m.flames.scale.z * 1.5 - 1.5; }
+      // Spike Armor punches out through the bodywork, overshoots a touch, and slides back in at the end.
+      m.spike = k.over ? Math.min(1, m.spike + dt * 4.5) : Math.max(0, m.spike - dt * 5);
+      u.armor.visible = m.spike > 0; if (m.spike) { const e = m.spike - 1; u.armor.scale.setScalar(0.5 + 0.5 * (1 + 2.7 * e * e * e + 1.7 * e * e)); }
+      m.flames.visible = k.over; if (k.over) { m.flames.scale.set(1, 1, 0.8 + Math.random() * 0.5); m.flames.position.z = m.flames.scale.z * 1.55 - 1.55; }
       m.under.material.opacity = 0.75 + Math.sin(now * 5) * 0.1;
       m.tag.position.set(k.x, k.y + 3.75, k.z);
 
       if (dt > 0) {
-        if (k.over) for (let i = 0; i < 3; i++) S.add(k.x - dx * 1.6 + F.rand(-0.7, 0.7), k.y + F.rand(0.2, 1.2), k.z - dz * 1.6 + F.rand(-0.7, 0.7), -dx * 4 + F.rand(-1, 1), F.rand(0.5, 3), -dz * 4 + F.rand(-1, 1), { color: i ? 0xffb21f : 0xfff0a0, power: 2.6, size: F.rand(0.25, 0.6), life: 0.55 });
+        if (k.over && k.speed > 6) for (let i = 0; i < 2; i++) S.add(k.x - dx * 1.6 + F.rand(-0.7, 0.7), k.y + F.rand(0.2, 1.2), k.z - dz * 1.6 + F.rand(-0.7, 0.7), -dx * 4 + F.rand(-1, 1), F.rand(0.5, 3), -dz * 4 + F.rand(-1, 1), { color: i ? 0xffb21f : 0xfff0a0, power: 2.6, size: F.rand(0.25, 0.6), life: 0.55 });
         if (!k.air && Math.abs(k.slip) > 3.4) for (const s of [-1, 1]) S.add(k.x - dx * 0.95 + dz * s, k.y + 0.12, k.z - dz * 0.95 - dx * s, F.rand(-1, 1), F.rand(0.6, 2), F.rand(-1, 1), { color: Math.random() < 0.5 ? k.color : 0x9f9ad0, power: Math.random() < 0.4 ? 2 : 0.5, size: F.rand(0.25, 0.7), life: 0.35 });
         if (k.spin) S.add(k.x, k.y + 1.6, k.z, F.rand(-4, 4), F.rand(1, 5), F.rand(-4, 4), { color: 0xffe28a, power: 2.4, size: 0.3, life: 0.4 });
       }
     }
 
-    moveShots(list) {
+    /** The ground a bomb leaves burning, laid over whatever slopes are under it. */
+    burn(m, s, dt) {
+      const R = A.ORB.reach; let z = m.userData.zone; m.visible = false;
+      if (!z) {
+        const g = new THREE.RingGeometry(0.01, R, 72, 14).rotateX(-Math.PI / 2), p = g.attributes.position, mid = A.height(s.x, s.z);
+        for (let i = 0; i < p.count; i++) p.setY(i, clamp(A.height(s.x + p.getX(i), s.z + p.getZ(i)) - mid, -2.4, 2.4));
+        z = m.userData.zone = new THREE.Mesh(g, F.fire(R)); z.position.set(s.x, mid + 0.13, s.z); this.live.add(z);
+      }
+      z.material.uniforms.t.value = this.t; z.material.uniforms.power.value = Math.min(1, s.left * 2.5);
+      for (let i = Math.round(dt * 400); i > 0; i--) {
+        const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R, x = s.x + Math.cos(a) * d, y = s.z + Math.sin(a) * d;
+        if (A.inside(x, y)) this.sparks.add(x, A.height(x, y) + 0.2, y, F.rand(-0.6, 0.6), F.rand(2.5, 6), F.rand(-0.6, 0.6), { color: i % 3 ? 0xff6a1a : 0xffc04a, power: 2.4, size: F.rand(0.35, 0.85), life: F.rand(0.3, 0.6), drag: 1 });
+      }
+    }
+    moveShots(list, dt) {
       const seen = new Set();
       for (const s of list) {
         seen.add(s.id); let m = this.shots.get(s.id);
         if (!m) {
           m = B.weapon(s.type); m.scale.setScalar(s.type === 'disc' ? 0.95 : 0.85);
           const halo = K.glow(B.COLORS[s.type], s.type === 'disc' ? 3.4 : 3); m.add(halo);
-          if (s.type === 'bomb') { const r = new THREE.Mesh(this.waves.ring, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4a1f).multiplyScalar(2), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); r.scale.setScalar(5.6); r.visible = false; this.live.add(r); m.userData.zone = r; }
           this.live.add(m); this.shots.set(s.id, m);
         }
         m.position.set(s.x, s.y, s.z);
         if (s.type === 'disc') { m.rotation.y = this.t * 22; this.sparks.add(s.x, s.y, s.z, F.rand(-0.6, 0.6), F.rand(-0.3, 0.6), F.rand(-0.6, 0.6), { color: B.COLORS.disc, power: 2.4, size: 0.75, life: 0.34 }); }
         else {
+          if (s.landed) { this.burn(m, s, dt); continue; }
           m.rotation.set(this.t * 7, this.t * 4, 0); this.sparks.add(s.x, s.y + 0.4, s.z, F.rand(-1, 1), F.rand(1, 3), F.rand(-1, 1), { color: 0xff9a3c, power: 3, size: 0.4, life: 0.3 });
-          const z = m.userData.zone; z.visible = s.landed; z.position.set(s.x, A.height(s.x, s.z) + 0.12, s.z); z.material.opacity = 0.45 + Math.sin(this.t * 40) * 0.35; if (s.landed) m.scale.setScalar(0.9 + Math.sin(this.t * 40) * 0.12);
         }
       }
       for (const [id, m] of this.shots) if (!seen.has(id)) {
-        const z = m.userData.zone; if (z) { z.removeFromParent(); z.material.dispose(); }
+        const z = m.userData.zone; if (z) { z.removeFromParent(); z.geometry.dispose(); z.material.dispose(); }
         m.removeFromParent(); m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } else if (o.isSprite) o.material.dispose(); }); this.shots.delete(id);
       }
     }
@@ -261,7 +277,7 @@
       this.intro = Math.max(0, this.intro - dt / 2.7);
       this.t += dt; const state = this.line.at(now), W = this.canvas.width, H = this.canvas.height;
       this.animate(calm ? 0 : this.t);
-      state.karts.forEach((k) => this.moveKart(k, dt)); this.moveShots(state.shots);
+      state.karts.forEach((k) => this.moveKart(k, dt)); this.moveShots(state.shots, dt);
       this.boxes.forEach((g, i) => {
         const u = g.userData, s = this.t; u.show = mix(u.show, state.boxes[i] ? 1 : 0, ease(9, dt)); u.cube.visible = u.show > 0.02; u.cube.scale.setScalar(Math.max(0.01, u.show));
         u.cube.rotation.set(0.45, s * 1.1 + i, 0.35); u.cube.position.y = 1.35 + Math.sin(s * 2 + i) * 0.13; u.core.rotation.set(s * 2, s * 3, 0); u.base.material.color.setScalar(0.4 + u.show * 1.2);
@@ -290,7 +306,9 @@
     ctx.fillStyle = '#7468c4'; for (const q of A.WALLS) ctx.fillRect(q.x0 * s, q.z0 * s, (q.x1 - q.x0) * s, (q.z1 - q.z0) * s);
     for (const p of A.PYLONS) { ctx.beginPath(); ctx.arc(p.x * s, p.z * s, p.r * s, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#d58cff'; A.BOXES.forEach(([x, z], i) => { if (state.boxes[i]) ctx.fillRect(x * s - 2 * dot, z * s - 2 * dot, 4 * dot, 4 * dot); });
-    for (const b of state.shots) { ctx.fillStyle = b.type === 'disc' ? '#25e0ff' : '#ff5a1f'; ctx.beginPath(); ctx.arc(b.x * s, b.z * s, 3 * dot, 0, 7); ctx.fill(); }
+    for (const b of state.shots) {
+      if (b.landed) { ctx.fillStyle = 'rgba(255,90,31,.55)'; ctx.beginPath(); ctx.arc(b.x * s, b.z * s, A.ORB.reach * s, 0, 7); ctx.fill(); continue; }
+      ctx.fillStyle = b.type === 'disc' ? '#25e0ff' : '#ff5a1f'; ctx.beginPath(); ctx.arc(b.x * s, b.z * s, 3 * dot, 0, 7); ctx.fill(); }
     for (const k of state.karts) {
       if (!k.balloons) continue;
       ctx.save(); ctx.translate(k.x * s, k.z * s); ctx.rotate(-k.a); ctx.scale(dot, dot); ctx.fillStyle = k.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;

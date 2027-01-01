@@ -9,8 +9,8 @@ const COLORS = ['#ff3d8b', '#22d3ff', '#ffc531', '#6dff6a'];
 const PHASES = { LOBBY: 'LOBBY', COUNTDOWN: 'COUNTDOWN', PLAYING: 'PLAYING', FINAL: 'FINAL' };
 const ROUND_MS = 180000;
 const CPU_ONLY_MS = 10000;
-const ITEMS = ['disc', 'bomb', 'shield', 'overdrive'];
-const DRAW = ['disc', 'disc', 'disc', 'bomb', 'bomb', 'bomb', 'shield', 'shield', 'overdrive', 'overdrive'];
+const ITEMS = ['disc', 'bomb', 'spikes'];
+const DRAW = ['disc', 'disc', 'disc', 'bomb', 'bomb', 'bomb', 'spikes', 'spikes'];
 const DEFAULTS = { balloons: 3, cpuLevel: 'normal' };
 const MIN_BALLOONS = 1, MAX_BALLOONS = 5;
 
@@ -18,9 +18,9 @@ const TICK = 1 / 60;
 const KART_R = 1.15, GRAVITY = 24;
 const TOP = 19, TOP_OVER = 27, REVERSE = 8.5;
 const ROLL_MS = 900, SAFE_MS = 2200, SPIN_MS = 850, BOX_MS = 4000;
-const SHIELD_MS = 10000, OVER_MS = 5000;
+const OVER_MS = 5000;
 const DISC_SPEED = 34, DISC_MS = 4200, DISC_BOUNCES = 5;
-const BOMB_R = 5.6, BOMB_FUSE_MS = 650, BOMB_UP = 9.5;
+const ERUPT_MS = 190, BOMB_UP = 9.5;
 // Soft lock-on: who the reticle picks out, and how small a miss it will put right.
 const AIM_RANGE = 30, AIM_CONE = 0.3, AIM_HELP = 0.085, AIM_THROW = 0.18;
 
@@ -101,7 +101,7 @@ class Game {
       return {
         id, name, color, cpu: isBot, x, z, y: Arena.height(x, z), vx: 0, vz: 0, vy: 0, a: Math.atan2(-x, -z), yaw: 0,
         steer: 0, gas: false, brake: false, speed: 0, slip: 0, air: false,
-        balloons: this.config.balloons, item: null, rollUntil: 0, shieldUntil: 0, overUntil: 0, safeUntil: 0, spinUntil: 0,
+        balloons: this.config.balloons, item: null, rollUntil: 0, overUntil: 0, safeUntil: 0, spinUntil: 0,
         pops: 0, place: 0, lastHit: 0, bumpAt: 0, aim: null, brain: {},
       };
     });
@@ -132,8 +132,7 @@ class Game {
     if (this.phase !== PHASES.PLAYING || !k || !k.balloons || !k.item || k.rollUntil > now || k.spinUntil > now) return false;
     const type = k.item, dx = Math.sin(k.a), dz = Math.cos(k.a);
     k.item = null;
-    if (type === 'overdrive') { k.overUntil = now + OVER_MS; k.shieldUntil = 0; }
-    else if (type === 'shield') k.shieldUntil = now + SHIELD_MS;
+    if (type === 'spikes') k.overUntil = now + OVER_MS;
     else {
       const shot = { id: ++this.serial, owner: k.id, type, x: k.x + dx * 0.6, z: k.z + dz * 0.6, y: k.y + 0.7, vy: 0, bounces: 0 };
       const help = k.cpu ? null : this.findAim(k, type, now), a = k.a + (help ? help.turn : 0), sx = Math.sin(a), sz = Math.cos(a);
@@ -183,11 +182,6 @@ class Game {
   /** Something harmful reached this kart. */
   hit(k, owner, how, now) {
     if (!k.balloons || k.safeUntil > now || k.overUntil > now) return false;
-    if (k.shieldUntil > now) {
-      k.shieldUntil = 0; k.safeUntil = now + 700;
-      this.events.push({ type: 'block', id: k.id, by: owner ? owner.id : null });
-      return false;
-    }
     k.balloons -= 1;
     k.lastHit = now;
     k.safeUntil = now + SAFE_MS;
@@ -276,8 +270,8 @@ class Game {
         a.vx -= ux * f; a.vz -= uz * f; b.vx += ux * f; b.vz += uz * f;
         if (into > 5) this.bump(a, into, now);
       }
-      if (a.overUntil > now && b.overUntil <= now) this.hit(b, a, 'overdrive', now);
-      else if (b.overUntil > now && a.overUntil <= now) this.hit(a, b, 'overdrive', now);
+      if (a.overUntil > now && b.overUntil <= now) this.hit(b, a, 'spikes', now);
+      else if (b.overUntil > now && a.overUntil <= now) this.hit(a, b, 'spikes', now);
     }
   }
   shove(k, dx, dz) {
@@ -285,30 +279,42 @@ class Game {
     Arena.contain(k, KART_R);
   }
 
-  blast(s, now) {
+  /** A bomb goes off the moment it lands, and the ground there keeps erupting until its time is up. */
+  land(s, now) {
+    s.landed = true; s.until = now + Arena.ORB.ms; s.nextAt = now + ERUPT_MS;
     this.events.push({ type: 'boom', x: round(s.x), y: round(s.y), z: round(s.z) });
+    this.scorch(s, now, 3.6, 9);
+  }
+  /** Burn whoever is in the fire. It's out before anyone's protection is, so one bomb costs a kart one balloon at most. */
+  scorch(s, now, tall, push) {
     const owner = this.kart(s.owner);
     for (const k of this.alive()) {
       if (k === owner || this.alive().length < 2) continue;
       const dx = k.x - s.x, dz = k.z - s.z, d = Math.hypot(dx, dz);
-      if (d > BOMB_R || Math.abs(k.y - s.y) > 3.6) continue;
-      if (this.hit(k, owner, 'bomb', now)) { const f = 9 / Math.max(1, d); k.vx += dx * f; k.vz += dz * f; k.vy = 8; }
+      if (d > Arena.ORB.reach || Math.abs(k.y - s.y) > tall) continue;
+      if (this.hit(k, owner, 'bomb', now)) { const f = push / Math.max(1, d); k.vx += dx * f; k.vz += dz * f; k.vy = 8; }
     }
+  }
+  erupt(s, now) {
+    this.scorch(s, now, 2.4, 6);
+    if (now < s.nextAt) return;
+    s.nextAt = now + ERUPT_MS;
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * Arena.ORB.reach * 0.85, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
+    if (Arena.inside(x, z, 1)) this.events.push({ type: 'erupt', x: round(x), y: round(Arena.height(x, z)), z: round(z) });
   }
 
   /** Move a disc or bomb; false once it's gone. */
   fly(s, now, dt) {
-    if (now >= s.until) { if (s.type === 'bomb') this.blast(s, now); else this.events.push({ type: 'fizzle', x: round(s.x), y: round(s.y), z: round(s.z) }); return false; }
+    if (now >= s.until) { if (s.type === 'bomb' && !s.landed) { this.land(s, now); return true; } if (!s.landed) this.events.push({ type: 'fizzle', x: round(s.x), y: round(s.y), z: round(s.z) }); return false; }
     if (this.alive().length < 2) return false;
+    if (s.landed) { this.erupt(s, now); return true; }
     const r = s.type === 'disc' ? 0.6 : 0.5;
     let bounced = false;
-    if (!s.landed) {
-      const tall = (x, z) => Arena.height(x, z) > s.y + (s.type === 'disc' ? 0.35 : 0.1);
-      if (tall(s.x + s.vx * dt, s.z)) { s.vx = -s.vx; bounced = true; } else s.x += s.vx * dt;
-      if (tall(s.x, s.z + s.vz * dt)) { s.vz = -s.vz; bounced = true; } else s.z += s.vz * dt;
-      const n = Arena.contain(s, r);
-      if (n) { const into = s.vx * n.x + s.vz * n.z; if (into < 0) { s.vx -= 2 * into * n.x; s.vz -= 2 * into * n.z; } bounced = true; }
-    }
+    const tall = (x, z) => Arena.height(x, z) > s.y + (s.type === 'disc' ? 0.35 : 0.1);
+    if (tall(s.x + s.vx * dt, s.z)) { s.vx = -s.vx; bounced = true; } else s.x += s.vx * dt;
+    if (tall(s.x, s.z + s.vz * dt)) { s.vz = -s.vz; bounced = true; } else s.z += s.vz * dt;
+    const n = Arena.contain(s, r);
+    if (n) { const into = s.vx * n.x + s.vz * n.z; if (into < 0) { s.vx -= 2 * into * n.x; s.vz -= 2 * into * n.z; } bounced = true; }
     const floor = Arena.height(s.x, s.z);
     if (s.type === 'disc') {
       // Hugs the floor, and drifts down when it sails off a ledge.
@@ -316,17 +322,17 @@ class Game {
       s.y = s.y > want ? Math.max(want, s.y - 9 * dt) : want;
       if (bounced && ++s.bounces > DISC_BOUNCES) { this.events.push({ type: 'fizzle', x: round(s.x), y: round(s.y), z: round(s.z) }); return false; }
       if (bounced) this.events.push({ type: 'ricochet', x: round(s.x), y: round(s.y), z: round(s.z) });
-    } else if (!s.landed) {
+    } else {
       s.vy -= GRAVITY * dt; s.y += s.vy * dt;
       if (bounced) { s.vx *= 0.4; s.vz *= 0.4; }
-      if (s.y <= floor + 0.55) { s.y = floor + 0.55; s.landed = true; s.until = now + BOMB_FUSE_MS; }
+      if (s.y <= floor + 0.55) { s.y = floor + 0.55; this.land(s, now); return true; }
     }
     const reach = s.type === 'disc' ? 1.75 : 1.6;
     for (const k of this.alive()) {
       if (k.id === s.owner || Math.hypot(k.x - s.x, k.z - s.z) > reach || Math.abs(k.y + 0.7 - s.y) > 1.5) continue;
-      if (s.type === 'bomb') this.blast(s, now);
-      else if (k.safeUntil > now) continue;                 // a flashing kart lets it through
-      else this.hit(k, this.kart(s.owner), 'disc', now);
+      if (s.type === 'bomb') { s.y = floor + 0.55; this.land(s, now); return true; }
+      if (k.safeUntil > now) continue;                 // a flashing kart lets it through
+      this.hit(k, this.kart(s.owner), 'disc', now);
       return false;
     }
     return true;
@@ -378,14 +384,14 @@ class Game {
       karts: this.karts.map((k) => ({
         id: k.id, name: k.name, color: k.color, cpu: k.cpu, x: round(k.x), y: round(k.y), z: round(k.z), a: round(k.a),
         speed: round(k.speed), slip: round(k.slip), steer: round(k.steer), air: k.air, brake: k.brake,
-        balloons: k.balloons, item: k.item, rolling: k.rollUntil > now, shield: k.shieldUntil > now, over: k.overUntil > now,
+        balloons: k.balloons, item: k.item, rolling: k.rollUntil > now, over: k.overUntil > now,
         safe: k.safeUntil > now, spin: k.spinUntil > now ? round(1 - (k.spinUntil - now) / SPIN_MS) : 0, place: k.place, pops: k.pops,
         aim: k.aim && k.balloons ? { id: k.aim.id, on: k.aim.on } : null,
       })),
       boxes: this.boxes.map((b) => b.ready <= now),
-      shots: this.shots.map((s) => ({ id: s.id, type: s.type, x: round(s.x), y: round(s.y), z: round(s.z), landed: !!s.landed })),
+      shots: this.shots.map((s) => ({ id: s.id, type: s.type, x: round(s.x), y: round(s.y), z: round(s.z), landed: !!s.landed, left: s.landed ? round((s.until - now) / 1000) : 0 })),
     };
   }
 }
 
-module.exports = { Game, PHASES, MAX_PLAYERS, ROUND_MS, ROLL_MS, SAFE_MS, BOMB_R, ITEMS };
+module.exports = { Game, PHASES, MAX_PLAYERS, ROUND_MS, ROLL_MS, SAFE_MS, ITEMS };

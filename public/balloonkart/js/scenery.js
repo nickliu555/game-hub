@@ -26,17 +26,17 @@
   }
   /** Everything painted in light on the floor, seen from straight above. */
   function markings() {
-    const N = 2048, s = N / (A.HALF * 2), p = (n) => (n + A.HALF) * s;
+    const N = 3072, H = A.HALF, R = A.PIT.r, s = N / (A.HALF * 2), p = (n) => (n + A.HALF) * s;
     return canvasTex(N, N, (c) => {
       c.fillStyle = '#000'; c.fillRect(0, 0, N, N);
       const line = (pts, color, w, close) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); pts.forEach(([x, z], i) => (i ? c.lineTo(p(x), p(z)) : c.moveTo(p(x), p(z)))); if (close) c.closePath(); c.stroke(); };
-      for (let i = -40; i <= 40; i += 4) { const col = i % 12 ? 'rgba(80,70,210,.2)' : 'rgba(110,90,255,.42)'; line([[i, -42], [i, 42]], col, 3); line([[-42, i], [42, i]], col, 3); }
+      for (let i = -H + 4; i < H; i += 4) { const col = i % 12 ? 'rgba(80,70,210,.2)' : 'rgba(110,90,255,.42)'; line([[i, -H], [i, H]], col, 3); line([[-H, i], [H, i]], col, 3); }
       const circle = (r, color, w, a0 = 0, a1 = Math.PI * 2) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.arc(N / 2, N / 2, r * s, a0, a1); c.stroke(); };
       const inner = CORNERS.map(([x, z]) => [x * 0.94, z * 0.94]);
       line(inner, css(VIOLET), 7, true);
-      for (let i = 0; i < 24; i++) circle(15.6, i % 2 ? css(CYAN) : css(PINK), 15, i / 24 * Math.PI * 2 + 0.03, (i + 1) / 24 * Math.PI * 2 - 0.03);
-      circle(14.3, 'rgba(255,255,255,.65)', 4); circle(17, 'rgba(255,255,255,.35)', 3); circle(5.6, css(GOLD), 8); circle(3, css(PINK), 6);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; line([[Math.cos(a) * 6.4, Math.sin(a) * 6.4], [Math.cos(a) * 11.6, Math.sin(a) * 11.6]], 'rgba(255,60,150,.65)', 5); }
+      for (let i = 0; i < 24; i++) circle(R + 3.1, i % 2 ? css(CYAN) : css(PINK), 15, i / 24 * Math.PI * 2 + 0.03, (i + 1) / 24 * Math.PI * 2 - 0.03);
+      circle(R + 1.8, 'rgba(255,255,255,.65)', 4); circle(R + 4.5, 'rgba(255,255,255,.35)', 3); circle(A.PIT.flat - 0.4, css(GOLD), 8); circle(3, css(PINK), 6);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; line([A.PIT.flat + 0.4, R - 0.9].map((r) => [Math.cos(a) * r, Math.sin(a) * r]), 'rgba(255,60,150,.65)', 5); }
       A.STARTS.forEach(([x, z], i) => {
         const col = ['#ff3d8b', '#22d3ff', '#ffc531', '#6dff6a'][i];
         c.save(); c.translate(p(x), p(z)); c.rotate(-Math.atan2(-x, -z)); c.strokeStyle = col; c.lineWidth = 7; c.strokeRect(-2 * s, -2.6 * s, 4 * s, 5.2 * s);
@@ -45,7 +45,7 @@
     });
   }
   function floor(scene, plate) {
-    const size = A.HALF * 2, g = new THREE.PlaneGeometry(size, size, 140, 140).rotateX(-Math.PI / 2), pos = g.attributes.position;
+    const size = A.HALF * 2, g = new THREE.PlaneGeometry(size, size, 180, 180).rotateX(-Math.PI / 2), pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setY(i, A.pit(pos.getX(i), pos.getZ(i)));
     g.computeVertexNormals();
     plate.repeat.set(size / 9, size / 9);
@@ -69,8 +69,8 @@
       const w = d.x1 - d.x0, l = d.z1 - d.z0, s = Math.sign(d.z0 + d.z1), edge = s < 0 ? d.z1 : d.z0;
       dark.push(tint(new THREE.BoxGeometry(w, d.h, l).translate(0, d.h / 2 - 0.02, (d.z0 + d.z1) / 2), 0x262242));
       glow.push(tint(new THREE.BoxGeometry(w, 0.12, 0.14).translate(0, d.h - 0.02, edge), s < 0 ? CYAN : PINK), tint(new THREE.BoxGeometry(w, 0.08, 0.1).translate(0, 0.35, edge - s * 0.02), VIOLET));
-      for (let x = -9; x <= 9; x += 3) dark.push(tint(block(0.5, d.h - 0.5, 0.3, 0.1, x, d.h / 2, edge - s * 0.08), 0x4a4377));
-      for (let x = -7.5; x <= 7.5; x += 3) glow.push(tint(new THREE.BoxGeometry(1.5, 0.12, 0.06).translate(x, d.h * 0.52, edge - s * 0.04), s < 0 ? CYAN : PINK));
+      for (let x = d.x0 + 1; x < d.x1; x += 3) dark.push(tint(block(0.5, d.h - 0.5, 0.3, 0.1, x, d.h / 2, edge - s * 0.08), 0x4a4377));
+      for (let x = d.x0 + 2.5; x < d.x1 - 1; x += 3) glow.push(tint(new THREE.BoxGeometry(1.5, 0.12, 0.06).translate(x, d.h * 0.52, edge - s * 0.04), s < 0 ? CYAN : PINK));
       const tex = canvasTex(512, 512, (c) => {
         c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); c.strokeStyle = s < 0 ? css(CYAN) : css(PINK); c.lineWidth = 8; c.strokeRect(14, 14, 484, 484);
         c.lineWidth = 5; c.globalAlpha = 0.7; c.beginPath(); c.arc(256, 256, 120, 0, 7); c.stroke(); c.globalAlpha = 0.3; for (let i = 64; i < 512; i += 64) { c.strokeRect(i, 14, 1, 484); c.strokeRect(14, i, 484, 1); }
@@ -92,10 +92,11 @@
       if (r.kick) glow.push(tint(new THREE.BoxGeometry(0.14, 0.14, wide).translate(r.to, r.h, mid), color));
     }
     for (const w of A.WALLS) {
-      const x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, l = w.z1 - w.z0, color = x > 0 ? PINK : CYAN;
-      dark.push(tint(block(2, w.h, l, 0.22, x, w.h / 2, z), 0x37315e));
-      glow.push(tint(block(0.16, 0.1, l - 0.7, 0.04, x, w.h + 0.02, z), color));
-      for (const s of [-1, 1]) for (const k of [-3, -1, 1, 3]) glow.push(tint(new THREE.BoxGeometry(0.05, 0.12, 1.1).rotateX(0.6).translate(x + s * 1.01, w.h * 0.5, z + k), color));
+      const x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, along = w.x1 - w.x0 > w.z1 - w.z0, l = Math.max(w.x1 - w.x0, w.z1 - w.z0), color = (x || z) > 0 ? PINK : CYAN;
+      const at = (geo) => (along ? geo.rotateY(Math.PI / 2) : geo).translate(x, 0, z);
+      dark.push(tint(at(block(2, w.h, l, 0.22, 0, w.h / 2, 0)), 0x37315e));
+      glow.push(tint(at(block(0.16, 0.1, l - 0.7, 0.04, 0, w.h + 0.02, 0)), color));
+      for (const s of [-1, 1]) for (const k of [-3, -1, 1, 3]) glow.push(tint(at(new THREE.BoxGeometry(0.05, 0.12, 1.1).rotateX(0.6).translate(s * 1.01, w.h * 0.5, k)), color));
     }
     A.PYLONS.forEach((c, i) => {
       const color = [CYAN, PINK, GOLD, VIOLET][i];
@@ -155,7 +156,7 @@
       c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < 384; y += 6) c.fillRect(0, y, 1024, 2);
     });
     for (const s of [-1, 1]) {
-      const g = new THREE.Group(); g.position.set(0, 21, s * 63); g.rotation.y = s < 0 ? 0 : Math.PI; scene.add(g);
+      const g = new THREE.Group(); g.position.set(0, 22, s * (A.HALF + 21)); g.rotation.y = s < 0 ? 0 : Math.PI; scene.add(g);
       mesh(merge([tint(block(27, 11, 1, 0.3, 0, 0, -0.6), 0x241f42), ...[-9, 9].map((x) => tint(new THREE.CylinderGeometry(0.6, 0.9, 20, 8).translate(x, -13, -1), 0x2e2852))]), matte(), g, false);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(25.6, 9.6), new THREE.MeshBasicMaterial({ map: art, color: new THREE.Color(1.15, 1.15, 1.15), fog: false })); face.position.z = 0; g.add(face);
       mesh(merge([[26.6, 0.18, 0, 5.2], [26.6, 0.18, 0, -5.2]].map(([w, h, x, y]) => tint(new THREE.BoxGeometry(w, h, 0.2).translate(x, y, 0.05), CYAN)).concat([-13.2, 13.2].map((x) => tint(new THREE.BoxGeometry(0.18, 10.4, 0.2).translate(x, 0, 0.05), CYAN)))), neon(2.4), g, false);
@@ -168,16 +169,16 @@
     }, true);
     const q = K.rng(19), towers = [], glow = [];
     for (let i = 0; i < 84; i++) {
-      const a = i / 84 * Math.PI * 2 + q() * 0.05, far = 104 + q() * 46, w = 8 + q() * 8, h = 22 + q() * q() * 74, x = Math.sin(a) * far, z = Math.cos(a) * far;
+      const a = i / 84 * Math.PI * 2 + q() * 0.05, far = A.HALF + 64 + q() * 46, w = 8 + q() * 8, h = 22 + q() * q() * 74, x = Math.sin(a) * far, z = Math.cos(a) * far;
       const g = new THREE.BoxGeometry(w, h, w), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 14, uv.getY(k) * h / 30);
       towers.push(tint(g.rotateY(a).translate(x, h / 2 - 6, z), 0x14112a));
       if (q() < 0.5) glow.push(tint(new THREE.BoxGeometry(w + 0.3, 0.4, w + 0.3).rotateY(a).translate(x, h - 6, z), [PINK, CYAN, VIOLET, GOLD][i % 4]));
     }
     scene.add(new THREE.Mesh(merge(towers), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveMap: windows, emissiveIntensity: 0.75 })));
     mesh(merge(glow), neon(1.7), scene, false);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(190, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x0c0a1c })); ground.position.y = -3.4; scene.add(ground);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(210, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x0c0a1c })); ground.position.y = -3.4; scene.add(ground);
 
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 40, 24), new THREE.ShaderMaterial({
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(260, 40, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `varying vec3 d;
@@ -198,12 +199,12 @@
         vertexShader: 'varying float v; void main(){ v = position.y / 80.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'varying float v; uniform vec3 c; void main(){ gl_FragColor = vec4(c * 0.13 * pow(1.0 - v, 1.6), 1.0); }',
       }));
-      b.position.set(Math.sin(a) * 66, 8, Math.cos(a) * 66); scene.add(b);
+      b.position.set(Math.sin(a) * (A.HALF + 26), 8, Math.cos(a) * (A.HALF + 26)); scene.add(b);
       moving.push((t) => { b.rotation.set(Math.cos(a) * -0.35 + Math.sin(t * 0.5 + i) * 0.3, 0, Math.sin(a) * 0.35 + Math.cos(t * 0.42 + i * 2) * 0.3); });
     }
     const colors = [0xff3d8b, 0x22d3ff, 0xffc531, 0x6dff6a, 0xa05cff];
     for (let i = 0; i < 10; i++) {
-      const a = (i + 0.25) / 10 * Math.PI * 2, far = 60 + (i % 3) * 5, b = new THREE.Mesh(B.balloonShape, new THREE.MeshPhysicalMaterial({ color: colors[i % 5], roughness: 0.2, clearcoat: 1, emissive: colors[i % 5], emissiveIntensity: 0.3 }));
+      const a = (i + 0.25) / 10 * Math.PI * 2, far = A.HALF + 20 + (i % 3) * 5, b = new THREE.Mesh(B.balloonShape, new THREE.MeshPhysicalMaterial({ color: colors[i % 5], roughness: 0.2, clearcoat: 1, emissive: colors[i % 5], emissiveIntensity: 0.3 }));
       b.scale.setScalar(9 + i % 3 * 2); scene.add(b);
       moving.push((t) => { b.position.set(Math.sin(a) * far, 24 + i % 4 * 4 + Math.sin(t * 0.6 + i) * 1.4, Math.cos(a) * far); b.rotation.z = Math.sin(t * 0.5 + i) * 0.09; });
     }
@@ -211,10 +212,10 @@
 
   function build(scene) {
     const moving = [], plate = plates();
-    scene.background = new THREE.Color(0x06041a); scene.fog = new THREE.FogExp2(0x1b0b3c, 0.0052);
+    scene.background = new THREE.Color(0x06041a); scene.fog = new THREE.FogExp2(0x1b0b3c, 0.0042);
     scene.add(new THREE.HemisphereLight(0x9c8cff, 0x3a1550, 1.5));
-    const key = new THREE.DirectionalLight(0xe8e6ff, 2.5); key.position.set(-26, 52, 22); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 10, far: 120 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.04;
+    const key = new THREE.DirectionalLight(0xe8e6ff, 2.5); key.position.set(-32, 64, 27); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -A.HALF - 4, right: A.HALF + 4, top: A.HALF + 4, bottom: -A.HALF - 4, near: 1, far: 150 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.04;
     const rim = new THREE.DirectionalLight(0xff4fb0, 0.75); rim.position.set(30, 16, -34);
     scene.add(key, rim);
     floor(scene, plate); structures(scene, moving); fence(scene, moving); stands(scene, moving); screens(scene); city(scene, moving);
