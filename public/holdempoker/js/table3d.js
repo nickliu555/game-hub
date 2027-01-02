@@ -14,7 +14,9 @@
 
     function fresh() { table.clear(); holes = {}; board = []; shown = {}; bets = {}; labels = {}; paid = {}; puck = null; potHeld = false; }
     const size = () => (seats.length ? table.seats.get(seats[0]).size : 1);
-    const betAt = (id) => table.spot(id, 0, 1.42 * size()), stackAt = (id) => table.spot(id, 1.7 * size(), 0.1);
+    const betAt = (id) => table.spot(id, 0, 1.42 * size()), stackAt = (id) => stackRow(id)[1];
+    // What a player still has is scenery: neat columns back against the rail, so chips out on the felt are always a bet or the pot.
+    const stackRow = (id) => table.railRow(id, 1.5 * size(), 3, 0.42 * size(), 0.34 * size());
     function holeAt(id, i, up) {
       const s = table.seats.get(id), k = s.size, p = up ? table.spot(id, -0.25 * k, 0.45) : table.spot(id, (i - 0.5) * 0.52 * k - 0.1, 0);
       return up ? { x: p.x + (i - 0.5) * 1.32 * k, z: p.z, y: 0.06 + i * 0.012, yaw: (0.5 - i) * 0.05, tilt: 0, flip: 0, s: 1.28 * k } : { x: p.x, z: p.z, y: 0.03 + i * 0.012, yaw: s.yaw - (i - 0.5) * 0.12, tilt: 0, flip: T.DOWN, s: 0.88 * k };
@@ -28,14 +30,16 @@
       if (labels[id]) table.relabel(labels[id], text); else labels[id] = table.label(text, spot, '#ffe08a');
     }
     function setPot(n) { table.pile('pot', n || null, POT, { high: 7 }); }
+    // The button rides on the wooden rail: at a full table nowhere on the felt is clear of everyone's turned-up cards.
+    const RAIL_Y = 0.245;
     function moveButton(id, now) {
       if (!puck) { const map = canvasTex(128, 128, (c) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#2a1712'; c.font = '900 84px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('D', 64, 70); });
         puck = table.prop(new THREE.Group()); const rim = new THREE.Mesh(tint(lathe([[0, 0], [0.3, 0], [0.32, 0.03], [0.32, 0.08], [0.3, 0.11], [0, 0.11]], 32), 0xe8dcc4), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60 })); rim.castShadow = true;
-        puck.add(rim, new THREE.Mesh(new THREE.CircleGeometry(0.28, 32).rotateX(-Math.PI / 2).translate(0, 0.115, 0), new THREE.MeshLambertMaterial({ map }))); puck.position.set(0, 0.01, 0); now = true; }
-      const to = table.spot(id, -1.35 * size(), 0.75), from = puck.position.clone();
-      if (now) { puck.position.set(to.x, 0.01, to.z); return; }
+        puck.add(rim, new THREE.Mesh(new THREE.CircleGeometry(0.28, 32).rotateX(-Math.PI / 2).translate(0, 0.115, 0), new THREE.MeshLambertMaterial({ map }))); puck.scale.setScalar(0.85); now = true; }
+      const to = table.railRow(id, -1.6 * size(), 1, 0, -0.28)[0], from = puck.position.clone();
+      if (now) { puck.position.set(to.x, RAIL_Y, to.z); return; }
       if (Math.hypot(to.x - from.x, to.z - from.z) < 0.05) return;
-      table.tween(0.6, (k, raw) => puck.position.set(from.x + (to.x - from.x) * k, 0.01 + Math.sin(raw * Math.PI) * 0.5, from.z + (to.z - from.z) * k), { key: puck });
+      table.tween(0.6, (k, raw) => puck.position.set(from.x + (to.x - from.x) * k, RAIL_Y + Math.sin(raw * Math.PI) * 0.5, from.z + (to.z - from.z) * k), { key: puck });
     }
 
     /** The winning five for a pot, and whose they are. */
@@ -114,7 +118,7 @@
         list.forEach((q) => { if (q.bet) table.after(land + 1.1, () => setBet(q.playerId, q.bet), 'bet' + q.playerId); });
       } else if (!potHeld) list.forEach((q) => { if (land && act.playerId === q.playerId) table.after(land, () => setBet(q.playerId, q.bet), 'bet' + q.playerId); else if ((bets[q.playerId] || 0) !== q.bet) setBet(q.playerId, q.bet); });
       potGoal = pot; if (!potHeld) setPot(pot);
-      list.forEach((q) => table.pile('stack' + q.playerId, q.stack || null, stackAt(q.playerId), { high: 5 }));
+      list.forEach((q) => table.pile('stack' + q.playerId, q.stack || null, stackAt(q.playerId), { high: 8, row: stackRow(q.playerId), size: 0.85 * size() }));
       if (s.buttonId && table.seats.has(s.buttonId)) moveButton(s.buttonId, now);
 
       if (r) {

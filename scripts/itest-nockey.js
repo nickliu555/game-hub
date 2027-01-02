@@ -137,6 +137,12 @@ async function main() {
   await wait(100);
   check('one emote relayed (cooldown + whitelist)', emotes.length === 1 && emotes[0].e === '🔥');
 
+  // ---- Results-screen reactions ----
+  const reactions = [];
+  host.on('host:reaction', (d) => reactions.push(d));
+  const react = (s, index) => new Promise((r) => s.emit('player:reaction', { index }, r));
+  check('results reactions are closed during play', (await react(p0.s, 1)).reason === 'phase-closed');
+
   // ---- Match meta rebroadcast ----
   host.emit('host:goal', { team: 'red', red: 1, blue: 0 });
   host.emit('host:clock', { ms: 30000 });
@@ -196,6 +202,16 @@ async function main() {
   const fin = await new Promise((r) => host.emit('host:auth', {}, r));
   check('phase is FINAL', fin && fin.phase === 'FINAL');
   check('final meta has no score limit', fin && fin.match && fin.match.scoreLimit === undefined);
+
+  const sent = await react(p0.s, 2);
+  await wait(60);
+  check('a reaction on the results screen reaches the host', sent.ok && reactions.length === 1 && reactions[0].index === 2 && reactions[0].id === 'p0');
+  check('then it cools down', (await react(p0.s, 2)).reason === 'cooldown');
+  check('unknown emojis are refused', (await react(players[1].s, 9)).reason === 'bad-index');
+  await new Promise((r) => host.emit('host:muteEmotes', { muted: true }, r));
+  check('the host mute covers them too', (await react(players[1].s, 0)).reason === 'muted');
+  await new Promise((r) => host.emit('host:muteEmotes', { muted: false }, r));
+  check('and another player can react once unmuted', (await react(players[1].s, 0)).ok);
 
   // A level match at full time is a draw: no winner.
   host.emit('host:matchEnd', { winner: null, red: 2, blue: 2 });

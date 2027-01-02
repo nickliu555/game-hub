@@ -78,7 +78,6 @@
   const statsClose = document.getElementById('statsClose');
   const stage = document.getElementById('diceStage');
   const tableTop = document.getElementById('tableTop');
-  const tcLabel = document.getElementById('tcLabel');
   const tcBid = document.getElementById('tcBid');
   const tcSub = document.getElementById('tcSub');
   const tcVerdict = document.getElementById('tcVerdict');
@@ -979,7 +978,7 @@
       e.action.textContent = 'Called BS!';
     } else if (a.type === 'spot') {
       e.action.classList.add('a-spot');
-      e.action.textContent = 'Spot on!';
+      e.action.textContent = 'Spot On?';
     }
   }
 
@@ -1077,6 +1076,10 @@
   }
 
   /** The middle of the table: the bid to beat, the roll, or the count during a reveal. */
+  /**
+   * The middle of the table says each thing once. Who called is on their plate, the round is in the
+   * corner, and the count is never repeated in the verdict under it.
+   */
   function renderCenter(s, rv) {
     tableTop.classList.toggle('is-rolling', s.phase === 'ROLL');
     tableTop.classList.toggle('is-reveal', !!rv);
@@ -1085,13 +1088,8 @@
     if (!rv) { tcVerdict.hidden = true; tcVerdict.innerHTML = ''; }
 
     if (s.phase === 'ROLL') {
-      tcLabel.textContent = 'Round ' + s.round;
       tcBid.appendChild(centerCup(s));
-      tcSub.appendChild(document.createTextNode('Everyone rolls… '));
-      if (s.openerName) {
-        tcSub.appendChild(nameSpan(s.openerName, seatByPlayer[s.openerId]));
-        tcSub.appendChild(document.createTextNode(' opens'));
-      }
+      tcSub.textContent = 'Everyone rolls…';
       return;
     }
 
@@ -1101,16 +1099,10 @@
     }
 
     if (s.currentBid) {
-      tcLabel.textContent = 'Current bid';
       tcBid.appendChild(bidNode(s.currentBid.qty, s.currentBid.face, 'big'));
       tcSub.appendChild(document.createTextNode('by '));
       tcSub.appendChild(nameSpan(s.currentBid.name, s.currentBid.seat));
     } else {
-      tcLabel.textContent = 'Opening bid';
-      const q = document.createElement('span');
-      q.className = 'tc-question';
-      q.textContent = '?';
-      tcBid.appendChild(q);
       const turn = s.seats.find(function (x) { return x.playerId === s.turnPlayerId; });
       if (turn) {
         tcSub.appendChild(nameSpan(turn.name, turn.seat));
@@ -1242,13 +1234,8 @@
     renderCenter(lastTable, lastTable.reveal);
   }
 
-  function face(n) { return makeDie(n, 'inline-die'); }
-
   function renderRevealCenter(rv) {
     const prog = revealProgress(rv);
-    tcLabel.innerHTML = '';
-    tcLabel.appendChild(nameSpan(rv.callerName, seatByPlayer[rv.callerId]));
-    tcLabel.appendChild(document.createTextNode(rv.type === 'bs' ? ' called BS on' : ' called Spot On on'));
     tcBid.appendChild(bidNode(rv.bid.qty, rv.bid.face, 'big'));
 
     const tally = document.createElement('div');
@@ -1262,12 +1249,7 @@
     }
     const lbl = document.createElement('span');
     lbl.className = 'tally-label';
-    lbl.appendChild(document.createTextNode('counted'));
-    if (rv.bid.face !== 1) {
-      lbl.appendChild(document.createTextNode(' · '));
-      lbl.appendChild(face(1));
-      lbl.appendChild(document.createTextNode(' wild'));
-    }
+    lbl.textContent = 'counted';
     tally.appendChild(num);
     tally.appendChild(lbl);
     tcSub.appendChild(tally);
@@ -1282,25 +1264,13 @@
     head.className = 'v-head pirate';
     const body = document.createElement('div');
     body.className = 'v-body';
-    const exactly = rv.count === 1 ? 'one' : String(rv.count);
-    if (rv.type === 'bs') {
-      if (rv.correct) {
-        head.textContent = 'Only ' + exactly + '! A bluff!';
-        body.appendChild(nameSpan(rv.bid.name, seatByPlayer[rv.bid.playerId]));
-        body.appendChild(document.createTextNode(' loses a die'));
-      } else {
-        head.textContent = rv.count + '! The bid stands';
-        body.appendChild(nameSpan(rv.callerName, seatByPlayer[rv.callerId]));
-        body.appendChild(document.createTextNode(' loses a die'));
-      }
-    } else if (rv.correct) {
-      head.textContent = 'Exactly ' + exactly + '! Spot on!';
-      body.appendChild(nameSpan(rv.callerName, seatByPlayer[rv.callerId]));
-      body.appendChild(document.createTextNode(rv.capped ? ' already has a full hand of dice' : ' wins a die back'));
-    } else {
-      head.textContent = rv.count + ', not ' + rv.bid.qty + '. Not quite!';
-      body.appendChild(nameSpan(rv.callerName, seatByPlayer[rv.callerId]));
-      body.appendChild(document.createTextNode(' loses a die'));
+    if (rv.type === 'bs') head.textContent = rv.correct ? 'A bluff!' : 'The bid stands!';
+    else head.textContent = rv.correct ? 'Spot on!' : 'Not quite!';
+    if (rv.capped) body.textContent = 'Dice already full';
+    else {
+      const id = rv.loserId || rv.gainerId;
+      body.appendChild(nameSpan(rv.loserId ? rv.loserName : rv.gainerName, seatByPlayer[id]));
+      body.appendChild(document.createTextNode(rv.loserId ? ' loses a die' : ' wins a die back'));
     }
     tcVerdict.appendChild(head);
     tcVerdict.appendChild(body);

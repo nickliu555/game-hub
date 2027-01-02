@@ -204,6 +204,10 @@
       this.turn = null;
       return true;
     }
+    /** `n` spots side by side against the rail, `gap` apart and `inset` from it, centred `along` from a seat. */
+    railRow(id, along, n, gap, inset) {
+      return Array.from({ length: n }, (_, i) => { const p = this.spot(id, along + (i - (n - 1) / 2) * gap, 0), e = this._edge(p.x, p.z); return { x: e.x + e.fx * inset, z: e.z + e.fz * inset }; });
+    }
     /** A spot in a seat's own terms: `along` to the player's right, `fwd` toward the middle. */
     spot(id, along, fwd) { const s = this.seats.get(id); return { x: s.x + s.rx * along + s.fx * fwd, z: s.z + s.rz * along + s.fz * fwd }; }
 
@@ -358,11 +362,13 @@
       return out;
     }
     /** Keep a pile of chips somewhere: null amount removes it. */
+    /** o: { high: chips per column, row: a spot for each column instead of a heap, size } */
     pile(key, amount, at, o) {
       if (!amount) { this.chips.delete(key); return; }
-      this.chips.set(key, { list: Table3D.chipLook(amount), x: at.x, z: at.z, high: (o && o.high) || 6, amount, born: this.chips.has(key) ? this.chips.get(key).born : this.t });
+      this.chips.set(key, { list: Table3D.chipLook(amount), x: at.x, z: at.z, high: (o && o.high) || 6, row: o && o.row, size: (o && o.size) || 1, amount, born: this.chips.has(key) ? this.chips.get(key).born : this.t });
     }
     _chipAt(p, i) {
+      if (p.row) { const q = p.row[Math.floor(i / p.high) % p.row.length]; return { x: q.x, y: 0.012 + (i % p.high) * 0.064 * p.size, z: q.z }; }
       const col = Math.floor(i / p.high), a = col * 2.4, r = col ? 0.47 : 0;
       return { x: p.x + Math.cos(a) * r + wobble(i * 3 + 1) * 0.012, y: 0.012 + (i % p.high) * 0.064, z: p.z + Math.sin(a) * r + wobble(i * 5) * 0.012 };
     }
@@ -512,7 +518,7 @@
       this.waves = this.waves.filter((w) => { w.t += dt; return w.t < w.dur; });
       this.rings.begin(); this.waves.forEach((w) => { if (w.t < 0) return; const k = ease.out(w.t / w.dur), m = this.rings.next(); m.position.set(w.x, 0.07, w.z); m.scale.setScalar(w.from + k * w.to); m.material.color.set(w.c); m.material.opacity = w.a * (1 - k); }); this.rings.end();
       const c = this.chipCopies; c.begin();
-      this.chips.forEach((p) => p.list.forEach((q, i) => { const a = this._chipAt(p, i); c.add(a.x, a.y, a.z, 1, 1, 1, i * 1.3, q); }));
+      this.chips.forEach((p) => p.list.forEach((q, i) => { const a = this._chipAt(p, i); c.add(a.x, a.y, a.z, p.size, p.size, p.size, i * 1.3, q); }));
       this.flying = this.flying.filter((f) => { f.t += dt; if (f.t < 0) return true; const raw = Math.min(1, f.t / f.dur), k = ease.inOut(raw); c.add(lerp(f.fx, f.tx, k), 0.05 + f.y + f.arc * 4 * raw * (1 - raw), lerp(f.fz, f.tz, k), 1, 1, 1, raw * 5, f.c, raw * 0.6); return raw < 1; });
       c.end();
     }

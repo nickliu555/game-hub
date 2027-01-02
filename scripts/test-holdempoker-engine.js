@@ -13,6 +13,15 @@ const { chooseAction, chenScore } = require(path.join('..', 'server', 'holdempok
 const G = require(path.join('..', 'server', 'holdempoker', 'game'));
 const { Game, PHASES, blindsForLevel, START_STACK } = G;
 
+// Every action holds the table for a beat. These tests are about the rules, so that beat is skipped
+// unless a test sets `keepBeat` to look at it.
+const realAct = Game.prototype.act;
+Game.prototype.act = function (a) {
+  const r = realAct.call(this, a);
+  if (r.ok && this.manualTimers && !this.keepBeat && this._timers.beat) this._timers.beat.run();
+  return r;
+};
+
 let passed = 0;
 const failures = [];
 function test(name, fn) {
@@ -407,18 +416,69 @@ test('three-way all-in: main pot, side pot, and the covering stack refunded', ()
   assert.strictEqual(stacksTotal(g), 1700);
 });
 
-test('a closed round rests after the chip sweep, longer when the closer just put chips in', () => {
+test('every action is shown for a beat before anything follows it', () => {
+  const beat = (g, i, type, amount) => {
+    act(g, i, type, amount);
+    assert.strictEqual(g.phase, PHASES.BETTING, 'nothing has moved on yet');
+    assert.strictEqual(g.turnId, null, 'and nobody can act over it');
+    assert.strictEqual(g.getPrivate(id(i)).justActed.type, g.lastActed.type);
+    return g._timers.beat.ms;
+  };
+  const g = table([1500, 1500, 1500], { button: 0 });
+  g.keepBeat = true;
+  assert.strictEqual(beat(g, 0, 'raise', 60), G.ACTION_BEAT_MS, 'a raise');
+  assert.strictEqual(g.act({ playerId: id(1), type: 'call' }).reason, 'not-your-turn');
+  assert.ok(g.setPreAction(id(2), 'callAny').ok, 'a move can still be lined up meanwhile');
+  g.tick();
+  assert.strictEqual(g.turnId, id(1));
+  assert.strictEqual(g.getPrivate(id(0)).justActed, null);
+  assert.strictEqual(beat(g, 1, 'fold'), G.ACTION_BEAT_MS, 'a fold');
+  g.tick();
+  // The lined-up call closes the round: the bets stay out in front of everyone while it's shown.
+  assert.ok(g.tick(), 'the pre-action plays');
+  assert.strictEqual(g.lastActed.type, 'call');
+  assert.strictEqual(g._timers.beat.ms, G.CLOSING_BEAT_MS, 'a call that ends the betting');
+  assert.strictEqual(P(g, 2).bet, 60);
+  g.tick();
+  assert.strictEqual(P(g, 2).bet, 0, 'then they are swept in');
+  assert.strictEqual(g.board.length, 0, 'before the next card');
+  nextStreet(g);
+  assert.strictEqual(beat(g, 2, 'raise', 100), G.ACTION_BEAT_MS);
+  g.tick();
+  assert.strictEqual(beat(g, 0, 'fold'), G.CLOSING_BEAT_MS, 'the fold that ends the hand');
+  g.tick();
+  assert.strictEqual(g.phase, PHASES.HAND_END);
+  assert.strictEqual(stacksTotal(g), 4500);
+});
+
+test('the call that closes the river is shown, then swept in, then the showdown', () => {
+  const g = table([1500, 1500], { button: 0 });
+  act(g, 0, 'call'); act(g, 1, 'check');
+  for (let i = 0; i < 2; i++) { nextStreet(g); act(g, 1, 'check'); act(g, 0, 'check'); }
+  nextStreet(g);
+  g.keepBeat = true;
+  act(g, 1, 'raise', 200); g.tick();
+  act(g, 0, 'call');
+  assert.strictEqual(g._timers.beat.ms, G.CLOSING_BEAT_MS);
+  g.tick();
+  assert.strictEqual(g.phase, PHASES.BETTING);
+  assert.strictEqual(g._timers.street.ms, G.STREET_PAUSE_MS);
+  g.tick();
+  assert.strictEqual(g.phase, PHASES.HAND_END);
+  assert.strictEqual(g.result.type, 'showdown');
+});
+
+test('a closed round rests while its chips are swept in', () => {
   const pause = (g) => g._timers.street.ms;
-  // Preflop closes on a call: its chips fly out before the sweep.
   const g = table([1500, 1500, 1500], { button: 0 });
   act(g, 0, 'call'); act(g, 1, 'call'); act(g, 2, 'check');
-  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'a check closing the round');
+  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'the blinds and limps are swept in');
   nextStreet(g);
   act(g, 1, 'raise', 40); act(g, 2, 'call'); act(g, 0, 'call');
-  assert.strictEqual(pause(g), G.STREET_PAUSE_MS + G.CLOSING_CHIPS_MS, 'a call closing the round');
+  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'a bet and its calls');
   nextStreet(g);
   act(g, 1, 'check'); act(g, 2, 'check'); act(g, 0, 'check');
-  assert.strictEqual(pause(g), G.STREET_PAUSE_MS, 'nothing to sweep');
+  assert.strictEqual(pause(g), G.EMPTY_STREET_PAUSE_MS, 'nothing to sweep');
 });
 
 test('side pots are paid one at a time: the hand-end hold grows by a step per extra pot', () => {

@@ -114,7 +114,10 @@ body.t3d .seat-layer .seat-sub:empty { display: none; }
 body.t3d .seat-layer .seat-action { position: static; transform: none; flex: none; margin: 0; height: auto; min-height: 0; }
 body.t3d .seat-layer .seat-action:empty { display: none; }
 /* The count during a reveal shrinks, so it never covers anyone's dice. */
-body.t3d .table-top.is-reveal .table-center { transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%) scale(0.66); }
+body.t3d .table-top.is-reveal .table-center { max-width: 50vw; gap: 8px; transform: translate(var(--tx, -999px), var(--ty, -999px)) translate(-50%, -50%) scale(0.66); }
+body.t3d .table-top.is-reveal .tc-bid { min-height: 0; }
+body.t3d .table-top.is-reveal .bid-chip.big { font-size: clamp(40px, 11.5cqh, 96px); }
+body.t3d .table-top.is-reveal .tally-num { font-size: clamp(28px, 9cqh, 70px); }
 
 /* ---- Whose turn it is: their plate fills with their color (the 3D table lights up the player). ---- */
 body.t3d .seat[data-seat="N"] { --seat-c: var(--seat-n); }

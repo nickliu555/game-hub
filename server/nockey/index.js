@@ -19,6 +19,9 @@ const PLAYER_ROOM = 'players';
 const INACTIVITY_RESET_MS = 60 * 60 * 1000; // 60 minutes
 const HOST_GRACE_MS = 15000;
 const EMOTE_COOLDOWN_MS = 2000;
+// The six emojis on the results screen (index into REACTION_EMOJIS on the host + player pages).
+const REACTION_COUNT = 6;
+const REACTION_COOLDOWN_MS = 5000;
 
 // Must mirror the EMOTES list in public/nockey/js/player.js. Whitelisting
 // keeps arbitrary text off the host screen.
@@ -48,6 +51,7 @@ function mountNockey(app, httpServer, opts) {
   let hostGraceTimer = null;
   let hostLeftIntentionally = false;
   let emotesMuted = false;
+  const lastReactionAt = new Map();
   // The host browser runs the physics, so exactly one screen may drive a match.
   // A second host tab would otherwise simulate in parallel and fight over the
   // players' countdown/goal/clock stream.
@@ -68,6 +72,7 @@ function mountNockey(app, httpServer, opts) {
   setInterval(() => {
     if (Date.now() - lastActivity >= INACTIVITY_RESET_MS) {
       game.reset();
+      lastReactionAt.clear();
       ns.emit('state:reset');
       broadcastLobby();
       console.log('[nockey] auto-reset after 60 minutes of inactivity.');
@@ -202,6 +207,20 @@ function mountNockey(app, httpServer, opts) {
       if (now - lastEmoteAt < EMOTE_COOLDOWN_MS) return;
       lastEmoteAt = now;
       ns.to(HOST_ROOM).emit('emote', { id: playerId, e });
+    });
+
+    // Results-screen reactions: they float over the podium, and share the host's mute.
+    socket.on('player:reaction', ({ index } = {}, ack) => {
+      if (role !== 'player' || !playerId) return ack && ack({ ok: false, reason: 'not-joined' });
+      if (!isHostPresent()) return ack && ack({ ok: false, reason: 'host-absent' });
+      if (!Number.isInteger(index) || index < 0 || index >= REACTION_COUNT) return ack && ack({ ok: false, reason: 'bad-index' });
+      if (game.phase !== PHASES.FINAL) return ack && ack({ ok: false, reason: 'phase-closed' });
+      if (emotesMuted) return ack && ack({ ok: false, reason: 'muted' });
+      const now = Date.now(), wait = (lastReactionAt.get(playerId) || 0) + REACTION_COOLDOWN_MS - now;
+      if (wait > 0) return ack && ack({ ok: false, reason: 'cooldown', retryInMs: wait });
+      lastReactionAt.set(playerId, now);
+      ack && ack({ ok: true });
+      ns.to(HOST_ROOM).emit('host:reaction', { index, id: playerId });
     });
 
     // ---- Host flows ----
@@ -414,6 +433,7 @@ function mountNockey(app, httpServer, opts) {
       // reset returns them to defaults.
       const keepConfig = game.phase !== PHASES.LOBBY;
       game.reset(keepConfig);
+      lastReactionAt.clear();
       ack && ack({ ok: true });
       ns.emit('state:reset');
       broadcastLobby();
@@ -423,6 +443,7 @@ function mountNockey(app, httpServer, opts) {
       if (!requireHost(ack)) return;
       if (!isActiveHost()) return ack && ack({ ok: false, reason: 'not-active-host' });
       game.reset();
+      lastReactionAt.clear();
       hostLeftIntentionally = true;
       if (hostGraceTimer) { clearTimeout(hostGraceTimer); hostGraceTimer = null; }
       emotesMuted = false;

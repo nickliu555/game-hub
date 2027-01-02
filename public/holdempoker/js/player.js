@@ -246,6 +246,17 @@
 
   function turnBanner() {
     handBanner.textContent = '';
+    const a = me.justActed;
+    if (a) {
+      const actor = document.createElement('span');
+      actor.className = 'pname turn-name';
+      if (a.seat) actor.dataset.seat = a.seat;
+      actor.textContent = a.playerId === PID ? 'You' : a.name;
+      const did = { fold: 'folded', check: 'checked', call: 'called', bet: 'bet', raise: 'raised to', allin: a.playerId === PID ? 'are all-in:' : 'is all-in:' }[a.type];
+      handBanner.appendChild(actor);
+      handBanner.appendChild(document.createTextNode(' ' + did + (a.amount ? ' ' + fmt(a.amount) : '')));
+      return;
+    }
     if (!me.turnName) {
       if (publicPhase === 'DEAL') handBanner.textContent = 'Dealing…';
       else handBanner.textContent = me.street === 'river' ? 'Showdown…' : 'Next card coming…';

@@ -14,7 +14,6 @@
     "itest:herdmind": "node scripts/itest-herdmind.js",
     "test:3d": "node scripts/test-3d-browser.js",
     "assets:icons": "node scripts/make-icons.js",
-    "assets:balloonkart": "node scripts/make-balloonkart-items.js",
     "assets:hearts": "node scripts/fetch-hearts-cards.js",
     "test:hearts": "node scripts/test-hearts-engine.js",
     "test:hearts-bot": "node scripts/test-hearts-bot.js",
@@ -41,8 +40,7 @@
     "vendor:three": "esbuild three --bundle --minify --format=iife --global-name=THREE --target=es2020 --outfile=public/shared/3d/three.min.js",
     "test:ragdollrumble": "node scripts/test-ragdollrumble-engine.js",
     "test:ragdollrumble-bot": "node scripts/test-ragdollrumble-bot.js",
-    "itest:ragdollrumble": "node scripts/itest-ragdollrumble.js",
-    "itest:balloonkart": "node scripts/itest-balloonkart.js"
+    "itest:ragdollrumble": "node scripts/itest-ragdollrumble.js"
   },
   "dependencies": {
     "dotenv": "^17.3.1",

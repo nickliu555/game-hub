@@ -390,16 +390,6 @@ body.host {
   color: #fff;
   min-width: 0;
 }
-.tc-label {
-  font-size: clamp(14px, min(4.2cqh, 2.4cqw), 26px);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(241, 227, 194, 0.7);
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.tc-label .pname { text-transform: none; letter-spacing: 0; color: var(--seat-c, #fff); }
 .tc-bid { display: flex; align-items: center; justify-content: center; min-height: clamp(48px, 18cqh, 150px); }
 .tc-sub {
   font-size: clamp(15px, min(4.6cqh, 2.4cqw), 28px);
@@ -409,12 +399,7 @@ body.host {
   overflow-wrap: anywhere;
 }
 .tc-sub .pname { color: var(--seat-c, #fff); font-weight: 800; }
-.tc-question {
-  font-family: var(--font-pirate);
-  font-size: clamp(48px, 18cqh, 150px);
-  line-height: 1;
-  color: rgba(217, 168, 74, 0.55);
-}
+.tc-bid:empty { display: none; }
 
 /* A bid: big number, ×, and a real die. */
 .bid-chip {
@@ -476,7 +461,6 @@ body.host {
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.7);
 }
-.die.inline-die { --die: 1.3em; }
 
 .tc-verdict {
   max-width: 100%;

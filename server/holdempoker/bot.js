@@ -10,7 +10,8 @@ const { buildDeck, rankValue, suitOf } = require('./deck');
 const { bestHand } = require('./evaluator');
 
 // Human-feeling pauses: quick checks and folds, a longer think before betting or a big call.
-const BOT_SETTINGS = { thinkMs: 1400, jitterMs: 900, aggressiveExtraMs: 800, bigCallExtraMs: 600 };
+// These come on top of the moment every action is shown for (ACTION_BEAT_MS).
+const BOT_SETTINGS = { thinkMs: 600, jitterMs: 900, aggressiveExtraMs: 800, bigCallExtraMs: 600 };
 const EQUITY_SAMPLES = 160;
 
 /** How long a CPU sits on `choice` before acting. */

@@ -78,6 +78,7 @@
   // the host freezes the world, so a pre-loaded stick only takes effect on the
   // whistle — but it takes effect instantly, with no lift-and-press first.
   let armed = false;
+  let viewName = '', hostPresent = true, emotesMuted = false;
   let kicked = false;
   let paused = false;
 
@@ -91,6 +92,8 @@
     body.classList.toggle('playing', name === 'controller');
     // Attribution only shows while waiting in the lobby, never in-game.
     if (playerAttribution) playerAttribution.style.display = (name === 'lobby') ? '' : 'none';
+    viewName = name;
+    updateReactionBar();
   }
   if (lobbyName) lobbyName.textContent = playerName;
   if (hudName) hudName.textContent = playerName;
@@ -126,7 +129,7 @@
   }
 
   // ---------------- Host presence / pause ----------------
-  function setHostPresent(present) { if (hostAbsentOverlay) hostAbsentOverlay.hidden = !!present; }
+  function setHostPresent(present) { hostPresent = !!present; if (hostAbsentOverlay) hostAbsentOverlay.hidden = hostPresent; updateReactionBar(); }
   socket.on('state:hostPresence', function (p) { setHostPresent(!(p && p.present === false)); });
   function setPaused(on) {
     paused = !!on;
@@ -385,7 +388,7 @@
 
   // ---------------- Reactions ----------------
   /** Muted by the host: the bar goes away instead of sitting there doing nothing. */
-  function setEmotesMuted(muted) { emoteBar.hidden = !!muted; }
+  function setEmotesMuted(muted) { emotesMuted = !!muted; emoteBar.hidden = emotesMuted; updateReactionBar(); }
   socket.on('state:emotesMuted', function (p) { setEmotesMuted(p && p.muted); });
   let lastEmoteAt = 0;
   EMOTES.forEach(function (e) {
@@ -405,6 +408,38 @@
       setTimeout(function () { b.classList.remove('sent'); }, EMOTE_COOLDOWN_MS);
     });
     emoteBar.appendChild(b);
+  });
+
+  // The results screen has the same six-emoji bar as the other games.
+  const REACTION_COOLDOWN_MS = 5000;
+  const reactionBar = document.getElementById('reactionBar');
+  const reactionCooldown = document.getElementById('reactionCooldown');
+  let reactionUntil = 0, cooldownRaf = null;
+  function updateReactionBar() {
+    const bar = document.getElementById('reactionBar');
+    const on = viewName === 'final' && hostPresent && !emotesMuted;
+    if (bar) bar.hidden = !on;
+    body.classList.toggle('reactions-on', on);
+  }
+  function tickCooldown() {
+    cancelAnimationFrame(cooldownRaf);
+    const left = reactionUntil - Date.now();
+    reactionBar.querySelectorAll('.reaction-btn').forEach(function (b) { b.disabled = left > 0; });
+    reactionCooldown.hidden = left <= 0;
+    if (left <= 0) return;
+    reactionCooldown.textContent = Math.ceil(left / 1000) + 's';
+    cooldownRaf = requestAnimationFrame(tickCooldown);
+  }
+  reactionBar.addEventListener('pointerdown', function (e) {
+    const btn = e.target.closest('.reaction-btn');
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    reactionUntil = Date.now() + REACTION_COOLDOWN_MS;
+    tickCooldown();
+    vibrate(10);
+    socket.emit('player:reaction', { index: Number(btn.dataset.reaction) }, function (res) {
+      if (res && res.reason === 'cooldown' && res.retryInMs) { reactionUntil = Date.now() + res.retryInMs; tickCooldown(); }
+    });
   });
 
   // ---------------- Match state ----------------

@@ -50,11 +50,13 @@ const BLIND_LEVELS = [
 const DEAL_DURATION_MS = 1800;
 // A level-up hand holds the deal while the host shows "Blinds up!", so nobody can act under it.
 const LEVEL_UP_DEAL_MS = 3400;
-// The host sweeps the bets into the pot, then the table rests a beat before the next card/showdown.
-const STREET_PAUSE_MS = 1800;
-// A closing call/bet first flies its chips out in front of the seat, which pushes the sweep back.
-const CLOSING_CHIPS_MS = 1000;
-const CHIP_ACTIONS = { call: true, bet: true, raise: true, allin: true };
+// Every action holds the table for a moment, so everyone sees what was done before anything follows it:
+// briefly before the next player's turn, longer when it ends the betting or the hand.
+const ACTION_BEAT_MS = 1000;
+const CLOSING_BEAT_MS = 1800;
+// Then the host sweeps the bets into the pot, and the table rests before the next card/showdown.
+const STREET_PAUSE_MS = 1500;
+const EMPTY_STREET_PAUSE_MS = 500;   // everyone checked: nothing to sweep
 const RUNOUT_STEP_MS = 1700;
 const PREACTION_DELAY_MS = 550;
 const FOLD_WIN_MS = 5000;
@@ -160,6 +162,7 @@ class Game {
     this.lastEvent = null;
     this.lastActed = null;
     this.lastCollect = null;
+    this.beat = false;
     this._collectSeq = 0;
     this._eventSeq = 0;
     this.phaseEndsAt = 0;
@@ -566,9 +569,8 @@ class Game {
     p.actedSeq = this.raiseSeq;
     this._track(p, type);
     this._event(p.lastAction.type, { playerId: p.id, amount: p.lastAction.amount || 0 });
-    // Kept apart from lastEvent, which a closing action's street/hand event overwrites at once.
     this.lastActed = { seq: this._eventSeq, playerId: p.id, type: p.lastAction.type, amount: p.lastAction.amount || 0 };
-    this._advance(p.id);
+    this._holdAction(p.id);
     return { ok: true };
   }
 
@@ -582,6 +584,22 @@ class Game {
     if (this.street !== 'preflop' || (type !== 'call' && type !== 'raise')) return;
     if (!p.vpipThisHand) { p.vpipThisHand = true; s.vpip += 1; }
     if (type === 'raise' && !p.pfrThisHand) { p.pfrThisHand = true; s.pfr += 1; }
+  }
+
+  /** Nobody is on turn while the table takes in what just happened; then play moves on. */
+  _holdAction(fromId) {
+    this._seq++;
+    this.turnId = null;
+    this.beat = true;
+    const closing = this._live().length === 1 || !this._nextFrom(fromId, (q) => this._needsAction(q));
+    // Moves lined up for this round are void once it's over.
+    if (closing) for (const p of this.players.values()) p.preAction = null;
+    this._arm('beat', closing ? CLOSING_BEAT_MS : ACTION_BEAT_MS, () => {
+      this.beat = false;
+      if (this.phase !== PHASES.BETTING) return;
+      this._advance(fromId);
+      this._emit();
+    });
   }
 
   _advance(fromId) {
@@ -625,24 +643,21 @@ class Game {
   _endStreet() {
     this._seq++;
     this.turnId = null;
-    const a = this.lastActed;
-    const closedWithChips = !!a && a.seq === this._eventSeq && !!CHIP_ACTIONS[a.type];
     this._returnUncalled();
     const collectSeq = this._collectSeq;
     this._collectBets();
-    const pause = STREET_PAUSE_MS + (closedWithChips && this._collectSeq !== collectSeq ? CLOSING_CHIPS_MS : 0);
+    const pause = this._collectSeq !== collectSeq ? STREET_PAUSE_MS : EMPTY_STREET_PAUSE_MS;
     const aggressor = this.streetAggressorId;
     this.streetAggressorId = null;
     for (const p of this.players.values()) {
       p.acted = false;
       p.actedSeq = 0;
-      p.preAction = null;
     }
     this.currentBet = 0;
     this.raiseSeq = 1;
 
     // Every way out of a closed betting round (next street, showdown, all-in runout)
-    // waits a beat first, so the closing action and the chip sweep can be seen.
+    // waits for the chip sweep first.
     this._event('collect');
     if (this.street === 'river') {
       this._arm('street', pause, () => {
@@ -1183,6 +1198,8 @@ class Game {
       smallBlind: this.sb,
       bigBlind: this.bb,
       preAction: p.preAction,
+      // What the table is being shown right now, before play moves on.
+      justActed: this.phase === PHASES.BETTING && this.beat && this.lastActed ? Object.assign({ name: this.players.get(this.lastActed.playerId).name, seat: this.seatOf(this.lastActed.playerId) }, this.lastActed) : null,
       turnName: turn ? turn.name : null,
       turnSeat: turn ? this.seatOf(turn.id) : null,
       canShow: this.phase === PHASES.HAND_END && this.canShowId === p.id && !p.shown,
@@ -1208,8 +1225,10 @@ module.exports = {
   DEFAULT_HANDS_PER_LEVEL,
   DEAL_DURATION_MS,
   LEVEL_UP_DEAL_MS,
+  ACTION_BEAT_MS,
+  CLOSING_BEAT_MS,
   STREET_PAUSE_MS,
-  CLOSING_CHIPS_MS,
+  EMPTY_STREET_PAUSE_MS,
   RUNOUT_STEP_MS,
   FOLD_WIN_MS,
   SHOWDOWN_MS,

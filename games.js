@@ -522,30 +522,6 @@ const games = [
         hostPath: '/ragdollrumble/host',
         playPath: '/ragdollrumble/play',
     },
-    {
-        id: 'balloonkart',
-        name: 'Balloon Kart',
-        tagline: 'Neon kart combat: pop their balloons, protect yours',
-        icon: '/shared/icons/balloonkart.webp',
-        color: '#2B1A73',
-        category: 'Arcade',
-        playerCount: '1–4 (+CPU)',
-        duration: '~2 min',
-        description: 'A 3D split-screen kart battle in a neon stadium. Everyone gets their own chase camera on the big screen and drives from their phone with a stick, a gas pedal and a brake. Grab weapons, launch off ramps, and be the last kart with a balloon.',
-        rules: [
-            'Scan the QR code to join: up to four karts. Playing alone or short on drivers? Tap Add CPU and pick a difficulty',
-            'Drive with the stick to steer, GAS to go, and BRAKE to stop. Keep holding BRAKE to back up',
-            'Drive through a glowing box to roll a weapon. It rides on your kart, and its picture fills the big button on your phone: tap it to use it',
-            'Volt Disc fires ahead and bounces off walls. Blast Orb is lobbed: it explodes where it lands and keeps erupting for 2 seconds, so stay out of the fire. Spike Armor covers your kart in spikes: you go faster, nothing can hit you, and ramming people pops them',
-            'Point your kart at someone to line up a Volt Disc or Blast Orb. When the brackets around them close and light up, the shot is good, unless they swerve',
-            'Every hit bursts one balloon and spins you out, then you flash for a moment and can\'t be hit',
-            'Take the ramps to the raised decks, or launch off the gold ramps over the pit',
-            'Lose your last balloon and you\'re out: your screen follows whoever is still driving',
-            'Last kart with a balloon wins. After 3 minutes, most balloons wins, then most pops, then whoever has gone longest without being hit'
-        ],
-        hostPath: '/balloonkart/host',
-        playPath: '/balloonkart/play',
-    },
 ];
 
 module.exports = games;

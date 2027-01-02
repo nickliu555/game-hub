@@ -1046,6 +1046,24 @@
     if (p) p.emote = { e: d.e, until: Date.now() + EMOTE_MS };
   });
 
+  // Results-screen reactions float up over the podium.
+  const REACTION_EMOJIS = ['😂', '🔥', '🎉', '😱', '😭', '😡'];
+  const REACTION_MAX = 30;
+  const reactionLayer = document.getElementById('reactionLayer');
+  socket.on('host:reaction', function (d) {
+    const emoji = d && REACTION_EMOJIS[d.index];
+    if (!emoji || !reactionLayer || emotesMuted) return;
+    while (reactionLayer.children.length >= REACTION_MAX) reactionLayer.removeChild(reactionLayer.firstChild);
+    const el = document.createElement('div');
+    el.className = 'reaction-emoji';
+    el.textContent = emoji;
+    el.style.left = (5 + Math.random() * 90) + '%';
+    el.style.fontSize = (44 * (0.85 + Math.random() * 0.5)) + 'px';
+    el.style.animationDuration = (3.0 + Math.random() * 1.2) + 's';
+    el.addEventListener('animationend', function () { el.remove(); });
+    reactionLayer.appendChild(el);
+  });
+
   socket.on('player:dropped', function (d) {
     if (world && d) world.setConnected(d.id, false);
   });

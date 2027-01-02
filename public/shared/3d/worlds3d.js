@@ -205,26 +205,5 @@
       },
       hero: (S) => float(S, 'ragdollrumble', 1.55, 2.2, -3),
     },
-    balloonkart: {
-      title: 'Balloon Kart', cam: CAM, accent: '#ff2f86', deep: '#a30f58', cast: real(() => global.BalloonKart3D),
-      world(S) {
-        dusk(S, [[0, '#06041a'], [0.45, '#1c1150'], [0.72, '#5a1460'], [1, '#1c0b3c']], ['255,47,146', '31,214,255', '138,75,255'], 11);
-        S.scene.fog = new THREE.Fog(0x1c0e46, 30, 84);
-        S.light({ sky: 0xb9adff, ground: 0x4a1f66, hemi: 1.35, sun: 0xf2edff, sunI: 2.4, rim: 0xff4fb0, rimI: 1.1, dir: [-0.5, 1, 0.45] }); S.shade(0, 0, 13);
-        const N = 512, deck = K.canvasTex(N, N, (c) => { c.fillStyle = '#1b1636'; c.fillRect(0, 0, N, N); c.strokeStyle = '#0c0920'; c.lineWidth = 6; c.strokeRect(0, 0, N, N); c.strokeStyle = '#6a4bff'; c.lineWidth = 3; c.strokeRect(1, 1, N, N); c.strokeStyle = 'rgba(120,105,220,.25)'; c.lineWidth = 2; for (let i = 128; i < N; i += 128) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, N); c.moveTo(0, i); c.lineTo(N, i); c.stroke(); } }, true);
-        ground(S, deck, { repeat: [26, 18] });
-        const glow = (list, k) => { const m = S.add(merge(list), K.flat({ color: new THREE.Color(k, k, k) })); m.castShadow = m.receiveShadow = false; return m; };
-        // The arena's rail, its pylons and the stands behind
-        const dark = [], neon = [], q = K.rng(9);
-        for (let x = -44; x <= 44; x += 8) { dark.push(tint(M.rbox(7.9, 1.5, 1, 0.14, 4).translate(x, 0.75, -11), 0x2e2852)); neon.push(tint(new THREE.BoxGeometry(7.6, 0.14, 0.16).translate(x, 1.53, -10.7), (x / 8) & 1 ? 0xff2f92 : 0x1fd6ff)); }
-        [-12.5, 12.5].forEach((x, i) => { const col = i ? 0xff2f92 : 0x1fd6ff; dark.push(tint(new THREE.CylinderGeometry(0.62, 0.95, 9, 8).translate(x, 4.5, -8), 0x2a2548), tint(new THREE.CylinderGeometry(1.5, 0.7, 0.8, 8).translate(x, 9, -8), 0x3a3462)); [1.4, 3.6, 5.8, 8].forEach((y) => neon.push(tint(new THREE.TorusGeometry(0.98 - y * 0.015, 0.08, 8, 30).rotateX(Math.PI / 2).translate(x, y, -8), col))); });
-        for (let r = 0; r < 6; r++) dark.push(tint(new THREE.BoxGeometry(100, 1.4, 2.2).translate(0, 1.4 + r * 1.3, -15 - r * 2.2), r & 1 ? 0x1f1a38 : 0x19152f));
-        for (let i = 0; i < 34; i++) { const x = -66 + i * 4, h = 14 + q() * 26; dark.push(tint(new THREE.BoxGeometry(3.6, h, 3).translate(x, h / 2, -44 - q() * 12), 0x17122f)); for (let k = 0; k < 12; k++) if (q() < 0.5) neon.push(tint(new THREE.BoxGeometry(0.5, 0.6, 0.1).translate(x - 1 + (k % 3), h - 2 - Math.floor(k / 3) * 1.8, -40.4), [0xffcf8a, 0x8ad8ff, 0xff8ad0][k % 3]).scale(1, 1, 1)); }
-        S.add(merge(dark), K.lam()).castShadow = false; glow(neon, 1.1);
-        crowd(S, 6, -15, [0x5a4bd8, 0xc23a86, 0x2a8fc0, 0x7a3fc0, 0x46407c]);
-        [[-12.5, 0x1fd6ff], [12.5, 0xff2f92]].forEach(([x, col]) => { const g = K.glow(col, 9); g.position.set(x, 5, -6.6); g.material.opacity = 0.35; S.world.add(g); });
-      },
-      hero: (S) => float(S, 'balloonkart', 1.9, 2.5, -3),
-    },
   });
 })(window);

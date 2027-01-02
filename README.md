@@ -211,7 +211,7 @@ Two teams, one puck, pure chaos — a HaxBall-style rink on the Host screen with
 8. If the puck sits **untouched for 10 seconds** it's whistled dead and dropped back at centre for a fresh face-off
 9. The match runs until the **clock hits zero** — **highest score wins**
 10. Level at the buzzer? **Sudden death** — the clock stops, both teams line up for a fresh centre face-off, and the **next goal wins**. Hit **▶ Play again** for an instant rematch with the same players, or go back to the lobby
-11. The host can **Pause** at any time, and players can fire off **reactions** that pop above their skater
+11. The host can **Pause** at any time, and players can fire off **reactions** that pop above their skater, and over the podium on the results screen
 
 ### 🏓 Nong
 The arcade paddle classic on the Host screen — a head-to-head court for 2, a triangle for 3, a square for 4.
@@ -269,19 +269,6 @@ A wobbly ragdoll brawl for up to **4 fighters** on the Host screen — punch, gr
 11. **Last ragdoll standing wins the round** — **first to the target number of round wins takes the game!** Hit **▶ Play again** for an instant rematch with the same players, or go back to the lobby
 
 The host can **Pause** at any time.
-
-### 🎈 Balloon Kart
-Split-screen neon kart combat: pop everyone's balloons before they pop yours.
-
-1. **1–4 players** scan the QR code to join. The Host can **Add CPU** karts (Easy, Normal or Hard) and choose 1–5 balloons each. A match needs at least two karts.
-2. Drive from your phone: **stick** to steer, **GAS** to go, **BRAKE** to stop, and keep holding it to back up.
-3. Drive through a glowing box to roll a weapon, carried on your kart and shown on your phone's big button. Tap it to use it:
-   - **Volt Disc** fires ahead and bounces off walls
-   - **Blast Orb** is lobbed ahead: it explodes where it lands and keeps erupting for 2 seconds
-   - **Spike Armor** covers your kart in spikes: you go faster, nothing can hit you, and ramming people pops them
-4. Point your kart at someone to line up a Disc or Orb. When the brackets around them close and light up, the shot is good, unless they swerve.
-5. Each hit bursts one balloon and spins you out. Use the ramps, raised decks and center pit to escape.
-6. **Last kart with a balloon wins.** After 3 minutes, most balloons wins, then most pops, then whoever has gone longest without being hit.
 
 ## How It Works
 
